@@ -10,6 +10,8 @@ const { title } = Astro.props;
 const pageTitle = title ? `${title} | ${siteTitle}` : siteTitle;
 // Favicons live in public/; prefix with the base path so they resolve on GitHub Pages too
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+// The brand pack's 1200x630 share card, as an absolute URL for link previews
+const ogImage = new URL(`${base}og-image-1200x630.png`, Astro.site).href;
 
 const orgSchema = {
   '@context': 'https://schema.org',
@@ -50,7 +52,11 @@ const orgSchema = {
     <meta property="og:title" content="AFRILINK CORPORATION | Making Diaspora Work" />
     <meta property="og:description" content="Strategic investments and partnerships driving empowerment, strict governance and sustainable value across South Africa and the African continent." />
     <meta property="og:site_name" content="Afrilink Corporation" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:title" content="AFRILINK CORPORATION | Making Diaspora Work" />
     <meta name="twitter:description" content="Strategic investments driving empowerment, governance and sustainable value in South Africa & Botswana." />
 

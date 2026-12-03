@@ -35,6 +35,7 @@ export async function sendTicketEmail(env, { order, event, ticketType, tickets }
   const html = `
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#040922">
     <div style="background:#040922;padding:24px;border-radius:8px 8px 0 0">
+      <img src="${site}/brand/logo-dark-bg@2x.png" width="160" alt="Afrilink Corporation" style="display:block;width:160px;height:auto;margin:0 0 12px -6px;border:0">
       <div style="color:#FFD177;font-size:13px;font-weight:600">AFRILINK EVENTS</div>
       <div style="color:#fff;font-size:22px;font-weight:600;margin-top:6px">Your tickets are confirmed</div>
     </div>

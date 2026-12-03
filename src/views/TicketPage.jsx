@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Calendar, MapPin, Printer, Loader2, XCircle, CheckCircle2 } from 'lucide-react';
 import CTAButton from '../components/CTAButton';
+import { withBase } from '../lib/paths';
 import { fetchTicket, formatEventDate, formatEventTime, placeLabel } from '../lib/eventsApi';
 
 // A single ticket with its QR code. The QR encodes only the ticket ID, which
@@ -41,6 +42,7 @@ export default function TicketPage({ onNavigate }) {
         <div className="w-full max-w-md">
           <article className="bg-afrilink-surface rounded-2xl shadow-card-hover overflow-hidden border border-afrilink-grey-light">
             <div className="bg-afrilink-navy text-white p-6">
+              <img src={withBase('/brand/logo-dark-bg.svg')} alt="Afrilink Corporation" width="1299" height="633" className="h-16 w-auto -ml-2 mb-3" />
               <div className="text-afrilink-gold text-[13px] font-semibold">Afrilink Events · {ticket.ticketType}</div>
               <h1 className="font-heading text-2xl font-semibold leading-tight mt-1">{ticket.event?.title}</h1>
               <div className="mt-3 space-y-1 text-sm text-white/80">

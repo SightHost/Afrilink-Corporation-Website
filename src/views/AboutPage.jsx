@@ -86,7 +86,7 @@ function CEOTab() {
             <img
               src={withBase('/dr-mokgatle.jpg')}
               alt="Dr Molefe M.D. Mokgatle"
-              onError={e => { e.target.src = withBase('/afrilink-logo.png'); e.target.className = 'w-40 h-40 rounded-lg object-contain bg-afrilink-cream p-4 border border-afrilink-grey-light'; }}
+              onError={e => { e.target.src = withBase('/brand/logo-compact-light-bg.svg'); e.target.className = 'w-40 h-40 rounded-lg object-contain bg-afrilink-cream p-4 border border-afrilink-grey-light'; }}
               className="w-40 h-40 rounded-lg object-cover shadow-card-hover border-2 border-afrilink-orange/30"
             />
             <div className="absolute -bottom-3 -right-3 w-8 h-8 rounded-full bg-afrilink-orange flex items-center justify-center text-white text-[10px] font-semibold shadow-card">CEO</div>
