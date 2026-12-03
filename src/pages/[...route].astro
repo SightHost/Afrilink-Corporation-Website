@@ -7,7 +7,7 @@ export function getStaticPaths() {
   // Every route the React app understands, prerendered as its own URL.
   // Aliases (e.g. "about" → overview) resolve to the same page via App's parseRoute.
   const routes = {
-    // '' (home) is src/pages/index.astro
+    '': null,
     'about': 'About',
     'about/overview': 'About',
     'about/ceo': 'Chairman & CEO',
