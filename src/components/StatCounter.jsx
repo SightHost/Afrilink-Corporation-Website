@@ -71,9 +71,9 @@ export default function StatCounter({ className = '' }) {
                 </div>
               </div>
 
-              <h4 className="text-base font-heading font-semibold text-white mb-1.5">
+              <h3 className="text-base font-heading font-semibold text-white mb-1.5">
                 {stat.title}
-              </h4>
+              </h3>
               <p className="text-[13px] text-white/75 leading-[1.6]">
                 {stat.description}
               </p>

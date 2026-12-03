@@ -21,31 +21,26 @@ export default function CookieBanner({ onOpenLegal }) {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-slide-up">
-      <div className="bg-afrilink-surface border border-afrilink-grey-light text-afrilink-fg p-5 rounded-lg shadow-card-hover relative">
+    <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-sm z-50 animate-slide-up">
+      <div className="bg-afrilink-surface border border-afrilink-grey-light text-afrilink-fg p-4 rounded-lg shadow-card-hover relative">
         <div className="flex items-start gap-3">
-          <div className="p-2 bg-afrilink-orange/10 rounded-md text-afrilink-orange shrink-0 mt-0.5">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
+          <ShieldCheck className="w-5 h-5 text-afrilink-orange shrink-0 mt-0.5" />
           <div>
-            <div className="text-sm font-heading font-semibold text-afrilink-fg mb-1">
-              POPIA & Cookie Compliance
-            </div>
-            <p className="text-[13px] text-afrilink-fg-80 leading-[1.6] mb-3">
-              Afrilink Corporation processes data in compliance with the South African Protection of Personal Information Act (POPIA). We utilize functional cookies to optimize investor interactions and proposal submissions.
+            <p className="text-[13px] text-afrilink-fg-80 leading-[1.55] mb-3">
+              We use functional cookies only, and process personal data under South Africa's POPI Act.
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <button
                 onClick={handleAccept}
-                className="px-4 py-1.5 btn-glass btn-glass-orange text-white text-[13px] font-semibold rounded-full"
+                className="px-4 py-1.5 min-h-[36px] btn-glass btn-glass-orange text-white text-[13px] font-semibold rounded-full"
               >
-                Accept & Proceed
+                Accept
               </button>
               <button
                 onClick={() => onOpenLegal?.('popia')}
-                className="text-[13px] text-afrilink-orange hover:underline transition-colors"
+                className="text-[13px] font-semibold text-afrilink-fg hover:text-afrilink-orange underline underline-offset-4 decoration-afrilink-grey transition-colors"
               >
-                Read POPIA Notice
+                Read the POPIA notice
               </button>
             </div>
           </div>

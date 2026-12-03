@@ -46,9 +46,9 @@ export default function InvestmentCard({
       {/* Content */}
       <div className="p-5 md:p-6 flex-1 flex flex-col justify-between">
         <div>
-          <h4 className="font-heading font-semibold text-xl text-afrilink-fg group-hover:text-afrilink-orange transition-colors duration-200 mb-2">
+          <h3 className="font-heading font-semibold text-xl text-afrilink-fg group-hover:text-afrilink-orange transition-colors duration-200 mb-2">
             {name}
-          </h4>
+          </h3>
           <p className="text-sm text-afrilink-fg-60 leading-relaxed line-clamp-2 mb-4">
             {oneLiner}
           </p>
@@ -58,9 +58,9 @@ export default function InvestmentCard({
         {metrics && metrics.length > 0 && (
           <div className="grid grid-cols-2 gap-2 py-3 mb-4 border-t border-b border-afrilink-grey-light">
             {metrics.slice(0, 2).map((m, idx) => (
-              <div key={idx} className="bg-afrilink-cream p-2 rounded">
-                <div className="text-[11px] font-medium text-afrilink-fg-60">{m.label}</div>
-                <div className="text-xs font-semibold text-afrilink-fg truncate">{m.value}</div>
+              <div key={idx} className="bg-afrilink-cream px-3 py-2 rounded min-w-0">
+                <div className="text-[11px] font-medium text-afrilink-fg-80">{m.label}</div>
+                <div className="text-[13px] font-semibold text-afrilink-fg leading-snug break-words">{m.value}</div>
               </div>
             ))}
           </div>
