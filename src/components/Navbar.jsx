@@ -87,9 +87,9 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
         <div className="flex items-center justify-between gap-4">
           {/* Logo */}
           <AfrilinkLogo
-            light
+            compact
+            imgClassName="h-12"
             onClick={() => handleNavClick('home')}
-            variant="full"
           />
 
 

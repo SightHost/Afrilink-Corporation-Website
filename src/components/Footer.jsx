@@ -58,7 +58,7 @@ export default function Footer({ onNavigate, onOpenLegal }) {
           {/* Brand Info & Tagline (lg: 4 cols) */}
           <div className="lg:col-span-4 space-y-4">
             <div>
-              <AfrilinkLogo light={true} imgClassName="h-[60px]" onClick={() => onNavigate?.('home')} />
+              <AfrilinkLogo onDark imgClassName="h-[84px]" onClick={() => onNavigate?.('home')} />
             </div>
             
             <div className="inline-block px-3 py-1 rounded-full bg-afrilink-gold text-[13px] font-heading font-semibold text-afrilink-navy">
