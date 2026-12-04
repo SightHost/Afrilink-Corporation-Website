@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MapPin, Ticket, Images } from 'lucide-react';
 import CTAButton from './CTAButton';
 import EventDateBadge from './EventDateBadge';
+import EventCountdown from './EventCountdown';
 import { fetchEvents, formatEventDate } from '../lib/eventsApi';
 import { upcomingPlaceholders } from '../data/eventsPlaceholders';
 
@@ -12,6 +13,7 @@ const comingSoon = upcomingPlaceholders.map((e) => ({ ...e, kind: 'soon' }));
 // With no real upcoming events (or no API), the "Coming soon" placeholders fill in.
 export default function EventsReel({ onNavigate }) {
   const [items, setItems] = useState(null);
+  const [next, setNext] = useState(null);
 
   useEffect(() => {
     fetchEvents()
@@ -19,6 +21,11 @@ export default function EventsReel({ onNavigate }) {
         const up = [...upcoming].sort((a, b) => Number(b.featured) - Number(a.featured));
         const lead = up.length ? up.map((e) => ({ ...e, kind: 'upcoming' })) : comingSoon;
         setItems([...lead, ...past.slice(0, 8).map((e) => ({ ...e, kind: 'past' }))]);
+        // The countdown runs to the soonest event still ahead, whatever the cards' order
+        const ahead = upcoming
+          .filter((e) => e.starts_at && new Date(e.starts_at).getTime() > Date.now())
+          .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+        setNext(ahead[0] || null);
       })
       .catch(() => setItems(comingSoon));
   }, []);
@@ -36,14 +43,17 @@ export default function EventsReel({ onNavigate }) {
 
   return (
     <section className="bg-afrilink-ink py-14 border-t border-white/5 overflow-hidden" aria-label="Afrilink events">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div>
           <div className="text-afrilink-gold text-[13px] font-semibold mb-2">Events</div>
           <h2 className="font-heading text-3xl lg:text-4xl font-semibold text-white leading-tight">Summits, forums &amp; gatherings</h2>
         </div>
-        <CTAButton variant="outline-light" size="md" onClick={() => onNavigate('events')}>
-          View all events
-        </CTAButton>
+        <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+          {next && <EventCountdown event={next} onOpen={() => onNavigate(`events/?event=${next.slug}`)} />}
+          <CTAButton variant="outline-light" size="md" onClick={() => onNavigate('events')} className="self-start sm:self-auto">
+            View all events
+          </CTAButton>
+        </div>
       </div>
 
       <div className="events-reel relative">
