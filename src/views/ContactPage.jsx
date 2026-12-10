@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, ChevronDown, Globe } from 'lucide-react';
 import CTAButton from '../components/CTAButton';
+import HeroBackground from '../components/HeroBackground';
 
 const ENQUIRY_TYPES = [
   'Investment Partnership',
@@ -40,7 +41,7 @@ export default function ContactPage({ onNavigate }) {
     <div className="min-h-screen bg-afrilink-cream text-afrilink-fg">
       {/* Page Header (navy hero; top padding clears the ~94px white header) */}
       <div className="relative pt-[150px] pb-16 bg-afrilink-navy overflow-hidden">
-        <div className="absolute bottom-0 left-1/3 w-96 h-96 bg-afrilink-orange/10 rounded-full blur-[80px]" />
+        <HeroBackground name="contact" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-afrilink-gold text-[13px] font-semibold mb-4">Reach Our Executive Team</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[70px] leading-[1.1] font-semibold text-white mb-4">

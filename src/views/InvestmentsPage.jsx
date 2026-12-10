@@ -4,6 +4,7 @@ import SubNavPill from '../components/SubNavPill';
 import InvestmentCard from '../components/InvestmentCard';
 import InvestmentTemplate from '../components/InvestmentTemplate';
 import CTAButton from '../components/CTAButton';
+import HeroBackground from '../components/HeroBackground';
 import { investmentsData, focusAreasData } from '../data/investmentsData';
 
 const SECTOR_NAV_ITEMS = [
@@ -83,8 +84,7 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
     <div className="min-h-screen bg-afrilink-surface">
       {/* Page Header */}
       <div className="relative pt-36 pb-16 lg:pt-40 lg:pb-20 bg-afrilink-navy overflow-hidden">
-        <div className="absolute inset-0 bg-ndebele-pattern opacity-40" />
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-afrilink-orange/10 rounded-full blur-[120px] translate-x-1/2 -translate-y-1/2" />
+        <HeroBackground name="investments" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="eyebrow mb-4">Investment Portfolio</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[70px] leading-[1.1] font-semibold text-white mb-4">

@@ -2,6 +2,7 @@ import React from 'react';
 import { Globe, Award, Users, Shield, TrendingUp, CheckCircle2, Building2 } from 'lucide-react';
 import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
+import HeroBackground from '../components/HeroBackground';
 import GroupOrganogram from '../components/GroupOrganogram';
 import { milestonesData, strategicPartnersData } from '../data/corporateData';
 
@@ -17,8 +18,7 @@ export default function AboutOverviewPage({ onNavigate }) {
     <div className="min-h-screen bg-afrilink-surface">
       {/* Hero */}
       <div className="relative pt-36 pb-20 lg:pt-44 lg:pb-24 bg-afrilink-navy overflow-hidden">
-        <div className="absolute inset-0 bg-ndebele-pattern opacity-40" />
-        <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-afrilink-orange/15 rounded-full blur-[100px]" />
+        <HeroBackground name="about" />
         
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="eyebrow mb-4">About Afrilink Corporation</div>

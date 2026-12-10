@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, Ticket, Images, Loader2, Clock } from 'lucide-react';
 import CTAButton from '../components/CTAButton';
+import HeroBackground from '../components/HeroBackground';
 import { upcomingPlaceholders } from '../data/eventsPlaceholders';
 import EventDateBadge from '../components/EventDateBadge';
 import BookingModal from '../components/BookingModal';
@@ -162,8 +163,7 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
     <div className="min-h-screen bg-afrilink-surface">
       {/* Hero */}
       <div className="relative pt-36 pb-20 lg:pt-44 lg:pb-24 bg-afrilink-navy overflow-hidden">
-        <div className="absolute inset-0 bg-ndebele-pattern opacity-40" />
-        <div className="absolute top-1/2 right-1/3 w-96 h-96 bg-afrilink-orange/15 rounded-full blur-[100px]" />
+        <HeroBackground name="events" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="eyebrow mb-4">Summits · Forums · Community</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
