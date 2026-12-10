@@ -54,7 +54,7 @@ function HeroSection({ onNavigate }) {
 
           {/* Sub-copy */}
           <p className={`text-white/90 text-lg lg:text-[21px] leading-[1.6] font-medium max-w-2xl mb-10 transition-all duration-700 delay-200 ${loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-            Afrilink Corporation (Pty) Ltd is a broad-based Black-owned South African investment holding company driving economic empowerment, pan-African resource development, and sustainable business growth across the continent and diaspora corridors.
+            Afrilink Corporation (Pty) Ltd is a South African investment holding company driving economic empowerment, pan-African resource development, and sustainable business growth across the continent and diaspora corridors.
           </p>
 
           {/* CTA Row */}
