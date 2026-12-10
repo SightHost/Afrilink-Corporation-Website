@@ -79,16 +79,15 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         isScrolled
-          ? 'bg-afrilink-surface shadow-card border-b border-afrilink-grey-light py-3.5'
-          : 'bg-afrilink-surface border-b border-afrilink-grey-light py-6'
+          ? 'bg-afrilink-surface shadow-card border-b border-afrilink-grey-light py-1.5'
+          : 'bg-afrilink-surface border-b border-afrilink-grey-light py-4'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           {/* Logo */}
           <AfrilinkLogo
-            compact
-            imgClassName="h-12"
+            imgClassName="h-16"
             onClick={() => handleNavClick('home')}
           />
 
