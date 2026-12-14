@@ -15,7 +15,9 @@ Visitor's browser                Cloudflare (afrilinkcorp.co.za)              Ou
 browser submits form  ─────────────────────────────────────────────────────▶  PayFast payment page
                                   /api/payfast/itn  ◀──── payment notice ────  PayFast
                                   → verifies it, marks order paid,
-                                    creates tickets, emails buyer ─────────▶  Resend → buyer's inbox
+                                    creates tickets, queues the email
+                                  outbox drain (right away + every minute)
+                                    sends queued email ────────────────────▶  Resend → buyer's inbox
 /events/success  ──GET─▶          /api/orders/:id  (shows "You're booked!")
 /events/ticket   ──GET─▶          /api/tickets/:id (QR code page)
 ```
@@ -25,6 +27,9 @@ browser submits form  ───────────────────�
 - API errors are JSON `{ "error": { "code": "SOLD_OUT", "message": "…" } }`.
 - An order only becomes **paid** when PayFast's server notification passes all security
   checks. The "success" page alone proves nothing, because anyone can open that URL.
+- Emails are never sent straight from a request. The payment transaction writes a row to
+  the `email_outbox` table, and the Worker sends it (see "Emails, the outbox and the audit
+  log" below), so a Resend outage delays an email instead of losing it.
 - The home page shows a scrolling **events reel** under the hero. It hides itself
   when there are no events.
 
@@ -33,7 +38,10 @@ browser submits form  ───────────────────�
 | `supabase/migrations/` | Database schema as Supabase CLI migrations. The first one (`…_baseline_events_schema.sql`) holds the tables, security rules, booking functions, image bucket and expiry job |
 | `supabase/tests/` | pgTAP tests for the schema, run in CI |
 | `supabase/events-seed-sample.sql` | Optional test events |
-| `worker/` | API: events list, checkout, PayFast notifications, orders, tickets, email. `worker/lib/supabase.js` is the only file that reads the Supabase secret key |
+| `worker/` | API: events list, checkout, PayFast notifications, orders, tickets, signed links, staff status. `worker/lib/supabase.js` is the only file that reads the Supabase secret key |
+| `worker/jobs/` | Scheduled work: the email outbox drain (`outbox.js`), `kick.js`, and the console's job status (`status.js`) |
+| `worker/email/` | Email templates (`templates/<key>.js`) and the Resend client |
+| `src/apps/console/` | Event console at `/admin/` (currently the job status panel) |
 | `src/views/EventsPage.jsx` | Upcoming events and past-event gallery |
 | `src/components/BookingModal.jsx` | Ticket picker and buyer form |
 | `src/components/EventsReel.jsx` | Home-page reel |
@@ -104,8 +112,17 @@ In **both** sandbox and live dashboards:
 4. The sender is set in `wrangler.jsonc` → `EVENTS_FROM_EMAIL`
    (`Afrilink Events <events@afrilinkcorp.co.za>`). Change it there if you prefer another address.
 
-Without a Resend key, payments and tickets still work, but no email is sent. Buyers would
-only see their tickets on the success page.
+Without a Resend key, payments and tickets still work and the ticket email waits in the
+`email_outbox` table (status `pending`). The Worker logs `RESEND_NOT_CONFIGURED` on every
+run and sends the waiting emails as soon as a key is set. Buyers see their tickets on the
+success page meanwhile.
+
+How sending works: the payment writes the email to `email_outbox` in the same database
+transaction, and the Worker sends it straight after the payment notice and again on a
+one-minute schedule (Cron Trigger `* * * * *` in `wrangler.jsonc`). Each email is sent with
+an `Idempotency-Key`, so a retry never delivers it twice. A failed send is tried up to 8
+times in all, waiting 1, 2, 4, 8, 16, 32 then 60 minutes; Resend rejecting the email (HTTP 400 or
+422) stops it at once. Rows that give up are marked `failed` and the console warns about them.
 
 ## Step 5: Cloudflare login
 
@@ -179,6 +196,7 @@ only after someone approves it in GitHub.
    | `SUPABASE_SECRET_KEY` | that project's secret key |
    | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` | sandbox values (production too, until Step 8) |
    | `RESEND_API_KEY` | the Resend key |
+   | `LINK_SIGNING_SECRET` | a random secret of at least 32 characters, different per environment: `openssl rand -base64 48`. It signs the links in emails (`/api/links/…`); changing it breaks links already sent |
 
    The deploy fails, naming the secret, if any of the Worker secrets is missing
    (`secrets.required` in `wrangler.jsonc`).
@@ -202,6 +220,21 @@ only after someone approves it in GitHub.
    ```powershell
    npx wrangler secret delete SUPABASE_SERVICE_ROLE_KEY --env production
    ```
+
+8. **Cloudflare Access for the console** (Zero Trust is free up to 50 users). In Cloudflare
+   → Zero Trust → **Access → Applications → Add an application → Self-hosted**:
+   - Domains: `afrilinkcorp.co.za/admin`, `afrilinkcorp.co.za/api/admin`,
+     `www.afrilinkcorp.co.za/admin` and `www.afrilinkcorp.co.za/api/admin` (production serves
+     both hostnames; for staging, the same paths on the staging hostname in a second application).
+   - Policy: allow the Afrilink staff email domain plus any named outside staff.
+   - Copy the application's **Application Audience (AUD) tag**, and your team domain from
+     Zero Trust → Settings → Custom Pages (`<team>.cloudflareaccess.com`).
+   - Put them in `wrangler.jsonc` → that environment's `vars` → `ACCESS_AUD` and
+     `ACCESS_TEAM_DOMAIN`, then merge and deploy.
+
+   The Worker checks the Access token itself on every `/api/admin/*` request. While either
+   value is empty, `/api/admin/*` answers 401 and the console shows "Sign in through
+   Cloudflare Access to see job status."
 
 Emergency deploy from your machine (after `npx wrangler login`, Step 5):
 `npm run deploy:staging` or `npm run deploy:production`. Secrets for a manual deploy are set
@@ -250,22 +283,65 @@ ID up in `tickets` and fill in `checked_in_at`. A scanner page for staff phones 
 next step (see below).
 
 **Refunds:** refund in the PayFast dashboard, then set the order's `status` to `failed` and
-reduce that ticket type's `sold` by the order quantity.
+reduce that ticket type's `sold` by the order quantity. (The `orders` edit appears in the
+audit log as `source = 'sql'`; `ticket_types` has no manual-edit trigger, so the `sold`
+change is not flagged.)
 
 ## Behaviour worth knowing
 
 - **Seat holds:** starting checkout reserves seats for 30 minutes. Unpaid orders expire
-  automatically (pg_cron, every 10 minutes) and the seats return to sale.
+  automatically (pg_cron runs `expire_unpaid_orders()` every 10 minutes, which audits each
+  expiry) and the seats return to sale.
 - **Late payments:** if someone pays after their hold expired, they still get their tickets,
   because they have paid. In rare cases this can put an event one or two over capacity.
 - **Duplicate notifications:** PayFast retries notifications. The database function ignores
-  repeats, so nobody gets charged-but-double-ticketed or double-emailed.
+  repeats and queues the email only once, so nobody gets charged-but-double-ticketed or
+  double-emailed.
+- **Email delays:** an email normally goes out within seconds of payment. If Resend is down
+  it is retried automatically (see Step 4); nothing is lost.
 - **GitHub Pages copy:** the GitHub Pages build has no `/api`, so its Events page shows
   "We couldn't load events" and the home reel stays hidden. The real site is on Cloudflare.
 - **PayFast IP check:** notifications are only accepted from PayFast's servers. If PayFast
   changes servers and valid payments start being rejected (`unexpected source IP` in the
   logs), add `"PAYFAST_IP_CHECK": "off"` to that environment's `vars` in `wrangler.jsonc`. The signature and server confirmation
   checks still protect you.
+
+## Emails, the outbox and the audit log
+
+**Console warnings.** `/admin/` shows a **Job status** panel (from `/api/admin/ops-status`,
+behind Cloudflare Access). It warns when:
+- an email has waited more than 15 minutes to send (`OUTBOX_STALE`);
+- the email sender has not run for over an hour, or never ran (`HEARTBEAT_STALE`). The
+  sender writes a heartbeat to `job_heartbeats` every minute, so this means the Cron Trigger
+  is not running or cannot reach the database;
+- an email failed after every retry (`OUTBOX_FAILED`). Look in SQL Editor:
+  ```sql
+  select id, template, order_id, attempts, last_error, created_at
+    from email_outbox where status = 'failed' order by created_at desc;
+  ```
+  `last_error` holds only the HTTP status and Resend's error name. To try a failed email
+  again, fix the cause, then `update email_outbox set status = 'pending', attempts = 0,
+  next_attempt_at = now() where id = '<id>';`.
+
+**Signed links.** Emails will carry links like `/api/links/documents/<id>?exp=…&sig=…`
+(tax invoices, from E02) and `/api/links/unsubscribe/…` (E07), signed with
+`LINK_SIGNING_SECRET`. Until those features land, a valid link answers 404; a tampered link
+answers 403 `LINK_INVALID`, an old one 403 `LINK_EXPIRED`.
+
+**Audit log.** Every change made by the portal's database functions (checkout, payment,
+cancelled payment, order expiry, email sending) writes a row to `audit_log` in the same
+transaction: who (`actor_kind` `system` + `job`, or `user` + `actor_id`), when
+(`occurred_at`), what (`action`, `entity`, `entity_id`) and which fields changed
+(`changed_fields`). It never holds names, emails or other values. The table is append-only:
+nobody can update, delete or truncate it.
+
+Edits made by hand to `orders` or `tickets` (Table Editor or SQL Editor) are recorded too,
+with `source = 'sql'`. To see them:
+```sql
+select occurred_at, db_role, action, entity, entity_id, changed_fields
+  from audit_log where source = 'sql' order by occurred_at desc;
+```
+Each one is a step the console should eventually take over (OKR-4), so keep them rare.
 
 ## Suggested next steps
 

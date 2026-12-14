@@ -59,7 +59,7 @@ clone:
 
 ## Signed link (check 3)
 
-`worker/pdf/signed-link.js`: `sig = base64url(HMAC-SHA256(secret, "documents:<id>:<exp>"))`, with
+`worker/lib/signed-link.js`: `sig = base64url(HMAC-SHA256(secret, "documents:<id>:<exp>"))`, with
 `exp` in Unix seconds and a 90-day default. `crypto.subtle.verify` compares the signature in
 constant time. Expiry is checked after the signature. Results under `wrangler dev`:
 
@@ -82,7 +82,7 @@ being replayed on a document link.
   totals that are not the sum of the lines.
 - `worker/pdf/money.js`: `vatFromGross` (AD-13 formula), `formatCents` (`R 10 950.00`), and
   `formatDate` in SAST.
-- `worker/pdf/signed-link.js`: `signLink`, `verifyLink`.
+- `worker/lib/signed-link.js`: `signLink`, `verifyLink`.
 - `worker/pdf/fonts/`: Plus Jakarta Sans Regular and Bold, static instances (wght 400 and 700) cut
   from google/fonts `ofl/plusjakartasans/PlusJakartaSans[wght].ttf`, with `OFL.txt`.
 - `spikes/pdf/sample-invoice.js`: snapshot fixture, R10,950 incl. VAT, so the over-R5,000 fields

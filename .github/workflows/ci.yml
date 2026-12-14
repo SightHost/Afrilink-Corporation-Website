@@ -13,7 +13,7 @@
 #   SUPABASE_DB_URL        Postgres connection string of that environment's
 #                          Supabase project (session pooler, IPv4)
 #   SUPABASE_SECRET_KEY, PAYFAST_MERCHANT_ID, PAYFAST_MERCHANT_KEY,
-#   PAYFAST_PASSPHRASE, RESEND_API_KEY
+#   PAYFAST_PASSPHRASE, RESEND_API_KEY, LINK_SIGNING_SECRET
 #                          uploaded to the Worker on each deploy; they must
 #                          match wrangler.jsonc `secrets.required`
 #
@@ -63,7 +63,7 @@ jobs:
       - run: npm run build
       - name: No secret names in the built site (INV-8)
         run: |
-          if grep -rlE 'SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|PAYFAST_PASSPHRASE|PAYFAST_MERCHANT_KEY|RESEND_API_KEY' dist; then
+          if grep -rlE 'SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|PAYFAST_PASSPHRASE|PAYFAST_MERCHANT_KEY|RESEND_API_KEY|LINK_SIGNING_SECRET' dist; then
             echo "::error::dist/ mentions a secret name"
             exit 1
           fi
@@ -120,6 +120,7 @@ jobs:
       PAYFAST_MERCHANT_KEY: ${{ secrets.PAYFAST_MERCHANT_KEY }}
       PAYFAST_PASSPHRASE: ${{ secrets.PAYFAST_PASSPHRASE }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      LINK_SIGNING_SECRET: ${{ secrets.LINK_SIGNING_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - name: Refuse to deploy placeholder settings
@@ -160,6 +161,7 @@ jobs:
       PAYFAST_MERCHANT_KEY: ${{ secrets.PAYFAST_MERCHANT_KEY }}
       PAYFAST_PASSPHRASE: ${{ secrets.PAYFAST_PASSPHRASE }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      LINK_SIGNING_SECRET: ${{ secrets.LINK_SIGNING_SECRET }}
       # Pre-migration backup (scripts/backup.sh)
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}

@@ -1,6 +1,7 @@
 // Frozen copy of worker/index.js at baseline 11e9863 (the hand-written router),
 // used only by worker/test/parity.test.js to prove the Hono app answers the same.
-// Only the two relative import paths changed. Do not edit or import elsewhere.
+// Only the relative import paths changed (email.js now lives here as
+// legacy-email.js). Do not edit or import elsewhere.
 
 // Cloudflare Worker for the Events API. Only /api/* requests reach this code
 // (see "run_worker_first" in wrangler.jsonc); every other URL is served
@@ -8,7 +9,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { payfastHost, signCheckoutFields, validateItn } from '../payfast.js';
-import { sendTicketEmail } from '../email.js';
+import { sendTicketEmail } from './legacy-email.js';
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {

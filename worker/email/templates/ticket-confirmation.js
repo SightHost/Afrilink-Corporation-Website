@@ -1,9 +1,27 @@
-// Ticket confirmation email via Resend (https://resend.com/docs/api-reference/emails/send-email).
-// Skipped (with a log line) when RESEND_API_KEY is not configured.
+// @ts-check
+// Template `ticket-confirmation` (AD-14): the buyer's ticket email, rendered
+// from the email_outbox data snapshot that complete_order writes. Its subject
+// and HTML are byte-identical to the pre-outbox sender
+// (worker/test/legacy-email.js); ticket-confirmation.test.js proves it.
 
+/**
+ * @typedef {object} TicketConfirmationData
+ * @property {{ id: string, buyer_name: string, quantity: number, amount_cents: number }} order
+ * @property {{ title: string, starts_at: string, venue: string | null, city: string | null }} event
+ * @property {{ name: string }} ticket_type
+ * @property {Array<{ id: string }>} tickets
+ */
+
+export const key = 'ticket-confirmation';
+
+/** @param {unknown} s */
 const esc = (s) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
 
+/** @param {string} iso */
 function formatDate(iso) {
   return new Intl.DateTimeFormat('en-ZA', {
     dateStyle: 'full',
@@ -12,13 +30,14 @@ function formatDate(iso) {
   }).format(new Date(iso));
 }
 
-export async function sendTicketEmail(env, { order, event, ticketType, tickets }) {
-  if (!env.RESEND_API_KEY) {
-    console.log(`RESEND_API_KEY not set; skipped ticket email for order ${order.id}`);
-    return;
-  }
-
-  const site = env.SITE_URL.replace(/\/$/, '');
+/**
+ * @param {TicketConfirmationData} data
+ * @param {{ siteUrl: string }} options
+ * @returns {{ subject: string, html: string }}
+ */
+export function render(data, { siteUrl }) {
+  const { order, event, ticket_type: ticketType, tickets } = data;
+  const site = siteUrl.replace(/\/$/, '');
   const ticketLinks = tickets
     .map(
       (t, i) => `
@@ -51,15 +70,5 @@ export async function sendTicketEmail(env, { order, event, ticketType, tickets }
     </div>
   </div>`;
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      from: env.EVENTS_FROM_EMAIL,
-      to: [order.buyer_email],
-      subject: `Your tickets: ${event.title}`,
-      html,
-    }),
-  });
-  if (!res.ok) console.error(`Ticket email failed for order ${order.id}: ${res.status} ${await res.text()}`);
+  return { subject: `Your tickets: ${event.title}`, html };
 }

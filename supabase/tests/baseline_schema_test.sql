@@ -127,9 +127,11 @@ select results_eq(
   $$ values ('*/10 * * * *') $$,
   'expire-unpaid-orders runs every 10 minutes'
 );
+-- Since 20261214010000_f0_audit.sql the job calls the audited function
+-- (f0_audit_test.sql checks that the function expires old pending orders).
 select ok(
-  (select command like '%status = ''expired''%' from cron.job where jobname = 'expire-unpaid-orders'),
-  'expire-unpaid-orders marks old pending orders expired'
+  (select command like '%public.expire_unpaid_orders()%' from cron.job where jobname = 'expire-unpaid-orders'),
+  'expire-unpaid-orders calls public.expire_unpaid_orders()'
 );
 
 -- ---------------------------------------------------------------------------

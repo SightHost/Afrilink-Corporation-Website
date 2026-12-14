@@ -16,6 +16,9 @@
  * @property {string} [PAYFAST_IP_CHECK] "off" disables the ITN source-IP check
  * @property {string} [RESEND_API_KEY] secret
  * @property {string} EVENTS_FROM_EMAIL
+ * @property {string} LINK_SIGNING_SECRET secret, at least 32 characters; signs /api/links/* (AD-12, AD-14)
+ * @property {string} ACCESS_TEAM_DOMAIN Cloudflare Access team domain, e.g. "afrilink.cloudflareaccess.com" (AD-7)
+ * @property {string} ACCESS_AUD Access application audience (AUD) tag for /admin/* and /api/admin/*
  */
 
 /** @typedef {{ Bindings: Env }} AppEnv */

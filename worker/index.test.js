@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index.js';
 import { createBackend, env, IDS, SUPABASE_URL } from './test/fake-backend.js';
-import { ITN_HEADERS, itnBody, run, VALID_CHECKOUT } from './test/helpers.js';
+import { ITN_HEADERS, itnBody, run, runScheduled, VALID_CHECKOUT } from './test/helpers.js';
 
 const JSON_CT = 'application/json; charset=utf-8';
 
@@ -211,30 +211,64 @@ describe('POST /api/payfast/itn (F0-REQ-05)', () => {
       headers: opts.sourceIp ? { ...ITN_HEADERS, 'CF-Connecting-IP': opts.sourceIp } : ITN_HEADERS,
     });
 
-  it('issues tickets and emails once, and answers OK to a repeat notice', async () => {
+  it('issues tickets and emails once through the outbox, and answers OK to a repeat notice (F0-REQ-08, F0-REQ-11)', async () => {
     const b = createBackend();
     const first = await itn(b);
     expect(first.status).toBe(200);
     expect(first.text).toBe('OK');
     expect(b.db.orders.find((o) => o.id === IDS.PENDING_ORDER)).toMatchObject({ status: 'paid', pf_payment_id: 'pf-900' });
     expect(b.db.tickets.filter((t) => t.order_id === IDS.PENDING_ORDER && t.id.startsWith('aaaaaaaa'))).toHaveLength(2);
+
+    // complete_order enqueued one row; the kick (waitUntil) drained it
+    expect(b.db.email_outbox).toHaveLength(1);
+    const row = b.db.email_outbox[0];
+    expect(row).toMatchObject({ template: 'ticket-confirmation', recipient: 'thandi@example.com', order_id: IDS.PENDING_ORDER, status: 'sent', attempts: 1 });
     expect(b.emails).toHaveLength(1);
-    expect(b.emails[0]).toMatchObject({ to: ['thandi@example.com'], subject: 'Your tickets: Tech Summit' });
+    expect(b.emails[0]).toMatchObject({ from: env.EVENTS_FROM_EMAIL, to: ['thandi@example.com'], subject: 'Your tickets: Tech Summit' });
+    expect(b.resendRequests[0].headers['idempotency-key']).toBe(row.id);
+    // A kick beats as outbox-kick; only the cron keeps outbox-drain fresh
+    expect(b.db.job_heartbeats.map((h) => h.job)).toEqual(['outbox-kick']);
+    // The handler no longer reads ticket types for the email
+    expect(supabaseCalls(b).some((c) => c.url.includes('/rest/v1/ticket_types'))).toBe(false);
 
     const repeat = await itn(b);
     expect(repeat.status).toBe(200);
     expect(repeat.text).toBe('OK');
     expect(b.db.tickets.filter((t) => t.id.startsWith('aaaaaaaa'))).toHaveLength(2);
+    expect(b.db.email_outbox).toHaveLength(1);
     expect(b.emails).toHaveLength(1);
   });
 
-  it('marks a CANCELLED order failed', async () => {
+  it('answers OK even when Resend is down; the row waits for the cron drain', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const b = createBackend({ resendFailures: { count: 1, status: 500 } });
+    const r = await itn(b);
+    expect(r.status).toBe(200);
+    expect(r.text).toBe('OK');
+    expect(b.db.email_outbox[0]).toMatchObject({ status: 'pending', attempts: 1, last_error: 'HTTP 500 internal_server_error' });
+    expect(b.emails).toHaveLength(0);
+  });
+
+  it('answers OK when the kicked drain itself fails (logged, retried by cron)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const b = createBackend({ failRpcOnce: 'claim_outbox' });
+    const r = await itn(b);
+    expect(r.status).toBe(200);
+    expect(b.db.email_outbox[0].status).toBe('pending');
+    expect(log.mock.calls.map(([l]) => JSON.parse(l))).toContainEqual(expect.objectContaining({ code: 'KICK_FAILED' }));
+  });
+
+  it('marks a CANCELLED order failed through fail_order', async () => {
     const b = createBackend();
     const r = await itn(b, { orderId: IDS.CANCEL_ORDER, status: 'CANCELLED', amount: '1500.00' });
     expect(r.status).toBe(200);
     expect(r.text).toBe('OK');
     expect(b.db.orders.find((o) => o.id === IDS.CANCEL_ORDER).status).toBe('failed');
+    const rpc = supabaseCalls(b).filter((c) => c.url.endsWith('/rest/v1/rpc/fail_order'));
+    expect(rpc.map((c) => JSON.parse(c.body))).toEqual([{ p_order_id: IDS.CANCEL_ORDER }]);
+    expect(supabaseCalls(b).some((c) => c.method === 'PATCH')).toBe(false);
     expect(b.emails).toHaveLength(0);
+    expect(b.db.email_outbox).toHaveLength(0);
   });
 
   it.each([
@@ -252,6 +286,37 @@ describe('POST /api/payfast/itn (F0-REQ-05)', () => {
     expect(r.status).toBe(400);
     expect(r.json).toEqual({ error: { code, message } });
     expect(b.db.orders.find((o) => o.id === IDS.PENDING_ORDER).status).toBe('pending');
+  });
+});
+
+describe('scheduled() Cron Trigger (F0-REQ-09, F0-REQ-26)', () => {
+  it('drains due outbox rows and writes a heartbeat', async () => {
+    const b = createBackend();
+    // A paid order whose kick never ran: the row is waiting in the outbox
+    await run(worker, b, { method: 'POST', path: '/api/payfast/itn', body: await itnBody(), headers: ITN_HEADERS }, { RESEND_API_KEY: undefined });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    expect(b.db.email_outbox[0].status).toBe('pending');
+    expect(b.emails).toHaveLength(0);
+
+    await runScheduled(worker, b);
+    expect(b.db.email_outbox[0]).toMatchObject({ status: 'sent', attempts: 1 });
+    expect(b.emails).toHaveLength(1);
+    expect(b.db.job_heartbeats.map((h) => h.job).sort()).toEqual(['outbox-drain', 'outbox-kick']);
+  });
+
+  it('logs DRAIN_FAILED as one-line JSON when the claim fails, and still beats', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const b = createBackend({ failRpcOnce: 'claim_outbox' });
+    await expect(runScheduled(worker, b)).resolves.toBeTruthy();
+    expect(log.mock.calls.map(([l]) => JSON.parse(l))).toContainEqual(expect.objectContaining({ job: 'outbox-drain', code: 'DRAIN_FAILED' }));
+    expect(b.db.job_heartbeats.map((h) => h.job)).toEqual(['outbox-drain']);
+  });
+
+  it('writes a heartbeat even when there is nothing to send', async () => {
+    const b = createBackend();
+    await runScheduled(worker, b);
+    expect(b.db.job_heartbeats).toHaveLength(1);
+    expect(b.emails).toHaveLength(0);
   });
 });
 

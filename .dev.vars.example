@@ -22,7 +22,19 @@ PAYFAST_PASSPHRASE=
 # Cloudflare Tunnel URL (see the guide), e.g. https://abc-123.trycloudflare.com
 SITE_URL=http://localhost:8787
 
-# Optional locally: without it, ticket emails are skipped (logged instead).
-# wrangler dev warns that it is missing; that warning is harmless locally.
+# Optional locally: without it, ticket emails stay queued in the email_outbox
+# table (the outbox drain logs RESEND_NOT_CONFIGURED each minute) and go out
+# once a key is set. wrangler dev warns that it is missing; harmless locally.
+# The drain runs on the Cron Trigger. To run it by hand locally, start
+# `npx wrangler dev --test-scheduled`, then
+#   curl "http://localhost:8787/cdn-cgi/handler/scheduled"
 RESEND_API_KEY=
 EVENTS_FROM_EMAIL=Afrilink Events <events@afrilinkcorp.co.za>
+
+# Signs the links in emails (/api/links/...). At least 32 characters, e.g.
+#   openssl rand -base64 48
+LINK_SIGNING_SECRET=
+
+# Cloudflare Access for /api/admin/* (AD-7) is set in wrangler.jsonc vars
+# (ACCESS_TEAM_DOMAIN, ACCESS_AUD). Left empty locally, /api/admin/* answers
+# 401 and the console's job status panel says to sign in through Access.

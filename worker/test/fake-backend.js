@@ -1,13 +1,44 @@
 // @ts-check
 // In-memory stand-in for everything the Worker reaches over fetch():
 // Supabase PostgREST (tables, embeds, filters, single(), RPCs), PayFast's
-// validate postback, Cloudflare DNS-over-HTTPS and Resend. Each backend is a
+// validate postback, Cloudflare DNS-over-HTTPS, Resend and the Cloudflare
+// Access certs endpoint. RPCs mirror the SQL functions in supabase/migrations
+// (complete_order enqueues the outbox row; claim_outbox leases with the same
+// 5-minute / 8-attempt rules; mark_outbox_failed uses the same backoff). Each backend is a
 // fresh copy of the seed, so the legacy router and the Hono app can be run
 // against identical state. UUIDs are deterministic per backend for the same
 // reason.
 
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+
 export const SUPABASE_URL = 'https://test-project.supabase.co';
 export const PAYFAST_IP = '197.97.145.144';
+export const ACCESS_TEAM_DOMAIN = 'afrilink-test.cloudflareaccess.com';
+export const ACCESS_AUD = 'test-access-aud-tag';
+
+// One Access signing key per test file (the Worker caches the key set per module)
+const ACCESS_KID = 'test-access-key';
+const accessKeys = await generateKeyPair('RS256', { extractable: true });
+const accessJwks = { keys: [{ ...(await exportJWK(accessKeys.publicKey)), kid: ACCESS_KID, alg: 'RS256', use: 'sig' }] };
+
+/**
+ * A Cloudflare Access JWT as Access would put in Cf-Access-Jwt-Assertion.
+ * @param {object} [o]
+ * @param {string} [o.audience]
+ * @param {string} [o.issuer]
+ * @param {number} [o.expiresInS] negative for an expired token
+ * @param {CryptoKey} [o.key] signing key (default: the published Access key)
+ */
+export async function accessToken({ audience = ACCESS_AUD, issuer = `https://${ACCESS_TEAM_DOMAIN}`, expiresInS = 300, key } = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  return new SignJWT({ email: 'staff@afrilinkcorp.test', type: 'app' })
+    .setProtectedHeader({ alg: 'RS256', kid: ACCESS_KID })
+    .setIssuer(issuer)
+    .setAudience(audience)
+    .setIssuedAt(now - 10)
+    .setExpirationTime(now + expiresInS)
+    .sign(key ?? accessKeys.privateKey);
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 // One base time per test file, so two backends seeded separately hold identical rows
@@ -27,6 +58,9 @@ export const env = {
   PAYFAST_PASSPHRASE: 'jt7NOE43FZPn',
   RESEND_API_KEY: 're_test',
   EVENTS_FROM_EMAIL: 'Afrilink Events <events@afrilinkcorp.test>',
+  LINK_SIGNING_SECRET: 'test-link-signing-secret-of-at-least-32-chars',
+  ACCESS_TEAM_DOMAIN,
+  ACCESS_AUD,
   ASSETS: { fetch: async () => new Response('static asset', { status: 200, headers: { 'content-type': 'text/html' } }) },
 };
 
@@ -68,6 +102,10 @@ export function seed() {
       { id: IDS.PAID_TICKET, order_id: IDS.PAID_ORDER, checked_in_at: null, created_at: iso(-DAY) },
       { id: IDS.UNPAID_ORDER_TICKET, order_id: IDS.PENDING_ORDER, checked_in_at: null, created_at: iso(-DAY) },
     ],
+    /** @type {any[]} */
+    email_outbox: [],
+    /** @type {any[]} */
+    job_heartbeats: [],
   };
 }
 
@@ -147,9 +185,22 @@ const jsonRes = (/** @type {unknown} */ body, status = 200) =>
  * @param {string} [options.validateReply] PayFast validate postback answer
  * @param {Record<string, true>} [options.failTables] tables whose reads fail with a 500
  * @param {{ status: number, message: string }} [options.rpcError] force create_order to fail
+ * @param {{ count: number, status: number, name?: string } | { network: true, count: number }} [options.resendFailures]
+ *   the first `count` Resend sends fail with `status` (or a network error)
+ * @param {string} [options.failRpcOnce] the next call of this RPC fails once with a 500
  */
 export function createBackend(options = {}) {
   const db = seed();
+  let resendFailuresLeft = options.resendFailures?.count ?? 0;
+  let failRpcOnce = options.failRpcOnce ?? null;
+  /** Resend idempotency: key -> first email id */
+  const idempotency = new Map();
+  /** @type {Array<{ headers: Record<string, string>, body: any }>} */
+  const resendRequests = [];
+  const nowIso = () => new Date().toISOString();
+  const MIN = 60 * 1000;
+  const LEASE_MS = 5 * MIN;
+  const MAX_ATTEMPTS = 8;
   let uuidCounter = 0;
   const uuid = () => `aaaaaaaa-0000-4000-8000-${String(++uuidCounter).padStart(12, '0')}`;
   /** @type {Array<{ method: string, url: string, headers: Record<string, string>, body: string }>} */
@@ -165,6 +216,10 @@ export function createBackend(options = {}) {
     if (path.startsWith('rpc/')) {
       const args = body ? JSON.parse(body) : {};
       const fn = path.slice(4);
+      if (failRpcOnce === fn) {
+        failRpcOnce = null;
+        return pgError(500, `${fn} failed (injected)`, 'XX000');
+      }
       if (fn === 'create_order') {
         if (options.rpcError) return pgError(options.rpcError.status, options.rpcError.message, 'XX000');
         const tt = db.ticket_types.find((t) => t.id === args.p_ticket_type_id);
@@ -193,7 +248,76 @@ export function createBackend(options = {}) {
         if (tt) tt.sold += o.quantity;
         const issued = Array.from({ length: o.quantity }, () => ({ id: uuid(), order_id: o.id, checked_in_at: null, created_at: new Date().toISOString() }));
         db.tickets.push(...issued);
+        // Same transaction: enqueue the ticket email with its data snapshot (AD-14)
+        const ev = db.events.find((e) => e.id === tt?.event_id);
+        db.email_outbox.push({
+          id: uuid(), template: 'ticket-confirmation', recipient: o.buyer_email,
+          data: {
+            order: { id: o.id, buyer_name: o.buyer_name, quantity: o.quantity, amount_cents: o.amount_cents },
+            event: { title: ev?.title, starts_at: ev?.starts_at, venue: ev?.venue, city: ev?.city },
+            ticket_type: { name: tt?.name },
+            tickets: issued.map((t) => ({ id: t.id })),
+          },
+          order_id: o.id, status: 'pending', attempts: 0, next_attempt_at: nowIso(), claimed_at: null,
+          sent_at: null, provider_id: null, last_error: null, created_at: nowIso(),
+        });
         return jsonRes(issued);
+      }
+      if (fn === 'fail_order') {
+        const o = db.orders.find((r) => r.id === args.p_order_id && r.status === 'pending');
+        if (!o) return jsonRes(false);
+        o.status = 'failed';
+        return jsonRes(true);
+      }
+      if (fn === 'claim_outbox') {
+        if (!Number.isInteger(args.p_batch) || args.p_batch < 1 || args.p_batch > 100) return pgError(400, 'INVALID_BATCH');
+        const now = Date.now();
+        const leaseExpired = (/** @type {any} */ r) => r.status === 'sending' && Date.parse(r.claimed_at) < now - LEASE_MS;
+        for (const r of db.email_outbox) {
+          if (leaseExpired(r) && r.attempts >= MAX_ATTEMPTS) Object.assign(r, { status: 'failed', last_error: 'LEASE_EXPIRED' });
+        }
+        const due = db.email_outbox
+          .filter((r) => (r.status === 'pending' && Date.parse(r.next_attempt_at) <= now) || (leaseExpired(r) && r.attempts < MAX_ATTEMPTS))
+          .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1))
+          .slice(0, args.p_batch);
+        for (const r of due) Object.assign(r, { status: 'sending', claimed_at: new Date(now).toISOString(), attempts: r.attempts + 1 });
+        return jsonRes(due.map((r) => ({ ...r })));
+      }
+      if (fn === 'mark_outbox_sent') {
+        const r = db.email_outbox.find((x) => x.id === args.p_id && x.status === 'sending');
+        if (!r) return jsonRes(false);
+        Object.assign(r, { status: 'sent', sent_at: nowIso(), provider_id: args.p_provider_id, last_error: null });
+        return jsonRes(true);
+      }
+      if (fn === 'mark_outbox_failed') {
+        const r = db.email_outbox.find((x) => x.id === args.p_id && x.status === 'sending');
+        if (!r) return jsonRes(null);
+        const final = args.p_permanent || r.attempts >= MAX_ATTEMPTS;
+        Object.assign(r, {
+          status: final ? 'failed' : 'pending',
+          next_attempt_at: final ? r.next_attempt_at : new Date(Date.now() + Math.min(2 ** (Math.max(r.attempts, 1) - 1), 60) * MIN).toISOString(),
+          last_error: String(args.p_error ?? 'UNKNOWN').slice(0, 200),
+        });
+        return jsonRes(r.status);
+      }
+      if (fn === 'record_heartbeat') {
+        const row = { job: args.p_job, last_beat_at: nowIso(), details: args.p_details ?? {} };
+        const i = db.job_heartbeats.findIndex((h) => h.job === args.p_job);
+        if (i >= 0) db.job_heartbeats[i] = row;
+        else db.job_heartbeats.push(row);
+        return new Response(null, { status: 204 });
+      }
+      if (fn === 'outbox_status') {
+        const staleMs = 15 * MIN; // the SQL default; the Worker passes no argument
+        const open = db.email_outbox.filter((r) => r.status === 'pending' || r.status === 'sending');
+        const oldest = open.map((r) => r.created_at).sort()[0] ?? null;
+        return jsonRes({
+          pending: open.length,
+          stale_pending: open.filter((r) => Date.parse(r.created_at) < Date.now() - staleMs).length,
+          oldest_pending_at: oldest,
+          failed: db.email_outbox.filter((r) => r.status === 'failed').length,
+          last_beat_at: db.job_heartbeats.find((h) => h.job === 'outbox-drain')?.last_beat_at ?? null,
+        });
       }
       return pgError(404, `function ${fn} not found`, 'PGRST202');
     }
@@ -267,11 +391,26 @@ export function createBackend(options = {}) {
       return new Response(options.validateReply ?? 'VALID');
     }
     if (url.hostname === 'api.resend.com') {
+      const headers = Object.fromEntries(req.headers);
+      resendRequests.push({ headers, body: JSON.parse(body) });
+      const failure = options.resendFailures;
+      if (failure && resendFailuresLeft > 0) {
+        resendFailuresLeft--;
+        if ('network' in failure) throw new TypeError('fetch failed (injected)');
+        return jsonRes({ statusCode: failure.status, name: failure.name ?? 'internal_server_error', message: 'Injected failure for someone@example.com' }, failure.status);
+      }
+      const key = headers['idempotency-key'];
+      if (key && idempotency.has(key)) return jsonRes({ id: idempotency.get(key) });
       emails.push(JSON.parse(body));
-      return jsonRes({ id: `email-${emails.length}` });
+      const id = `email-${emails.length}`;
+      if (key) idempotency.set(key, id);
+      return jsonRes({ id });
+    }
+    if (url.hostname === ACCESS_TEAM_DOMAIN && url.pathname === '/cdn-cgi/access/certs') {
+      return jsonRes(accessJwks);
     }
     throw new Error(`fake backend: unexpected fetch ${req.method} ${req.url}`);
   }
 
-  return { db, calls, emails, fetch: fetchImpl };
+  return { db, calls, emails, resendRequests, fetch: fetchImpl };
 }

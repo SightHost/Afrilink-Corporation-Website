@@ -3,6 +3,8 @@
 // prerenders this at /account/, /admin/ and /checkin/; the Worker serves the
 // same HTML for deep links under those paths. Real screens and wouter routes
 // arrive with E01, E05 and E06. Built only from src/ui (INV-13).
+// `children` (optional) render under the body text, except on the static
+// preview host, where there is no Worker to answer them.
 import React, { useEffect, useState } from 'react';
 import { Badge, Button, Card } from '../ui/index.js';
 import { withBase } from '../lib/paths';
@@ -11,9 +13,9 @@ import { withBase } from '../lib/paths';
 const isPreviewHost = () => typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');
 
 /**
- * @param {{ title: string, body: string }} props
+ * @param {{ title: string, body: string, children?: React.ReactNode }} props
  */
-export default function PortalShell({ title, body }) {
+export default function PortalShell({ title, body, children }) {
   // Decided after hydration so the prerendered HTML is the same everywhere.
   const [preview, setPreview] = useState(false);
   useEffect(() => setPreview(isPreviewHost()), []);
@@ -33,6 +35,7 @@ export default function PortalShell({ title, body }) {
               Coming soon
             </Badge>
             <p className="mt-4 text-body-app text-text-secondary">{body}</p>
+            {children}
           </>
         )}
         <Button variant="outline" href={withBase('/')} className="mt-8">

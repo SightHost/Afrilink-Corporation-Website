@@ -1,13 +1,15 @@
 // @ts-check
 // POST /api/payfast/itn — PayFast's server-to-server payment notification.
 // This is the ONLY place an order becomes "paid". No user: system context (AD-3).
+// complete_order enqueues the ticket email in the payment transaction
+// (email_outbox, AD-14); the handler then starts a drain without waiting.
 
 import { Hono } from 'hono';
 import { systemClient } from '../lib/supabase.js';
 import { UUID_RE } from '../lib/http.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateItn } from '../payfast.js';
-import { sendTicketEmail } from '../email.js';
+import { kickOutbox } from '../jobs/kick.js';
 
 /** @type {Hono<import('../lib/env.js').AppEnv>} */
 const routes = new Hono();
@@ -37,17 +39,12 @@ routes.post('/payfast/itn', async (c) => {
     });
     if (error) throw error;
 
-    // Empty = this notification was already processed (PayFast retries); don't email twice
-    if (tickets?.length) {
-      const { data: tt } = await supabase
-        .from('ticket_types')
-        .select('name, events(title, starts_at, venue, city)')
-        .eq('id', order.ticket_type_id)
-        .single();
-      await sendTicketEmail(env, { order, event: tt.events, ticketType: tt, tickets });
-    }
+    // Empty = this notification was already processed (PayFast retries):
+    // nothing was enqueued, so there is nothing to send.
+    if (tickets?.length) c.executionCtx.waitUntil(kickOutbox(env));
   } else if (status === 'CANCELLED' || status === 'FAILED') {
-    await supabase.from('orders').update({ status: 'failed' }).eq('id', orderId).eq('status', 'pending');
+    const { error } = await supabase.rpc('fail_order', { p_order_id: orderId });
+    if (error) throw error;
   }
 
   return new Response('OK');

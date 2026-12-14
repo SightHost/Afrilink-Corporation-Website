@@ -11,7 +11,7 @@
 // link route renders on demand, because the spike has no bucket.
 
 import { renderTaxDocument } from '../../worker/pdf/tax-invoice.js';
-import { signLink, verifyLink } from '../../worker/pdf/signed-link.js';
+import { signLink, verifyLink } from '../../worker/lib/signed-link.js';
 import { sampleInvoice } from './sample-invoice.js';
 import jakartaRegular from '../../worker/pdf/fonts/PlusJakartaSans-Regular.ttf';
 import jakartaBold from '../../worker/pdf/fonts/PlusJakartaSans-Bold.ttf';

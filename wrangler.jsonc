@@ -42,16 +42,24 @@
     // Your development Supabase project → Project Settings → API
     "SUPABASE_URL": "https://YOUR-DEV-PROJECT-REF.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR-DEV-PUBLISHABLE-KEY",
-    "EVENTS_FROM_EMAIL": "Afrilink Events <events@afrilinkcorp.co.za>"
+    "EVENTS_FROM_EMAIL": "Afrilink Events <events@afrilinkcorp.co.za>",
+    // Cloudflare Access for /admin/* and /api/admin/* (AD-7). Zero Trust →
+    // Access → Applications → the portal app: team domain and AUD tag.
+    // Empty means /api/admin/* answers 401 (fail closed).
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
   },
   // Secrets: never in this file. Locally they come from .dev.vars; deployed
   // environments get them from CI (GitHub environment secrets) or
   // `npx wrangler secret put <NAME> --env <env>`. A deploy fails when one is missing.
   "secrets": {
-    "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY"]
+    "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
   },
   // Show Worker logs (e.g. rejected PayFast notifications) in the dashboard
   "observability": { "enabled": true },
+  // Email outbox drain every minute (AD-14, AD-15): worker/index.js scheduled().
+  // Triggers are not inherited, so each environment repeats this.
+  "triggers": { "crons": ["* * * * *"] },
 
   "env": {
     "staging": {
@@ -66,12 +74,18 @@
         // Staging Supabase project → Project Settings → API
         "SUPABASE_URL": "https://YOUR-STAGING-PROJECT-REF.supabase.co",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR-STAGING-PUBLISHABLE-KEY",
-        "EVENTS_FROM_EMAIL": "Afrilink Events <events@afrilinkcorp.co.za>"
+        "EVENTS_FROM_EMAIL": "Afrilink Events <events@afrilinkcorp.co.za>",
+        // Cloudflare Access for /admin/* and /api/admin/* (AD-7). Zero Trust →
+        // Access → Applications → the portal app: team domain and AUD tag.
+        // Empty means /api/admin/* answers 401 (fail closed).
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": ""
       },
       "secrets": {
-        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY"]
+        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
       },
-      "observability": { "enabled": true }
+      "observability": { "enabled": true },
+      "triggers": { "crons": ["* * * * *"] }
     },
     "production": {
       "name": "afrilink-corporation",
@@ -84,12 +98,18 @@
         "SUPABASE_URL": "https://YOUR-PRODUCTION-PROJECT-REF.supabase.co",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR-PRODUCTION-PUBLISHABLE-KEY",
         // Must be an address on a domain verified in Resend
-        "EVENTS_FROM_EMAIL": "Afrilink Events <events@afrilinkcorp.co.za>"
+        "EVENTS_FROM_EMAIL": "Afrilink Events <events@afrilinkcorp.co.za>",
+        // Cloudflare Access for /admin/* and /api/admin/* (AD-7). Zero Trust →
+        // Access → Applications → the portal app: team domain and AUD tag.
+        // Empty means /api/admin/* answers 401 (fail closed).
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": ""
       },
       "secrets": {
-        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY"]
+        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
       },
       "observability": { "enabled": true },
+      "triggers": { "crons": ["* * * * *"] },
       // Cloudflare creates the DNS records and certificates for these hostnames;
       // the afrilinkcorp.co.za zone must be active in the same Cloudflare account
       "routes": [

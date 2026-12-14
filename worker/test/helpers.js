@@ -31,7 +31,30 @@ export function makeRequest({ method, path, body, headers = {} }) {
 }
 
 /**
- * Run `handler.fetch` with global fetch pointed at `backend`.
+ * A stand-in ExecutionContext that records waitUntil promises, so a test can
+ * await the work a handler started after its response (e.g. kickOutbox).
+ */
+export function makeCtx() {
+  /** @type {Promise<unknown>[]} */
+  const pending = [];
+  return {
+    pending,
+    /** @param {Promise<unknown>} p */
+    waitUntil(p) {
+      pending.push(p);
+    },
+    passThroughOnException() {},
+    props: {},
+    /** Await every waitUntil promise, including ones added while waiting. */
+    async settle() {
+      for (let i = 0; i < pending.length; i++) await pending[i];
+    },
+  };
+}
+
+/**
+ * Run `handler.fetch` with global fetch pointed at `backend`. The ctx's
+ * waitUntil promises are awaited before returning (fetch stays stubbed).
  * @param {{ fetch: (req: Request, env: any, ctx?: any) => Response | Promise<Response> }} handler
  * @param {ReturnType<typeof import('./fake-backend.js').createBackend>} backend
  * @param {Call} call
@@ -40,9 +63,11 @@ export function makeRequest({ method, path, body, headers = {} }) {
  */
 export async function run(handler, backend, call, envOverrides = {}) {
   vi.stubGlobal('fetch', backend.fetch);
+  const ctx = makeCtx();
   try {
-    const res = await handler.fetch(makeRequest(call), { ...env, ...envOverrides });
+    const res = await handler.fetch(makeRequest(call), { ...env, ...envOverrides }, ctx);
     const text = await res.text();
+    await ctx.settle();
     let json;
     try {
       json = JSON.parse(text);
@@ -56,6 +81,24 @@ export async function run(handler, backend, call, envOverrides = {}) {
       text,
       json,
     };
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
+/**
+ * Run `handler.scheduled` (the Cron Trigger) against `backend` and await its work.
+ * @param {{ scheduled?: (controller: any, env: any, ctx: any) => unknown }} handler
+ * @param {ReturnType<typeof import('./fake-backend.js').createBackend>} backend
+ * @param {Record<string, unknown>} [envOverrides]
+ */
+export async function runScheduled(handler, backend, envOverrides = {}) {
+  vi.stubGlobal('fetch', backend.fetch);
+  const ctx = makeCtx();
+  try {
+    await handler.scheduled?.({ cron: '* * * * *', scheduledTime: Date.now(), noRetry() {} }, { ...env, ...envOverrides }, ctx);
+    await ctx.settle();
+    return ctx;
   } finally {
     vi.unstubAllGlobals();
   }
