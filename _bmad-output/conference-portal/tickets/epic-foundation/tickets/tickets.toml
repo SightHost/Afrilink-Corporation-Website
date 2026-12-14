@@ -1,0 +1,107 @@
+# F0 Foundation — build order. Spikes run first and in parallel (2-day time box each).
+
+[[entry]]
+id = 1
+type = "spike"
+title = "Does Supabase sign-in with RLS work from a Worker on the Free plan?"
+description = "Prove the Worker verifies an ES256 Supabase token, queries under RLS with the publishable key, and that email codes and pg_cron work on a Free project. A person creates the staging Supabase project, Resend domain and Cloudflare Access team."
+verify = "Spike Notes record yes/no for each of the six checks, with the seed code kept on a branch."
+hitl = true
+risk = "high"
+after = []
+refine = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+
+[[entry]]
+id = 2
+type = "spike"
+title = "Does a PayFast sandbox payment notice reach staging and get stored?"
+description = "Prove a sandbox ITN reaches the staging Worker, lands in payment_notices with amount_fee, and find out how the Refunds API behaves in sandbox. A person deploys staging and later runs a R5 live test."
+verify = "Spike Notes record the stored notice row, the fee field, and the Refunds API sandbox result."
+hitl = true
+risk = "high"
+after = []
+refine = true
+context = ["_bmad-output/conference-portal/research-conference-portal-platforms-and-build/digests/payfast-r1-1.md"]
+
+[[entry]]
+id = 3
+type = "spike"
+title = "Can a Worker render a one-page tax invoice PDF within CPU limits?"
+description = "Prove pdf-lib renders a tax invoice with standard fonts and Plus Jakarta Sans inside the Workers Paid CPU limit, stores it privately and serves it by signed URL."
+verify = "Spike Notes record CPU time per render for both fonts and a working signed URL."
+hitl = false
+risk = "medium"
+after = []
+refine = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+
+[[entry]]
+id = 4
+type = "spike"
+title = "Do staff phones read existing ticket QR codes fast enough?"
+description = "Prove BarcodeDetector with the zxing-wasm polyfill reads the existing AFRILINK-TICKET QR on iPhone Safari and Android Chrome, and measure scan-to-decision time. A person tests on real phones and asks the event team about venue connectivity."
+verify = "Spike Notes record decode success and median time on both phones, plus the event team's connectivity answer."
+hitl = true
+risk = "medium"
+after = []
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md"]
+
+[[entry]]
+id = 5
+type = "story"
+title = "Today's site and checkout run on the new structure in staging and production"
+description = "The schema becomes migrations, the API moves to Hono with one error format, staging and production deploy from CI on Supabase Free, and every existing page and route still works. A person creates the production Supabase project and sets the secrets."
+verify = "A sandbox purchase passes on staging, production pages are unchanged, and a pull request runs all checks."
+covers = ["F0-REQ-01", "F0-REQ-02", "F0-REQ-03", "F0-REQ-04", "F0-REQ-05", "F0-REQ-06", "F0-REQ-07", "F0-REQ-19", "F0-REQ-20", "F0-REQ-21"]
+invariants = ["INV-1", "INV-8"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+
+[[entry]]
+id = 6
+type = "story"
+title = "Every page builds from one shared component library"
+description = "src/ui ships the core components on React Aria with the brand tokens and contrast fixes, the corporate pages migrate onto it, a CI guard blocks raw elements, and the account, console and check-in app shells answer deep links."
+verify = "Corporate pages look unchanged apart from the contrast fixes, a raw button in a page fails CI, and /account/x, /admin/x and /checkin/x each load their shell."
+covers = ["F0-REQ-14", "F0-REQ-15", "F0-REQ-16", "F0-REQ-17", "F0-REQ-18"]
+invariants = ["INV-13", "INV-14", "INV-15"]
+after = [5]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-library", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#date-and-time-components", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#accessibility-floor", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-21, AD-22)"]
+
+[[entry]]
+id = 7
+type = "story"
+title = "Emails queue through the outbox and every change is audited"
+description = "Ticket emails go through the outbox drained every minute with retries and a heartbeat, every state change writes an audit row, manual edits are detected, and signed links are verified. The console shell shows stale-outbox and heartbeat warnings."
+verify = "A sandbox purchase on staging delivers the ticket email via the outbox, its audit row exists, and stopping the drain raises the console warning."
+covers = ["F0-REQ-08", "F0-REQ-09", "F0-REQ-10", "F0-REQ-11", "F0-REQ-12", "F0-REQ-13", "F0-REQ-22", "F0-REQ-26", "F0-REQ-27"]
+invariants = ["INV-11"]
+after = [5, 6]
+hitl = false
+risk = "high"
+refine = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+
+[[entry]]
+id = 8
+type = "story"
+title = "Nightly encrypted backups restore cleanly"
+description = "A nightly GitHub Actions job dumps the database and documents bucket, encrypts it, stores it in R2 with 30-day and 5-year retention, and a restore job proves it with pgTAP. A person creates the R2 bucket, the age key pair and the GitHub secrets."
+verify = "The restore job restores last night's backup and the pgTAP suite passes."
+covers = ["F0-REQ-23", "F0-REQ-24", "F0-REQ-25", "F0-REQ-28"]
+invariants = ["INV-16"]
+after = [5]
+hitl = true
+risk = "high"
+refine = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
