@@ -254,8 +254,8 @@ function MilestonesSection() {
         </div>
 
         <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {(milestonesData || []).slice(0, 6).map((m, i) => (
-            <li key={m.year + i} className="relative bg-afrilink-surface rounded-lg p-6 pt-7 border border-afrilink-grey-light shadow-card flex flex-col">
+          {(milestonesData || []).slice(0, 6).map((m, i, shown) => (
+            <li key={m.year + i} className={`relative bg-afrilink-surface rounded-lg p-6 pt-7 border border-afrilink-grey-light shadow-card flex flex-col ${i === shown.length - 1 && shown.length % 3 === 1 ? 'lg:col-span-3' : ''}`}>
               <span className="absolute top-0 left-6 right-6 h-[3px] rounded-b bg-afrilink-orange" aria-hidden="true" />
               <div className="flex items-baseline justify-between gap-4 mb-3">
                 <span className="text-afrilink-orange font-heading font-semibold text-3xl leading-none">{m.year}</span>
