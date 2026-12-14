@@ -24,7 +24,7 @@ export const ceoProfile = {
     {
       title: 'International Stage & Global Governance',
       content: `A globally respected voice in governance and media diplomacy:
-- United Nations Address: Addressed the United Nations General Assembly in New York on the pivotal role of media and communication infrastructure in cementing South Africa’s democratic transition.
+- United Nations Address: Addressed the United Nations General Assembly twice in New York on the pivotal role of media and communication infrastructure in cementing South Africa’s democratic transition.
 - NATAS & The EMMY Awards: Appointed to the International Board of the National Academy of Television Arts and Sciences (NATAS, New York), and served as an official International EMMY Awards judge for three consecutive terms.
 - Global Sporting Rights: Chief negotiator for high-stakes broadcast and sponsorship rights for the FIFA World Cup, Africa Cup of Nations (AFCON), Rugby World Cup, ICC Cricket World Cup, and the Summer Olympic Games.`
     },
