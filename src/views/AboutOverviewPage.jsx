@@ -5,6 +5,7 @@ import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 import GroupOrganogram from '../components/GroupOrganogram';
 import { milestonesData, strategicPartnersData } from '../data/corporateData';
+import { Card } from '../ui/index.js';
 
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
@@ -21,7 +22,7 @@ export default function AboutOverviewPage({ onNavigate }) {
         <HeroBackground name="about" />
         
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">About Afrilink Corporation</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">About Afrilink Corporation</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-6">
             Pan-African Vision.<br />
             <span className="text-afrilink-gold">Boardroom Credibility.</span>
@@ -53,7 +54,7 @@ export default function AboutOverviewPage({ onNavigate }) {
         {/* Core Pillars: Mission, Vision, Values */}
         <div className="mb-20">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Foundational Principles</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Foundational Principles</span>
             <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-afrilink-fg mt-2">
               The Bedrock of Our Strategy
             </h2>
@@ -80,7 +81,7 @@ export default function AboutOverviewPage({ onNavigate }) {
                 text: 'Ubuntu · Integrity · Excellence · Transformation · Sustainability · Pan-African Solidarity. These are not corporate slogans; they are the governing principles behind every board decision and capital allocation.'
               },
             ].map((item) => (
-              <div
+              <Card
                 key={item.label}
                 className="bg-afrilink-surface rounded-xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/30 transition-all duration-300"
               >
@@ -92,7 +93,7 @@ export default function AboutOverviewPage({ onNavigate }) {
                 </div>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mb-4">{item.label}</h3>
                 <p className="text-afrilink-fg-80 text-base leading-relaxed">{item.text}</p>
-              </div>
+              </Card>
             ))}
           </div>
         </div>
@@ -139,7 +140,7 @@ export default function AboutOverviewPage({ onNavigate }) {
           <div className="mb-20">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
               <div>
-                <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Global Ecosystem</span>
+                <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Global Ecosystem</span>
                 <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-afrilink-fg mt-1">
                   Strategic Alliances & Partnerships
                 </h2>
@@ -151,13 +152,13 @@ export default function AboutOverviewPage({ onNavigate }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {strategicPartnersData.map((p, i) => (
-                <div
+                <Card
                   key={i}
                   className="bg-afrilink-surface rounded-xl p-6 sm:p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/30 transition-all flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-4 mb-4">
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded bg-afrilink-orange/10 text-afrilink-orange border border-afrilink-orange/20">
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded bg-afrilink-orange/10 text-afrilink-orange-strong border border-afrilink-orange/20">
                         {p.badge}
                       </span>
                       <span className="text-xs text-afrilink-fg-60 font-medium">{p.location}</span>
@@ -167,9 +168,9 @@ export default function AboutOverviewPage({ onNavigate }) {
                   </div>
                   <div className="pt-4 border-t border-afrilink-grey-light flex items-center justify-between text-xs text-afrilink-fg-60">
                     <span className="font-semibold text-afrilink-fg">{p.type}</span>
-                    <span className="text-afrilink-orange font-medium">{p.logoText}</span>
+                    <span className="text-afrilink-orange-strong font-medium">{p.logoText}</span>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </div>
@@ -179,7 +180,7 @@ export default function AboutOverviewPage({ onNavigate }) {
         {milestonesData && milestonesData.length > 0 && (
           <div className="mb-20">
             <div className="text-center max-w-2xl mx-auto mb-14">
-              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Track Record</span>
+              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Track Record</span>
               <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-afrilink-fg mt-2">
                 Two Decades of Impact
               </h2>
@@ -192,7 +193,7 @@ export default function AboutOverviewPage({ onNavigate }) {
               {milestonesData.map((m, i) => (
                 <div key={i} className="relative pl-8 sm:pl-10">
                   <div className="absolute -left-[11px] top-1.5 w-5 h-5 rounded-full bg-afrilink-surface border-4 border-afrilink-orange shadow" />
-                  <div className="inline-block px-3 py-1 rounded bg-afrilink-orange text-white text-xs font-bold tracking-wide mb-2">
+                  <div className="inline-block px-3 py-1 rounded bg-afrilink-orange text-afrilink-navy text-xs font-bold tracking-wide mb-2">
                     {m.year}
                   </div>
                   <h3 className="font-heading text-xl font-semibold text-afrilink-fg mb-2">{m.title}</h3>
@@ -204,9 +205,9 @@ export default function AboutOverviewPage({ onNavigate }) {
         )}
 
         {/* Bottom CTA to sibling pages */}
-        <div className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light flex flex-col md:flex-row items-center justify-between gap-6">
+        <Card variant="plain" className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <span className="text-xs font-bold text-afrilink-orange uppercase tracking-wider">Next in About</span>
+            <span className="text-xs font-bold text-afrilink-orange-strong uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
               Explore Executive Leadership & Capital
             </h3>
@@ -225,7 +226,7 @@ export default function AboutOverviewPage({ onNavigate }) {
               Gallery
             </CTAButton>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

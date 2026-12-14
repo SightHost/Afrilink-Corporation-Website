@@ -4,6 +4,7 @@ import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import InvestmentCard from '../components/InvestmentCard';
 import { investmentsData } from '../data/investmentsData';
+import { Card } from '../ui/index.js';
 
 const SECTOR_NAV_ITEMS = [
   { label: 'All Holdings', route: 'investments' },
@@ -32,7 +33,7 @@ export default function SectorDigitalPage({ onNavigate }) {
         <div className="absolute top-1/2 right-1/4 w-96 h-96 bg-afrilink-gold/15 rounded-full blur-[100px]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Investment Sector Tag: Digital Engineering & Tech</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Investment Sector Tag: Digital Engineering & Tech</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Digital Engineering & <span className="text-afrilink-gold">Tech Talent</span>
           </h1>
@@ -63,18 +64,18 @@ export default function SectorDigitalPage({ onNavigate }) {
         {/* Metric Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 mb-20">
           {stats.map((s, idx) => (
-            <div key={idx} className="bg-afrilink-surface rounded-2xl p-6 border border-afrilink-grey-light shadow-card text-center hover:shadow-card-hover transition-all">
+            <Card key={idx} className="bg-afrilink-surface rounded-2xl p-6 border border-afrilink-grey-light shadow-card text-center hover:shadow-card-hover transition-all">
               <span className="text-xs text-afrilink-fg-60 font-medium">{s.label}</span>
-              <div className="font-heading text-3xl sm:text-4xl font-bold text-afrilink-orange mt-2 mb-1">{s.value}</div>
+              <div className="font-heading text-3xl sm:text-4xl font-bold text-afrilink-orange-strong mt-2 mb-1">{s.value}</div>
               <div className="text-xs text-afrilink-fg-80 font-semibold">{s.desc}</div>
-            </div>
+            </Card>
           ))}
         </div>
 
         {/* Digital Value Proposition */}
         <div className="bg-gradient-to-br from-afrilink-cream to-afrilink-surface rounded-2xl p-8 sm:p-12 border border-afrilink-orange/20 mb-20">
           <div className="max-w-3xl">
-            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Solving The Talent Deficit</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Solving The Talent Deficit</span>
             <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1 mb-4">
               Bank-Grade Quality Assurance & UX Design
             </h2>
@@ -106,7 +107,7 @@ export default function SectorDigitalPage({ onNavigate }) {
         <div className="mb-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
             <div>
-              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Portfolio Company</span>
+              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Portfolio Company</span>
               <h2 className="font-heading text-3xl font-semibold text-afrilink-fg mt-1">
                 Strider Digital
               </h2>

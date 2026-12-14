@@ -6,6 +6,7 @@ import InvestmentTemplate from '../components/InvestmentTemplate';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 import { investmentsData, focusAreasData } from '../data/investmentsData';
+import { Button, Card } from '../ui/index.js';
 
 const SECTOR_NAV_ITEMS = [
   { label: 'All Holdings', route: 'investments' },
@@ -86,7 +87,7 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
       <div className="relative pt-36 pb-16 lg:pt-40 lg:pb-20 bg-afrilink-navy overflow-hidden">
         <HeroBackground name="investments" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Investment Portfolio</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Investment Portfolio</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[70px] leading-[1.1] font-semibold text-white mb-4">
             Holdings & <span className="text-afrilink-gold">Ventures</span>
           </h1>
@@ -123,7 +124,7 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
             <div>
-              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Sector Breakdown</span>
+              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Sector Breakdown</span>
               <h2 className="font-heading text-3xl lg:text-[40px] leading-[1.2] font-semibold text-afrilink-fg mt-1">
                 Explore Dedicated Sector Pages
               </h2>
@@ -135,7 +136,7 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {sectorFeatureCards.map((sc, i) => (
-              <div
+              <Card
                 key={i}
                 onClick={() => onNavigate(sc.route)}
                 className="group cursor-pointer bg-afrilink-surface rounded-xl p-7 border border-afrilink-grey-light hover:border-afrilink-orange/50 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between"
@@ -149,18 +150,18 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
                       {sc.count}
                     </span>
                   </div>
-                  <h3 className="font-heading font-semibold text-xl text-afrilink-fg group-hover:text-afrilink-orange transition-colors mb-2">
+                  <h3 className="font-heading font-semibold text-xl text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors mb-2">
                     {sc.title}
                   </h3>
                   <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-4">
                     {sc.desc}
                   </p>
                 </div>
-                <div className="text-xs font-bold text-afrilink-orange flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <div className="text-xs font-bold text-afrilink-orange-strong flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                   <span>View Dedicated Sector Page</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         </div>
@@ -171,7 +172,7 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
             <div>
-              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Portfolio Grid</span>
+              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Portfolio Grid</span>
               <h2 className="font-heading text-3xl font-semibold text-afrilink-fg mt-1">
                 All Investment Holdings
               </h2>
@@ -181,17 +182,18 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
             <div className="flex flex-wrap items-center gap-2">
               <Filter className="w-4 h-4 text-afrilink-fg-60 mr-1" />
               {SECTORS.map(sector => (
-                <button
+                <Button
+                  variant="plain"
                   key={sector}
-                  onClick={() => setActiveSector(sector)}
+                  onPress={() => setActiveSector(sector)}
                   className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                     activeSector === sector
-                      ? 'bg-afrilink-orange text-white border-afrilink-orange shadow-sm'
-                      : 'bg-afrilink-surface text-afrilink-fg border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange'
+                      ? 'bg-afrilink-orange text-afrilink-navy border-afrilink-orange shadow-sm'
+                      : 'bg-afrilink-surface text-afrilink-fg border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange-strong'
                   }`}
                 >
                   {sector}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

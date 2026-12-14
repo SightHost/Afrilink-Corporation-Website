@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { formatEventDate, formatEventTime } from '../lib/eventsApi';
+import { Button } from '../ui/index.js';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -39,9 +40,10 @@ export default function EventCountdown({ event, onOpen, className = '' }) {
   const when = `${formatEventDate(event.starts_at)} at ${formatEventTime(event.starts_at)}`;
 
   return (
-    <button
+    <Button
+      variant="plain"
       type="button"
-      onClick={onOpen}
+      onPress={onOpen}
       aria-label={`Next event: ${event.title}, ${when}. View event`}
       className={`group text-left rounded-xl border border-white/15 bg-white/[0.04] hover:border-afrilink-orange/60 hover:bg-white/[0.07] transition-colors px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-afrilink-gold ${className}`}
     >
@@ -67,6 +69,6 @@ export default function EventCountdown({ event, onOpen, className = '' }) {
           ))}
         </div>
       )}
-    </button>
+    </Button>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink, CheckCircle, ShieldCheck, MapPin, Tag, Share2, Download } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, CheckCircle, ShieldCheck, Tag, Share2 } from 'lucide-react';
 import CTAButton from './CTAButton';
+import { Button, Card } from '../ui/index.js';
 
 export default function InvestmentTemplate({
   investment,
@@ -39,13 +40,14 @@ export default function InvestmentTemplate({
       <section className="bg-afrilink-navy text-white pt-[130px] pb-14">
         {/* Back breadcrumb bar */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
-          <button
-            onClick={() => onNavigate?.('investments')}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-afrilink-gold transition-colors"
+          <Button
+            variant="plain"
+            onPress={() => onNavigate?.('investments')}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-white/75 hover:text-afrilink-gold transition-colors data-[focus-visible]:outline-focus-ring-inverse"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to All Investments</span>
-          </button>
+          </Button>
         </div>
 
         {/* Hero Section */}
@@ -61,7 +63,7 @@ export default function InvestmentTemplate({
 
             {/* Floating tags */}
             <div className="relative z-10 flex flex-wrap items-center gap-3 mb-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-afrilink-orange text-white text-[13px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-afrilink-orange text-afrilink-navy text-[13px] font-semibold">
                 <Tag className="w-3.5 h-3.5" />
                 {sector}
               </span>
@@ -100,13 +102,14 @@ export default function InvestmentTemplate({
                 >
                   Discuss This Opportunity
                 </CTAButton>
-                <button
-                  onClick={handleShare}
-                  className="px-[23px] py-[11px] rounded-full btn-glass text-base font-semibold text-white flex items-center gap-2"
+                <Button
+                  variant="plain"
+                  onPress={handleShare}
+                  className="px-[23px] py-[11px] rounded-full btn-glass text-base font-semibold text-white flex items-center gap-2 data-[focus-visible]:outline-focus-ring-inverse"
                 >
                   <Share2 className="w-4 h-4 text-afrilink-gold" />
                   <span>{copied ? 'Link Copied!' : 'Share Portfolio Asset'}</span>
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -117,10 +120,10 @@ export default function InvestmentTemplate({
       {metrics && metrics.length > 0 && (
         <section className="bg-afrilink-cream py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6 rounded-lg bg-afrilink-surface border border-afrilink-grey-light shadow-card">
+            <Card className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6 rounded-lg bg-afrilink-surface border border-afrilink-grey-light shadow-card">
               {metrics.map((m, idx) => (
                 <div key={idx} className="text-center sm:text-left sm:border-r last:border-r-0 border-afrilink-grey-light sm:px-4">
-                  <div className="text-[13px] text-afrilink-orange font-semibold mb-1">
+                  <div className="text-[13px] text-afrilink-orange-strong font-semibold mb-1">
                     {m.label}
                   </div>
                   <div className="text-xl sm:text-2xl font-heading font-semibold text-afrilink-fg">
@@ -128,7 +131,7 @@ export default function InvestmentTemplate({
                   </div>
                 </div>
               ))}
-            </div>
+            </Card>
           </div>
         </section>
       )}
@@ -139,7 +142,7 @@ export default function InvestmentTemplate({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Main Deep-dive Article (8 cols) */}
             <div className="lg:col-span-8 space-y-8">
-              <div className="bg-afrilink-surface rounded-lg p-8 border border-afrilink-grey-light shadow-card">
+              <Card className="bg-afrilink-surface rounded-lg p-8 border border-afrilink-grey-light shadow-card">
                 <h2 className="font-heading font-semibold text-2xl text-afrilink-fg mb-6 flex items-center gap-3">
                   <span className="w-3 h-3 rounded-sm bg-afrilink-orange" />
                   Operational Overview & Strategic Thesis
@@ -147,11 +150,11 @@ export default function InvestmentTemplate({
                 <div className="prose max-w-none text-afrilink-fg-80 leading-[1.7] space-y-4 text-[17px] whitespace-pre-line">
                   {description}
                 </div>
-              </div>
+              </Card>
 
               {/* Opportunity for Partners Section */}
               {opportunity && (
-                <div className="bg-afrilink-cream rounded-lg p-8 border border-afrilink-orange/30 shadow-card relative overflow-hidden">
+                <Card className="bg-afrilink-cream rounded-lg p-8 border border-afrilink-orange/30 shadow-card relative overflow-hidden">
                   <div className="eyebrow mb-3">
                     <ShieldCheck className="w-4 h-4" />
                     Partnership Syndicate Brief
@@ -186,16 +189,16 @@ export default function InvestmentTemplate({
                       Submit Syndicate Brief
                     </CTAButton>
                   </div>
-                </div>
+                </Card>
               )}
             </div>
 
             {/* Key Facts Panel Sidebar (4 cols) */}
             <div className="lg:col-span-4 space-y-6">
-              <div className="bg-afrilink-surface rounded-lg p-6 border border-afrilink-grey-light sticky top-28 shadow-card">
+              <Card className="bg-afrilink-surface rounded-lg p-6 border border-afrilink-grey-light sticky top-28 shadow-card">
                 <h3 className="font-heading font-semibold text-xl text-afrilink-fg mb-4 pb-3 border-b border-afrilink-grey-light flex items-center justify-between">
                   <span>Key Facts & Parameters</span>
-                  <span className="text-[13px] text-afrilink-orange font-semibold font-sans">Verified Profile</span>
+                  <span className="text-[13px] text-afrilink-orange-strong font-semibold font-sans">Verified Profile</span>
                 </h3>
 
                 <div className="space-y-4">
@@ -221,7 +224,7 @@ export default function InvestmentTemplate({
                     Request Full Asset Deck
                   </CTAButton>
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         </div>
@@ -240,7 +243,7 @@ export default function InvestmentTemplate({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
               {galleryImages.map((img, i) => (
-                <div
+                <Card
                   key={i}
                   onClick={() => onOpenLightbox?.({ image: img, title: `${name} — Facility Asset 0${i + 1}` })}
                   className="group relative rounded-lg overflow-hidden aspect-[4/3] bg-afrilink-surface cursor-pointer border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/50 transition-all duration-300"
@@ -257,7 +260,7 @@ export default function InvestmentTemplate({
                       <ExternalLink className="w-3.5 h-3.5 text-afrilink-gold" />
                     </span>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </div>
@@ -267,23 +270,24 @@ export default function InvestmentTemplate({
       {/* Bottom Conversion Banner */}
       <section className="bg-afrilink-surface py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-lg bg-afrilink-orange p-8 md:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-card-hover">
+          <div className="rounded-lg bg-afrilink-orange p-8 md:p-12 text-afrilink-navy flex flex-col md:flex-row items-center justify-between gap-6 shadow-card-hover">
             <div className="max-w-2xl text-center md:text-left">
-              <div className="text-[13px] font-semibold text-afrilink-gold mb-2">Ready to explore terms?</div>
+              <div className="text-[13px] font-semibold text-afrilink-navy mb-2">Ready to explore terms?</div>
               <h3 className="font-heading font-semibold text-2xl md:text-3xl leading-[1.2]">
                 Initiate a confidential partnership dialogue for {investment.shortName || name}
               </h3>
-              <p className="text-white/90 text-base mt-2">
+              <p className="text-afrilink-navy/90 text-base mt-2">
                 Our investment committee reviews investor briefs within 3 business days.
               </p>
             </div>
-            <button
-              onClick={() => onNavigate?.('contact')}
+            <Button
+              variant="plain"
+              onPress={() => onNavigate?.('contact')}
               className="px-8 py-3.5 rounded-full bg-afrilink-navy hover:bg-afrilink-ink text-white font-semibold text-base transition-all shadow-card-hover hover:-translate-y-0.5 shrink-0 flex items-center gap-2 group"
             >
               <span>Complete Brief Form</span>
               <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
-            </button>
+            </Button>
           </div>
         </div>
       </section>

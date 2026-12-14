@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../ui/index.js';
 
 /**
  * Reusable navigation pill bar for sibling pages within a section
@@ -15,25 +16,26 @@ export default function SubNavPill({ items, activeRoute, onNavigate, className =
           {items.map((item) => {
             const isActive = activeRoute === item.route;
             return (
-              <button
+              <Button
+                variant="plain"
                 key={item.route}
-                onClick={() => onNavigate(item.route)}
+                onPress={() => onNavigate(item.route)}
                 className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shrink-0 border flex items-center gap-2 ${
                   isActive
-                    ? 'bg-afrilink-orange text-white border-afrilink-orange shadow-card'
-                    : 'bg-afrilink-surface text-afrilink-fg border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange'
+                    ? 'bg-afrilink-orange text-afrilink-navy border-afrilink-orange shadow-card'
+                    : 'bg-afrilink-surface text-afrilink-fg border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange-strong'
                 }`}
               >
                 {item.icon && <item.icon className="w-3.5 h-3.5" />}
                 <span>{item.label}</span>
                 {item.badge && (
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold uppercase ${
-                    isActive ? 'bg-afrilink-surface text-afrilink-orange' : 'bg-afrilink-orange/10 text-afrilink-orange'
+                    isActive ? 'bg-afrilink-surface text-afrilink-orange-strong' : 'bg-afrilink-orange/10 text-afrilink-orange-strong'
                   }`}>
                     {item.badge}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>

@@ -3,6 +3,7 @@ import { Award, Briefcase, Globe, BookOpen, Quote, Shield, CheckCircle2, Externa
 import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import { ceoProfile } from '../data/corporateData';
+import { Card } from '../ui/index.js';
 
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
@@ -20,7 +21,7 @@ export default function AboutCeoPage({ onNavigate }) {
         <div className="absolute top-1/2 right-1/4 w-96 h-96 bg-afrilink-gold/15 rounded-full blur-[100px]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Founder & Executive Leadership</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Founder & Executive Leadership</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Dr Molefe M.D. <span className="text-afrilink-gold">Mokgatle</span>
           </h1>
@@ -55,7 +56,7 @@ export default function AboutCeoPage({ onNavigate }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 mb-20 items-start">
           <div className="lg:col-span-5">
             <div className="sticky top-32">
-              <div className="relative rounded-2xl overflow-hidden border border-afrilink-grey-light shadow-card group">
+              <Card className="relative rounded-2xl overflow-hidden border border-afrilink-grey-light shadow-card group">
                 <img
                   src={ceoProfile.image}
                   alt={ceoProfile.name}
@@ -73,25 +74,25 @@ export default function AboutCeoPage({ onNavigate }) {
                     DBA (Paris) · MBA (Cardiff) · M.A. (London) · Cert. Dir (SA)
                   </div>
                 </div>
-              </div>
+              </Card>
 
               {/* Key Quick Stats */}
               <div className="grid grid-cols-2 gap-4 mt-6">
-                <div className="bg-afrilink-cream p-4 rounded-xl border border-afrilink-grey-light text-center">
-                  <div className="font-heading text-3xl font-bold text-afrilink-orange">39+</div>
+                <Card variant="plain" className="bg-afrilink-cream p-4 rounded-xl border border-afrilink-grey-light text-center">
+                  <div className="font-heading text-3xl font-bold text-afrilink-orange-strong">39+</div>
                   <div className="text-xs font-medium text-afrilink-fg-60 mt-1">Years Leadership</div>
-                </div>
-                <div className="bg-afrilink-cream p-4 rounded-xl border border-afrilink-grey-light text-center">
-                  <div className="font-heading text-3xl font-bold text-afrilink-orange">7+</div>
+                </Card>
+                <Card variant="plain" className="bg-afrilink-cream p-4 rounded-xl border border-afrilink-grey-light text-center">
+                  <div className="font-heading text-3xl font-bold text-afrilink-orange-strong">7+</div>
                   <div className="text-xs font-medium text-afrilink-fg-60 mt-1">Blue-Chip Entities</div>
-                </div>
+                </Card>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-7 space-y-10">
             {/* Executive Quote */}
-            <div className="relative bg-gradient-to-br from-afrilink-cream to-afrilink-surface rounded-2xl p-8 sm:p-10 border border-afrilink-orange/20 shadow-card">
+            <Card className="relative bg-gradient-to-br from-afrilink-cream to-afrilink-surface rounded-2xl p-8 sm:p-10 border border-afrilink-orange/20 shadow-card">
               <Quote className="w-10 h-10 text-afrilink-orange/30 absolute top-6 right-6" />
               <p className="font-heading text-xl sm:text-2xl text-afrilink-fg font-medium italic leading-relaxed mb-4">
                 "{ceoProfile.quote}"
@@ -102,7 +103,7 @@ export default function AboutCeoPage({ onNavigate }) {
                   Dr Molefe Mokgatle — Founder & CEO
                 </span>
               </div>
-            </div>
+            </Card>
 
             {/* Overview Summary */}
             <div>
@@ -117,12 +118,12 @@ export default function AboutCeoPage({ onNavigate }) {
             {/* Sections */}
             <div className="space-y-8">
               {ceoProfile.sections.map((section, idx) => (
-                <div
+                <Card
                   key={idx}
                   className="bg-afrilink-surface rounded-xl p-6 sm:p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-all"
                 >
                   <h3 className="font-heading text-xl sm:text-2xl font-semibold text-afrilink-fg mb-4 flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-lg bg-afrilink-orange/10 text-afrilink-orange flex items-center justify-center text-sm font-bold">
+                    <span className="w-8 h-8 rounded-lg bg-afrilink-orange/10 text-afrilink-orange-strong flex items-center justify-center text-sm font-bold">
                       {idx + 1}
                     </span>
                     {section.title}
@@ -130,16 +131,16 @@ export default function AboutCeoPage({ onNavigate }) {
                   <div className="text-afrilink-fg-80 text-sm sm:text-base leading-relaxed space-y-2 whitespace-pre-line">
                     {section.content}
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </div>
         </div>
 
         {/* Bottom CTA to sibling pages */}
-        <div className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light flex flex-col md:flex-row items-center justify-between gap-6">
+        <Card variant="plain" className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <span className="text-xs font-bold text-afrilink-orange uppercase tracking-wider">Next in About</span>
+            <span className="text-xs font-bold text-afrilink-orange-strong uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
               Shareholding Structure & Board Governance
             </h3>
@@ -158,7 +159,7 @@ export default function AboutCeoPage({ onNavigate }) {
               Gallery
             </CTAButton>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, ArrowRight, FileText, Briefcase, User, Sparkles, Building } from 'lucide-react';
 import { investmentsData } from '../data/investmentsData';
 import { governanceDocs } from '../data/governanceData';
+import { Button, Dialog, TextInput } from '../ui/index.js';
 
 export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
   const [query, setQuery] = useState('');
@@ -22,9 +23,6 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
         e.preventDefault();
         if (isOpen) onClose();
         else onNavigate(window.location.hash || '');
-      }
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -73,26 +71,31 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-afrilink-navy/60 backdrop-blur-sm animate-fade-in">
-      <div 
-        className="relative w-full max-w-2xl bg-afrilink-surface border border-afrilink-grey-light rounded-lg shadow-card-hover overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(o) => { if (!o) onClose(); }}
+      overlayClassName="items-start pt-20 bg-afrilink-navy/60 backdrop-blur-sm animate-fade-in"
+      className="relative w-full max-w-2xl max-h-none bg-afrilink-surface border border-afrilink-grey-light rounded-lg shadow-card-hover overflow-hidden flex flex-col"
+      aria-label="Quick search"
+    >
         {/* Search input bar */}
         <div className="p-4 bg-afrilink-surface border-b border-afrilink-grey-light flex items-center gap-3">
-          <Search className="w-5 h-5 text-afrilink-orange shrink-0" />
-          <input
-            ref={inputRef}
+          <Search className="w-5 h-5 text-afrilink-orange-strong shrink-0" />
+          <TextInput
+            variant="plain"
+            inputRef={inputRef}
             type="text"
+            aria-label="Search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(value) => setQuery(value)}
             placeholder="Search investments, mining rights, B-BBEE, CEO profile, compliance..."
-            className="w-full bg-transparent text-afrilink-fg placeholder-afrilink-navy-60 text-base focus:outline-none"
+            className="w-full"
+            inputClassName="w-full bg-transparent text-afrilink-fg placeholder-afrilink-navy-60 text-base focus:outline-none"
           />
           {query && (
-            <button onClick={() => setQuery('')} className="text-afrilink-fg-60 hover:text-afrilink-fg p-1">
+            <Button variant="plain" onPress={() => setQuery('')} className="text-afrilink-fg-60 hover:text-afrilink-fg p-1" aria-label="Clear search">
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           )}
           <kbd className="hidden sm:inline bg-afrilink-cream px-2 py-0.5 rounded text-[11px] text-afrilink-fg-60 border border-afrilink-grey-light">
             ESC
@@ -104,7 +107,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
           {/* Investments Section */}
           {matchedInvestments.length > 0 && (
             <div>
-              <div className="text-[13px] font-semibold text-afrilink-orange px-2 mb-2">
+              <div className="text-[13px] font-semibold text-afrilink-orange-strong px-2 mb-2">
                 Portfolio Entities & Opportunities ({matchedInvestments.length})
               </div>
               <div className="space-y-1">
@@ -117,7 +120,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
                     <div className="flex items-center gap-3">
                       <span className="text-lg">{inv.flag}</span>
                       <div>
-                        <div className="text-sm font-semibold text-afrilink-fg group-hover:text-afrilink-orange transition-colors">
+                        <div className="text-sm font-semibold text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors">
                           {inv.name}
                         </div>
                         <div className="text-xs text-afrilink-fg-60 line-clamp-1">
@@ -125,7 +128,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
                         </div>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange group-hover:translate-x-1 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange-strong group-hover:translate-x-1 transition-all" />
                   </div>
                 ))}
               </div>
@@ -135,7 +138,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
           {/* Governance Docs Section */}
           {matchedDocs.length > 0 && (
             <div>
-              <div className="text-[13px] font-semibold text-afrilink-orange px-2 mb-2">
+              <div className="text-[13px] font-semibold text-afrilink-orange-strong px-2 mb-2">
                 Governance & Verification Records ({matchedDocs.length})
               </div>
               <div className="space-y-1">
@@ -150,7 +153,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
                         {doc.code}
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-afrilink-fg group-hover:text-afrilink-orange transition-colors">
+                        <div className="text-sm font-semibold text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors">
                           {doc.title}
                         </div>
                         <div className="text-xs text-afrilink-fg-60">
@@ -158,7 +161,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
                         </div>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange group-hover:translate-x-1 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange-strong group-hover:translate-x-1 transition-all" />
                   </div>
                 ))}
               </div>
@@ -168,7 +171,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
           {/* Quick Links Section */}
           {quickLinks.length > 0 && (
             <div>
-              <div className="text-[13px] font-semibold text-afrilink-orange px-2 mb-2">
+              <div className="text-[13px] font-semibold text-afrilink-orange-strong px-2 mb-2">
                 Corporate Sections & Leadership
               </div>
               <div className="space-y-1">
@@ -181,15 +184,15 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
                       className="p-3 rounded-md bg-afrilink-surface hover:bg-afrilink-cream border border-afrilink-grey-light cursor-pointer flex items-center justify-between group transition-all"
                     >
                       <div className="flex items-center gap-3">
-                        <Icon className="w-4 h-4 text-afrilink-orange" />
+                        <Icon className="w-4 h-4 text-afrilink-orange-strong" />
                         <div>
-                          <div className="text-sm font-medium text-afrilink-fg group-hover:text-afrilink-orange transition-colors">
+                          <div className="text-sm font-medium text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors">
                             {ql.label}
                           </div>
                           <div className="text-xs text-afrilink-fg-60">{ql.category}</div>
                         </div>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange group-hover:translate-x-1 transition-all" />
+                      <ArrowRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange-strong group-hover:translate-x-1 transition-all" />
                     </div>
                   );
                 })}
@@ -207,9 +210,8 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
         {/* Footer */}
         <div className="p-3 bg-afrilink-cream border-t border-afrilink-grey-light text-xs text-afrilink-fg-60 flex items-center justify-between px-4">
           <span>Search Afrilink Corporation Knowledge Registry</span>
-          <span className="text-afrilink-orange font-semibold">Press ESC to exit</span>
+          <span className="text-afrilink-orange-strong font-semibold">Press ESC to exit</span>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

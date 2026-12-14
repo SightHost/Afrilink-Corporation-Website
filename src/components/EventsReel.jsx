@@ -5,6 +5,7 @@ import EventDateBadge from './EventDateBadge';
 import EventCountdown from './EventCountdown';
 import { fetchEvents, formatEventDate } from '../lib/eventsApi';
 import { upcomingPlaceholders } from '../data/eventsPlaceholders';
+import { Button } from '../ui/index.js';
 
 const comingSoon = upcomingPlaceholders.map((e) => ({ ...e, kind: 'soon' }));
 
@@ -64,9 +65,10 @@ export default function EventsReel({ onNavigate }) {
         <ul className="events-reel-track flex w-max" style={{ '--reel-duration': duration }}>
           {loop.map((e, i) => (
             <li key={`${e.slug}-${i}`} aria-hidden={i >= base.length ? 'true' : undefined} className="shrink-0 pr-5">
-              <button
-                onClick={() => open(e)}
-                tabIndex={i >= base.length ? -1 : 0}
+              <Button
+                variant="plain"
+                onPress={() => open(e)}
+                excludeFromTabOrder={i >= base.length}
                 className="group relative block w-[280px] sm:w-[340px] aspect-[4/3] rounded-xl overflow-hidden bg-afrilink-ink-soft text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-afrilink-orange/50"
               >
                 {(e.cover_image_url || e.event_media?.[0]?.url) && (
@@ -81,7 +83,7 @@ export default function EventsReel({ onNavigate }) {
                 {e.kind === 'upcoming' && <EventDateBadge iso={e.starts_at} className="absolute top-4 left-4" />}
                 <span
                   className={`absolute top-4 right-4 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                    e.kind === 'past' ? 'bg-white/15 text-white backdrop-blur' : 'bg-afrilink-orange text-white'
+                    e.kind === 'past' ? 'bg-white/15 text-white backdrop-blur' : 'bg-afrilink-orange text-afrilink-navy'
                   }`}
                 >
                   {e.kind === 'upcoming' ? 'Upcoming' : e.kind === 'soon' ? 'Coming soon' : 'Past event'}
@@ -101,7 +103,7 @@ export default function EventsReel({ onNavigate }) {
                     </span>
                   </div>
                 </div>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

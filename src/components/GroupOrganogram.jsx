@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import { withBase } from '../lib/paths';
+import { Button, Card } from '../ui/index.js';
 
 const SUBSIDIARIES = [
   {
@@ -47,39 +48,38 @@ const SUBSIDIARIES = [
 ];
 
 function SubsidiaryCard({ item, onNavigate }) {
-  const Tag = item.route ? 'button' : 'div';
   const interactiveClasses = item.route
     ? 'cursor-pointer hover:bg-[#cc6d12] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-afrilink-orange focus-visible:ring-offset-2'
     : '';
-
-  return (
-    <Tag
-      type={item.route ? 'button' : undefined}
-      onClick={item.route ? () => onNavigate?.(item.route) : undefined}
-      className={`relative w-full rounded-lg bg-[#DE7A18] text-white px-3 pt-5 pb-3.5 min-h-[76px] flex items-center justify-center text-center shadow-sm transition-all ${interactiveClasses}`}
-    >
+  const className = `relative w-full rounded-lg bg-[#DE7A18] text-afrilink-navy px-3 pt-5 pb-3.5 min-h-[76px] flex items-center justify-center text-center shadow-sm transition-all ${interactiveClasses}`;
+  const content = (
+    <>
       <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-[#6B3F1D] text-white text-[11px] font-bold tracking-wide shadow-sm">
         {item.share}
       </span>
       <span className="font-heading text-[13px] font-semibold leading-snug">
         {item.name}
       </span>
-    </Tag>
+    </>
   );
+
+  if (item.route) {
+    return (
+      <Button variant="plain" type="button" onPress={() => onNavigate?.(item.route)} className={className}>
+        {content}
+      </Button>
+    );
+  }
+  return <div className={className}>{content}</div>;
 }
 
 function SubNodeCard({ child, onNavigate }) {
-  const Tag = child.route ? 'button' : 'div';
   const interactiveClasses = child.route
     ? 'cursor-pointer hover:bg-[#f6d9b8] hover:border-[#cc6d12] focus:outline-none focus-visible:ring-2 focus-visible:ring-afrilink-orange'
     : '';
-
-  return (
-    <Tag
-      type={child.route ? 'button' : undefined}
-      onClick={child.route ? () => onNavigate?.(child.route) : undefined}
-      className={`w-full rounded-md bg-[#FBE7D2] border border-[#DE7A18]/75 px-2.5 py-2 text-center transition-colors ${interactiveClasses}`}
-    >
+  const className = `w-full rounded-md bg-[#FBE7D2] border border-[#DE7A18]/75 px-2.5 py-2 text-center transition-colors ${interactiveClasses}`;
+  const content = (
+    <>
       <div className="font-heading text-xs font-semibold text-[#5B3517] leading-snug">
         {child.title}
       </div>
@@ -88,8 +88,17 @@ function SubNodeCard({ child, onNavigate }) {
           {child.subtitle}
         </div>
       )}
-    </Tag>
+    </>
   );
+
+  if (child.route) {
+    return (
+      <Button variant="plain" type="button" onPress={() => onNavigate?.(child.route)} className={className}>
+        {content}
+      </Button>
+    );
+  }
+  return <div className={className}>{content}</div>;
 }
 
 export default function GroupOrganogram({ onNavigate }) {
@@ -100,7 +109,7 @@ export default function GroupOrganogram({ onNavigate }) {
       {/* Header row */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
-          <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">
+          <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">
             Group Structure
           </span>
           <h2
@@ -119,7 +128,7 @@ export default function GroupOrganogram({ onNavigate }) {
             href={pdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange-strong transition-all"
           >
             <ExternalLink className="w-4 h-4 text-afrilink-orange" />
             <span>View PDF</span>
@@ -127,7 +136,7 @@ export default function GroupOrganogram({ onNavigate }) {
           <a
             href={pdfUrl}
             download="Afrilink_Group_Organogram.pdf"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glass btn-glass-orange text-white text-sm font-semibold"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glass btn-glass-orange text-afrilink-navy text-sm font-semibold"
           >
             <Download className="w-4 h-4" />
             <span>Download PDF</span>
@@ -136,7 +145,7 @@ export default function GroupOrganogram({ onNavigate }) {
       </div>
 
       {/* Organogram Container */}
-      <div className="bg-afrilink-surface rounded-2xl border border-afrilink-grey-light shadow-card p-6 sm:p-8 lg:p-10">
+      <Card className="bg-afrilink-surface rounded-2xl border border-afrilink-grey-light shadow-card p-6 sm:p-8 lg:p-10">
         {/* Desktop Tree (lg+) */}
         <div className="hidden lg:block">
           {/* Top Row: Holding Company centered + Afrilink Foundation on right */}
@@ -319,7 +328,7 @@ export default function GroupOrganogram({ onNavigate }) {
             <span>Afrilink shareholding</span>
           </div>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

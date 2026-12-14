@@ -1,0 +1,10 @@
+---
+// Afrilink account shell (AD-22). The Worker serves this page for every deep link
+// under /account/ that is not a static asset (worker/routes/shells.js).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import App from '../../apps/account/App.jsx';
+---
+
+<BaseLayout title="Afrilink account">
+  <App client:load />
+</BaseLayout>

@@ -1,0 +1,10 @@
+---
+// Afrilink event console shell (AD-22). The Worker serves this page for every deep link
+// under /admin/ that is not a static asset (worker/routes/shells.js).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import App from '../../apps/console/App.jsx';
+---
+
+<BaseLayout title="Afrilink event console">
+  <App client:load />
+</BaseLayout>

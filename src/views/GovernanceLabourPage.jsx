@@ -4,6 +4,7 @@ import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import DocPreviewModal from '../components/DocPreviewModal';
 import { governanceDocs } from '../data/governanceData';
+import { Button, Card } from '../ui/index.js';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -31,7 +32,7 @@ export default function GovernanceLabourPage({ onNavigate }) {
         <div className="absolute top-1/2 left-1/3 w-96 h-96 bg-afrilink-gold/15 rounded-full blur-[100px]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Labour & Workplace Standards</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Labour & Workplace Standards</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Letter of <span className="text-afrilink-gold">Good Standing</span>
           </h1>
@@ -60,14 +61,14 @@ export default function GovernanceLabourPage({ onNavigate }) {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
         {/* Verification Summary Card */}
-        <div className="bg-afrilink-surface rounded-2xl p-8 sm:p-12 border-2 border-afrilink-gold/40 shadow-card mb-16 relative overflow-hidden">
+        <Card className="bg-afrilink-surface rounded-2xl p-8 sm:p-12 border-2 border-afrilink-gold/40 shadow-card mb-16 relative overflow-hidden">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 mb-8 pb-8 border-b border-afrilink-grey-light">
             <div className="flex items-center gap-6">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-afrilink-navy text-afrilink-gold flex items-center justify-center shadow-md shrink-0">
                 <ShieldCheck className="w-8 h-8 sm:w-10 sm:h-10" />
               </div>
               <div>
-                <span className="text-xs uppercase font-bold tracking-widest text-afrilink-orange">
+                <span className="text-xs uppercase font-bold tracking-widest text-afrilink-orange-strong">
                   Department of Employment & Labour
                 </span>
                 <h2 className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">
@@ -79,32 +80,33 @@ export default function GovernanceLabourPage({ onNavigate }) {
               </div>
             </div>
 
-            <button
-              onClick={() => setShowModal(true)}
-              className="px-5 py-2.5 rounded-lg bg-afrilink-orange text-white text-sm font-semibold hover:bg-afrilink-orange-hover transition-colors shadow-sm flex items-center gap-2"
+            <Button
+              variant="plain"
+              onPress={() => setShowModal(true)}
+              className="px-5 py-2.5 rounded-lg bg-afrilink-orange text-afrilink-navy text-sm font-semibold hover:bg-afrilink-orange-hover transition-colors shadow-sm flex items-center gap-2"
             >
               <Eye className="w-4 h-4" />
               <span>Preview Official Letter</span>
-            </button>
+            </Button>
           </div>
 
           {/* Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {safetyMetrics.map((m, i) => (
-              <div key={i} className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
+              <Card variant="plain" key={i} className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
                 <span className="text-xs text-afrilink-fg-60 font-medium">{m.label}</span>
                 <div className="font-heading text-xl sm:text-2xl font-bold text-afrilink-fg mt-1">{m.value}</div>
                 <div className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> {m.desc}
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
-        </div>
+        </Card>
 
         {/* Workplace Safety & Human Capital Protocols */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
-          <div className="bg-afrilink-surface rounded-xl p-8 border border-afrilink-grey-light shadow-card">
+          <Card className="bg-afrilink-surface rounded-xl p-8 border border-afrilink-grey-light shadow-card">
             <div className="w-10 h-10 rounded-lg bg-afrilink-orange/10 flex items-center justify-center text-afrilink-orange mb-4">
               <ShieldCheck className="w-5 h-5" />
             </div>
@@ -128,9 +130,9 @@ export default function GovernanceLabourPage({ onNavigate }) {
                 <span>Site safety officers appointed in terms of OHS Act Section 16(2)</span>
               </li>
             </ul>
-          </div>
+          </Card>
 
-          <div className="bg-afrilink-surface rounded-xl p-8 border border-afrilink-grey-light shadow-card">
+          <Card className="bg-afrilink-surface rounded-xl p-8 border border-afrilink-grey-light shadow-card">
             <div className="w-10 h-10 rounded-lg bg-afrilink-fg/10 flex items-center justify-center text-afrilink-fg mb-4">
               <HeartHandshake className="w-5 h-5" />
             </div>
@@ -154,7 +156,7 @@ export default function GovernanceLabourPage({ onNavigate }) {
                 <span>Employee participation in long-term enterprise growth</span>
               </li>
             </ul>
-          </div>
+          </Card>
         </div>
 
         {/* Modal */}

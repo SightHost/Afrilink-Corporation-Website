@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Globe, ArrowUpRight, CheckCircle2, Sparkles, MapPin } from 'lucide-react';
+import { Button, Card } from '../ui/index.js';
 
 export default function AfricaMap({ onSelectEntity, onNavigate }) {
   const [activeNode, setActiveNode] = useState('za'); // 'za', 'bw', 'uk', 'eu', 'us'
@@ -71,7 +72,7 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
   const currentData = nodes[activeNode] || nodes.za;
 
   return (
-    <div className="relative w-full rounded-lg bg-afrilink-surface border border-afrilink-grey-light p-4 sm:p-6 md:p-10 overflow-hidden shadow-card">
+    <Card className="relative w-full rounded-lg bg-afrilink-surface border border-afrilink-grey-light p-4 sm:p-6 md:p-10 overflow-hidden shadow-card">
 
       {/* Header bar */}
       <div className="relative z-10 flex flex-col gap-4 mb-8 pb-6 border-b border-afrilink-grey-light">
@@ -91,25 +92,26 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
         {/* Quick Node Selector Pills */}
         <div className="flex flex-wrap gap-2">
           {Object.entries(nodes).map(([key, item]) => (
-            <button
+            <Button
+              variant="plain"
               key={key}
-              onClick={() => setActiveNode(key)}
+              onPress={() => setActiveNode(key)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 flex items-center gap-1.5 border ${
                 activeNode === key
-                  ? 'bg-afrilink-orange text-white border-afrilink-orange shadow-card scale-105'
+                  ? 'bg-afrilink-orange text-afrilink-navy border-afrilink-orange shadow-card scale-105'
                   : 'bg-afrilink-cream text-afrilink-fg-80 border-afrilink-grey-light hover:border-afrilink-grey hover:text-afrilink-fg'
               }`}
             >
               <span>{item.flag}</span>
               <span>{item.name.split(' ')[0]}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
       <div className="relative z-10 flex flex-col gap-6">
         {/* SVG Interactive Map Area */}
-        <div className="relative flex items-center justify-center min-h-[300px] sm:min-h-[340px] pb-14 bg-afrilink-cream/60 rounded-lg p-2 sm:p-4 border border-afrilink-grey-light">
+        <Card variant="plain" className="relative flex items-center justify-center min-h-[300px] sm:min-h-[340px] pb-14 bg-afrilink-cream/60 rounded-lg p-2 sm:p-4 border border-afrilink-grey-light">
           <svg
             viewBox="0 0 700 560"
             className="w-full h-auto max-h-[500px] select-none"
@@ -291,13 +293,13 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
             </div>
             <span className="italic hidden sm:inline">Click any pin to inspect operations</span>
           </div>
-        </div>
+        </Card>
 
         {/* Selected Node Details panel, opens below the map */}
-        <div key={activeNode} className="bg-afrilink-cream border border-afrilink-grey-light rounded-lg p-4 sm:p-6 relative overflow-hidden animate-fade-in">
+        <Card variant="plain" key={activeNode} className="bg-afrilink-cream border border-afrilink-grey-light rounded-lg p-4 sm:p-6 relative overflow-hidden animate-fade-in">
           {/* Card Eyebrow & Title */}
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[13px] font-semibold text-afrilink-orange flex items-center gap-1">
+            <span className="text-[13px] font-semibold text-afrilink-orange-strong flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" /> {currentData.badge}
             </span>
             <span className="text-2xl">{currentData.flag}</span>
@@ -307,7 +309,7 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
             {currentData.name}
           </h4>
           <p className="text-xs text-afrilink-fg-60 mb-3 flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-afrilink-orange shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-afrilink-orange-strong shrink-0" />
             {currentData.hubs}
           </p>
           <p className="text-[15px] text-afrilink-fg-80 leading-[1.7] mb-6">
@@ -331,32 +333,33 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
                 className="group flex items-start justify-between p-2.5 rounded-lg bg-afrilink-surface hover:bg-afrilink-butter/60 border border-afrilink-grey-light hover:border-afrilink-orange/40 cursor-pointer transition-all duration-200"
               >
                 <div>
-                  <div className="text-sm font-semibold text-afrilink-fg group-hover:text-afrilink-orange transition-colors flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-afrilink-orange shrink-0" />
+                  <div className="text-sm font-semibold text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-afrilink-orange-strong shrink-0" />
                     {co.name}
                   </div>
                   <div className="text-xs text-afrilink-fg-60 ml-5">{co.desc}</div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-0.5" />
+                <ArrowUpRight className="w-4 h-4 text-afrilink-fg-60 group-hover:text-afrilink-orange-strong group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-0.5" />
               </div>
             ))}
             </div>
           </div>
 
           {/* Action Button */}
-          <button
-            onClick={() => {
+          <Button
+            variant="plain"
+            onPress={() => {
               if (activeNode === 'bw') onNavigate?.('investments/afrilink-mg');
               else if (activeNode === 'za') onNavigate?.('investments');
               else onNavigate?.('contact');
             }}
-            className="w-full py-3 px-5 rounded-full btn-glass btn-glass-orange text-white text-sm font-semibold flex items-center justify-center gap-2"
+            className="w-full py-3 px-5 rounded-full btn-glass btn-glass-orange text-afrilink-navy text-sm font-semibold flex items-center justify-center gap-2"
           >
             <span>Explore {currentData.name} Engagements</span>
             <ArrowUpRight className="w-4 h-4" />
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
-    </div>
+    </Card>
   );
 }

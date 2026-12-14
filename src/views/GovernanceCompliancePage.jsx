@@ -4,6 +4,7 @@ import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import DocPreviewModal from '../components/DocPreviewModal';
 import { governanceDocs } from '../data/governanceData';
+import { Button, Card } from '../ui/index.js';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -54,7 +55,7 @@ export default function GovernanceCompliancePage({ onNavigate }) {
         <div className="absolute top-1/2 right-1/4 w-96 h-96 bg-afrilink-gold/15 rounded-full blur-[100px]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Statutory Disclosures</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Statutory Disclosures</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Statutory Compliance & <span className="text-afrilink-gold">SARS Status</span>
           </h1>
@@ -85,7 +86,7 @@ export default function GovernanceCompliancePage({ onNavigate }) {
         {/* Statutory Cards */}
         <div className="space-y-8 mb-20">
           {statutoryItems.map((item, idx) => (
-            <div
+            <Card
               key={idx}
               className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-all flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
             >
@@ -100,7 +101,7 @@ export default function GovernanceCompliancePage({ onNavigate }) {
                       {item.status}
                     </span>
                   </div>
-                  <div className="text-sm font-semibold text-afrilink-orange mt-1">
+                  <div className="text-sm font-semibold text-afrilink-orange-strong mt-1">
                     Reference / Ref No: {item.regNo}
                   </div>
                   <p className="text-afrilink-fg-60 text-sm mt-2 max-w-2xl leading-relaxed">
@@ -113,50 +114,51 @@ export default function GovernanceCompliancePage({ onNavigate }) {
               </div>
 
               {item.doc && (
-                <button
-                  onClick={() => setSelectedDoc(item.doc)}
-                  className="px-5 py-2.5 rounded-lg bg-afrilink-cream border border-afrilink-grey-light hover:border-afrilink-orange text-afrilink-fg hover:text-afrilink-orange text-sm font-semibold transition-all shrink-0 flex items-center gap-2"
+                <Button
+                  variant="plain"
+                  onPress={() => setSelectedDoc(item.doc)}
+                  className="px-5 py-2.5 rounded-lg bg-afrilink-cream border border-afrilink-grey-light hover:border-afrilink-orange text-afrilink-fg hover:text-afrilink-orange-strong text-sm font-semibold transition-all shrink-0 flex items-center gap-2"
                 >
                   <Eye className="w-4 h-4" />
                   <span>Preview Document</span>
-                </button>
+                </Button>
               )}
-            </div>
+            </Card>
           ))}
         </div>
 
         {/* Corporate Details Registry Table */}
-        <div className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light mb-20">
+        <Card variant="plain" className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light mb-20">
           <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mb-6">
             Official Corporate Registry Details
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-sm">
-            <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
+            <Card variant="plain" className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">Registered Entity Name</span>
               <div className="font-semibold text-afrilink-fg mt-1">AFRILINK CORPORATION (PTY) LTD</div>
-            </div>
-            <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">CIPC Registration Number</span>
               <div className="font-semibold text-afrilink-fg mt-1">2001/014920/07</div>
-            </div>
-            <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">SARS Tax Reference</span>
               <div className="font-semibold text-afrilink-fg mt-1">9482019482</div>
-            </div>
-            <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">Active TCS PIN</span>
               <div className="font-semibold text-afrilink-fg mt-1">9812401824-OK</div>
-            </div>
-            <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">Corporate Domicile</span>
               <div className="font-semibold text-afrilink-fg mt-1">Sandton, Johannesburg, South Africa</div>
-            </div>
-            <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">Botswana Subsidiary</span>
               <div className="font-semibold text-afrilink-fg mt-1">Afrilink MG (Gaborone, Botswana)</div>
-            </div>
+            </Card>
           </div>
-        </div>
+        </Card>
 
         {/* Modal */}
         {selectedDoc && (

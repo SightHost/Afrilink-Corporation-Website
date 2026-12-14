@@ -4,6 +4,7 @@ import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import DocPreviewModal from '../components/DocPreviewModal';
 import { governanceDocs } from '../data/governanceData';
+import { Button, Card } from '../ui/index.js';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -32,7 +33,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
         <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-afrilink-orange/15 rounded-full blur-[100px]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Empowerment & Transformation</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Empowerment & Transformation</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Level 1 <span className="text-afrilink-gold">B-BBEE</span> Contributor
           </h1>
@@ -61,7 +62,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
         {/* Verification Certificate Summary Card */}
-        <div className="bg-afrilink-surface rounded-2xl p-8 sm:p-12 border-2 border-afrilink-orange/30 shadow-card mb-16 relative overflow-hidden">
+        <Card className="bg-afrilink-surface rounded-2xl p-8 sm:p-12 border-2 border-afrilink-orange/30 shadow-card mb-16 relative overflow-hidden">
           <div className="absolute -top-12 -right-12 w-48 h-48 bg-afrilink-orange/10 rounded-full blur-2xl" />
 
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 mb-8 pb-8 border-b border-afrilink-grey-light">
@@ -70,7 +71,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
                 <Award className="w-8 h-8 sm:w-10 sm:h-10" />
               </div>
               <div>
-                <span className="text-xs uppercase font-bold tracking-widest text-afrilink-orange">
+                <span className="text-xs uppercase font-bold tracking-widest text-afrilink-orange-strong">
                   SANAS Accredited Verification
                 </span>
                 <h2 className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">
@@ -83,51 +84,52 @@ export default function GovernanceBbeePage({ onNavigate }) {
             </div>
 
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => setShowModal(true)}
-                className="px-5 py-2.5 rounded-lg bg-afrilink-orange text-white text-sm font-semibold hover:bg-afrilink-orange-hover transition-colors shadow-sm flex items-center gap-2"
+              <Button
+                variant="plain"
+                onPress={() => setShowModal(true)}
+                className="px-5 py-2.5 rounded-lg bg-afrilink-orange text-afrilink-navy text-sm font-semibold hover:bg-afrilink-orange-hover transition-colors shadow-sm flex items-center gap-2"
               >
                 <Eye className="w-4 h-4" />
                 <span>View Full Certificate</span>
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* Quick Metrics Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-            <div className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
+            <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs text-afrilink-fg-60 font-medium">Black Ownership</span>
               <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">100%</div>
               <div className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Fully Verified
               </div>
-            </div>
-            <div className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs text-afrilink-fg-60 font-medium">Black Women Ownership</span>
               <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">38.4%</div>
               <div className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Qualifying Criteria
               </div>
-            </div>
-            <div className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs text-afrilink-fg-60 font-medium">Procurement Recognition</span>
-              <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-orange mt-1">135%</div>
+              <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-orange-strong mt-1">135%</div>
               <div className="text-[11px] text-afrilink-fg-60 font-medium mt-1">Preferential Multiplier</div>
-            </div>
-            <div className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
+            </Card>
+            <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs text-afrilink-fg-60 font-medium">Empowering Supplier</span>
               <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">Yes</div>
               <div className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Designated Group
               </div>
-            </div>
+            </Card>
           </div>
-        </div>
+        </Card>
 
         {/* Scorecard Pillars */}
         <div className="mb-20">
           <div className="max-w-2xl mb-10">
-            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Detailed Breakdown</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Detailed Breakdown</span>
             <h3 className="font-heading text-3xl font-semibold text-afrilink-fg mt-1">
               B-BBEE Scorecard Performance
             </h3>
@@ -138,7 +140,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
 
           <div className="space-y-4">
             {scorecardPillars.map((p, i) => (
-              <div
+              <Card
                 key={i}
                 className="bg-afrilink-surface rounded-xl p-6 border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               >
@@ -154,7 +156,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
                 <div className="font-heading text-2xl font-bold text-afrilink-fg shrink-0">
                   {p.score}
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         </div>

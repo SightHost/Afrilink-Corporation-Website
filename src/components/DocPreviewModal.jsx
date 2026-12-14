@@ -1,15 +1,20 @@
 import React from 'react';
-import { X, Download, Printer, ShieldCheck, CheckCircle2, Lock, ExternalLink } from 'lucide-react';
+import { X, Download, Printer, ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
+import { Badge, Button, Dialog } from '../ui/index.js';
 
 export default function DocPreviewModal({ doc, onClose, onDownload }) {
   if (!doc) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-afrilink-navy/60 backdrop-blur-sm animate-fade-in">
-      <div 
-        className="relative w-full max-w-3xl bg-afrilink-surface text-afrilink-fg rounded-lg shadow-card-hover overflow-hidden flex flex-col max-h-[90vh] animate-scale-up"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog
+      isOpen
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      overlayClassName="bg-afrilink-navy/60"
+      className="max-w-3xl bg-afrilink-surface text-afrilink-fg rounded-lg shadow-card-hover overflow-hidden flex flex-col max-h-[90vh] animate-scale-up"
+      aria-labelledby="doc-preview-title"
+    >
         {/* Modal Top Bar */}
         <div className="bg-afrilink-navy text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -20,27 +25,31 @@ export default function DocPreviewModal({ doc, onClose, onDownload }) {
               <div className="text-[13px] text-afrilink-gold font-semibold">
                 Official Compliance Verification
               </div>
-              <h3 className="font-heading font-semibold text-lg text-white">
+              <h3 id="doc-preview-title" className="font-heading font-semibold text-lg text-white">
                 {doc.code} — {doc.title}
               </h3>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => window.print()}
-              className="p-2 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+            <Button
+              variant="plain"
+              onPress={() => window.print()}
+              className="p-2 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors data-[focus-visible]:outline-focus-ring-inverse"
               title="Print Certificate"
+              aria-label="Print Certificate"
             >
               <Printer className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+            </Button>
+            <Button
+              variant="plain"
+              onPress={onClose}
+              className="p-2 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors data-[focus-visible]:outline-focus-ring-inverse"
               title="Close modal"
+              aria-label="Close modal"
             >
               <X className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -71,10 +80,10 @@ export default function DocPreviewModal({ doc, onClose, onDownload }) {
 
               {/* Status Badge */}
               <div className="text-right">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <Badge tone="success" className="gap-1.5 px-3 py-1 rounded text-xs font-semibold">
+                  <CheckCircle2 className="w-4 h-4" />
                   {doc.status}
-                </div>
+                </Badge>
                 <div className="text-[11px] text-afrilink-fg-60 mt-1 font-mono">
                   REF: {doc.certificateNo}
                 </div>
@@ -83,7 +92,7 @@ export default function DocPreviewModal({ doc, onClose, onDownload }) {
 
             {/* Certificate Core Statement */}
             <div className="py-6 space-y-4">
-              <div className="text-[13px] font-semibold text-afrilink-orange">
+              <div className="text-[13px] font-semibold text-afrilink-orange-strong">
                 Certificate Description & Scope
               </div>
               <p className="text-base font-semibold text-afrilink-fg leading-snug">
@@ -140,7 +149,7 @@ export default function DocPreviewModal({ doc, onClose, onDownload }) {
 
               {/* Stamp Emblem */}
               <div className="w-24 h-24 rounded-full border-2 border-dashed border-afrilink-orange/70 flex flex-col items-center justify-center text-center p-2 rotate-[-5deg]">
-                <div className="text-[8px] font-bold uppercase tracking-widest text-afrilink-orange">OFFICIAL SEAL</div>
+                <div className="text-[8px] font-bold uppercase tracking-widest text-afrilink-orange-strong">OFFICIAL SEAL</div>
                 <div className="text-[9px] font-bold text-afrilink-fg">VERIFIED</div>
                 <div className="text-[8px] text-afrilink-fg-60">2026/27</div>
               </div>
@@ -156,22 +165,23 @@ export default function DocPreviewModal({ doc, onClose, onDownload }) {
             <span className="text-emerald-400 font-medium">Valid across all national tenders & DFI due diligence</span>
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button
-              onClick={onClose}
+            <Button
+              variant="plain"
+              onPress={onClose}
               className="flex-1 sm:flex-none px-5 py-2.5 rounded-full btn-glass btn-glass-light text-sm font-semibold"
             >
               Close
-            </button>
-            <button
-              onClick={() => onDownload?.(doc)}
-              className="flex-1 sm:flex-none px-5 py-2.5 btn-glass btn-glass-orange text-white text-sm font-semibold rounded-full flex items-center justify-center gap-2"
+            </Button>
+            <Button
+              variant="plain"
+              onPress={() => onDownload?.(doc)}
+              className="flex-1 sm:flex-none px-5 py-2.5 btn-glass btn-glass-orange text-afrilink-navy text-sm font-semibold rounded-full flex items-center justify-center gap-2"
             >
               <Download className="w-4 h-4" />
               <span>Download PDF File</span>
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Mail, Phone, MapPin, ArrowUpRight, ShieldCheck, Heart } from 'lucide-react';
 import AfrilinkLogo from './AfrilinkLogo';
 import { withBase } from '../lib/paths';
+import { Button } from '../ui/index.js';
 
 // lucide-react v1 dropped brand icons, so these are inline equivalents.
 const iconProps = {
@@ -75,7 +76,7 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                   href="https://www.linkedin.com/company/afrilink-corporation"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-full border border-white/40 text-white hover:bg-white hover:text-afrilink-orange flex items-center justify-center transition-all duration-300"
+                  className="w-9 h-9 rounded-full border border-white/40 text-white hover:bg-white hover:text-afrilink-orange-strong flex items-center justify-center transition-all duration-300"
                   aria-label="Afrilink on LinkedIn"
                 >
                   <Linkedin className="w-4 h-4" />
@@ -84,7 +85,7 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                   href="https://www.facebook.com/afrilinkcorp"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-full border border-white/40 text-white hover:bg-white hover:text-afrilink-orange flex items-center justify-center transition-all duration-300"
+                  className="w-9 h-9 rounded-full border border-white/40 text-white hover:bg-white hover:text-afrilink-orange-strong flex items-center justify-center transition-all duration-300"
                   aria-label="Afrilink on Facebook"
                 >
                   <Facebook className="w-4 h-4" />
@@ -93,7 +94,7 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                   href="https://www.instagram.com/afrilink_group"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-full border border-white/40 text-white hover:bg-white hover:text-afrilink-orange flex items-center justify-center transition-all duration-300"
+                  className="w-9 h-9 rounded-full border border-white/40 text-white hover:bg-white hover:text-afrilink-orange-strong flex items-center justify-center transition-all duration-300"
                   aria-label="Afrilink on Instagram"
                 >
                   <Instagram className="w-4 h-4" />
@@ -111,29 +112,29 @@ export default function Footer({ onNavigate, onOpenLegal }) {
               </h4>
               <ul className="space-y-2 text-sm text-white/80">
                 <li>
-                  <button onClick={() => onNavigate?.('about')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('about')} className="text-left hover:text-afrilink-gold transition-colors">
                     Company Overview
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('about/ceo')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('about/ceo')} className="text-left hover:text-afrilink-gold transition-colors">
                     Dr Molefe Mokgatle (CEO)
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('about/shareholders')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('about/shareholders')} className="text-left hover:text-afrilink-gold transition-colors">
                     Shareholding Structure
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('about/gallery')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('about/gallery')} className="text-left hover:text-afrilink-gold transition-colors">
                     Corporate Gallery
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('about')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('about')} className="text-left hover:text-afrilink-gold transition-colors">
                     Strategic Alliances
-                  </button>
+                  </Button>
                 </li>
               </ul>
             </div>
@@ -145,29 +146,29 @@ export default function Footer({ onNavigate, onOpenLegal }) {
               </h4>
               <ul className="space-y-2 text-sm text-white/80">
                 <li>
-                  <button onClick={() => onNavigate?.('governance/bbee')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('governance/bbee')} className="text-left hover:text-afrilink-gold transition-colors">
                     B-BBEE Verification
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('governance/compliance')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('governance/compliance')} className="text-left hover:text-afrilink-gold transition-colors">
                     CIPC Registration
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('governance/compliance')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('governance/compliance')} className="text-left hover:text-afrilink-gold transition-colors">
                     SARS Tax Pin
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('governance/compliance')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('governance/compliance')} className="text-left hover:text-afrilink-gold transition-colors">
                     King IV Governance
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('governance/good-standing')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('governance/good-standing')} className="text-left hover:text-afrilink-gold transition-colors">
                     COIDA Good Standing
-                  </button>
+                  </Button>
                 </li>
               </ul>
             </div>
@@ -179,34 +180,34 @@ export default function Footer({ onNavigate, onOpenLegal }) {
               </h4>
               <ul className="space-y-2 text-sm text-white/80">
                 <li>
-                  <button onClick={() => onNavigate?.('investments/mining')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('investments/mining')} className="text-left hover:text-afrilink-gold transition-colors">
                     Mining & Commodities
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('investments/infrastructure')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('investments/infrastructure')} className="text-left hover:text-afrilink-gold transition-colors">
                     Infrastructure & Civils
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('investments/digital')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('investments/digital')} className="text-left hover:text-afrilink-gold transition-colors">
                     Digital Engineering
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('investments/human-capital')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('investments/human-capital')} className="text-left hover:text-afrilink-gold transition-colors">
                     Human Capital Academy
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('investments/strategic')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('investments/strategic')} className="text-left hover:text-afrilink-gold transition-colors">
                     Strategic Ventures
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('investments')} className="text-afrilink-gold font-semibold hover:underline">
+                  <Button variant="plain" onPress={() => onNavigate?.('investments')} className="text-afrilink-gold font-semibold hover:underline">
                     All Holdings (6+) →
-                  </button>
+                  </Button>
                 </li>
               </ul>
             </div>
@@ -218,15 +219,15 @@ export default function Footer({ onNavigate, onOpenLegal }) {
               </h4>
               <ul className="space-y-2 text-sm text-white/80">
                 <li>
-                  <button onClick={() => onNavigate?.('contact')} className="text-white font-semibold hover:text-afrilink-gold hover:underline flex items-center gap-1">
+                  <Button variant="plain" onPress={() => onNavigate?.('contact')} className="text-white font-semibold hover:text-afrilink-gold hover:underline flex items-center gap-1">
                     <span>Contact Us</span>
                     <ArrowUpRight className="w-3 h-3" />
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('contact')} className="text-left hover:text-afrilink-gold transition-colors">
+                  <Button variant="plain" onPress={() => onNavigate?.('contact')} className="text-left hover:text-afrilink-gold transition-colors">
                     Head Office Details
-                  </button>
+                  </Button>
                 </li>
                 <li>
                   <span className="text-white/80 block text-[13px] mt-2">Sandton, Johannesburg</span>
@@ -265,26 +266,29 @@ export default function Footer({ onNavigate, onOpenLegal }) {
             © {new Date().getFullYear()} AFRILINK CORPORATION (Pty) Ltd. All rights reserved. Registered in the Republic of South Africa.
           </div>
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <button
-              onClick={() => onOpenLegal?.('popia')}
+            <Button
+              variant="plain"
+              onPress={() => onOpenLegal?.('popia')}
               className="text-white/80 hover:text-afrilink-gold transition-colors"
             >
               Privacy Policy (POPIA)
-            </button>
+            </Button>
             <span>·</span>
-            <button
-              onClick={() => onOpenLegal?.('paia')}
+            <Button
+              variant="plain"
+              onPress={() => onOpenLegal?.('paia')}
               className="text-white/80 hover:text-afrilink-gold transition-colors"
             >
               PAIA Manual
-            </button>
+            </Button>
             <span>·</span>
-            <button
-              onClick={() => onOpenLegal?.('terms')}
+            <Button
+              variant="plain"
+              onPress={() => onOpenLegal?.('terms')}
               className="text-white/80 hover:text-afrilink-gold transition-colors"
             >
               Terms & Regulatory Disclosures
-            </button>
+            </Button>
           </div>
         </div>
       </div>

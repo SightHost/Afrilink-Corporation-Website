@@ -1,5 +1,6 @@
 import React from 'react';
-import { FileText, Download, CheckCircle, ExternalLink, Calendar, ShieldCheck, Clock } from 'lucide-react';
+import { FileText, Download, CheckCircle, Calendar, Clock } from 'lucide-react';
+import { Badge, Button, Card } from '../ui/index.js';
 
 export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
   const {
@@ -18,21 +19,21 @@ export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
   } = doc;
 
   return (
-    <div className="group rounded-lg bg-afrilink-surface border border-afrilink-grey-light hover:border-afrilink-orange/40 transition-all duration-300 p-6 flex flex-col justify-between shadow-card hover:shadow-card-hover">
+    <Card className="group rounded-lg bg-afrilink-surface border border-afrilink-grey-light hover:border-afrilink-orange/40 transition-all duration-300 p-6 flex flex-col justify-between shadow-card hover:shadow-card-hover">
       <div>
         {/* Top Badges */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="px-2.5 py-1 rounded bg-afrilink-butter text-xs font-heading font-semibold text-afrilink-fg">
             {code}
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+          <Badge tone="success" className="gap-1.5 px-2.5 py-1 text-xs font-medium">
             <CheckCircle className="w-3.5 h-3.5" />
             {status}
-          </span>
+          </Badge>
         </div>
 
         {/* Title */}
-        <h4 className="font-heading font-semibold text-lg md:text-xl text-afrilink-fg group-hover:text-afrilink-orange transition-colors mb-2">
+        <h4 className="font-heading font-semibold text-lg md:text-xl text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors mb-2">
           {title}
         </h4>
 
@@ -49,7 +50,7 @@ export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
           </div>
           <div className="flex items-center justify-between text-afrilink-fg-80">
             <span className="text-afrilink-fg-60">Classification / Level:</span>
-            <span className="font-semibold text-afrilink-orange text-right truncate ml-2">{level}</span>
+            <span className="font-semibold text-afrilink-orange-strong text-right truncate ml-2">{level}</span>
           </div>
           <div className="flex items-center justify-between text-afrilink-fg-80">
             <span className="text-afrilink-fg-60">Certificate Ref:</span>
@@ -59,7 +60,7 @@ export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
             <span className="flex items-center gap-1 text-afrilink-fg-60">
               <Calendar className="w-3 h-3 text-afrilink-orange" /> Valid Until:
             </span>
-            <span className="font-semibold text-afrilink-orange">{expiryDate}</span>
+            <span className="font-semibold text-afrilink-orange-strong">{expiryDate}</span>
           </div>
         </div>
 
@@ -88,22 +89,24 @@ export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => onPreview?.(doc)}
-            className="w-full py-2.5 px-3 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange transition-all flex items-center justify-center gap-1.5"
+          <Button
+            variant="plain"
+            onPress={() => onPreview?.(doc)}
+            className="w-full py-2.5 px-3 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange-strong transition-all flex items-center justify-center gap-1.5"
           >
             <FileText className="w-3.5 h-3.5 text-afrilink-orange" />
             <span>Inspect</span>
-          </button>
-          <button
-            onClick={() => onDownload?.(doc)}
-            className="w-full py-2.5 px-3 rounded-full btn-glass btn-glass-orange text-white text-sm font-semibold flex items-center justify-center gap-1.5"
+          </Button>
+          <Button
+            variant="plain"
+            onPress={() => onDownload?.(doc)}
+            className="w-full py-2.5 px-3 rounded-full btn-glass btn-glass-orange text-afrilink-navy text-sm font-semibold flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Download</span>
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -4,6 +4,7 @@ import GovernanceDocCard from '../components/GovernanceDocCard';
 import DocPreviewModal from '../components/DocPreviewModal';
 import { governanceDocs } from '../data/governanceData';
 import CTAButton from '../components/CTAButton';
+import { Button, Card } from '../ui/index.js';
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'All Documents' },
@@ -42,7 +43,7 @@ export default function GovernancePage({ currentSub, onNavigate }) {
         <div className="absolute inset-0 bg-ndebele-pattern opacity-40" />
         <div className="absolute top-1/2 right-1/4 w-80 h-80 bg-afrilink-gold/10 rounded-full blur-[80px]" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Compliance & Governance</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Compliance & Governance</div>
           <h1 className="font-heading text-5xl lg:text-[70px] leading-[1.1] font-semibold text-white mb-4">
             Governance &<br />
             <span className="text-afrilink-gold">Compliance</span>
@@ -59,20 +60,20 @@ export default function GovernancePage({ currentSub, onNavigate }) {
           {/* Compliance Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
             {complianceMetrics.map((m, i) => (
-              <div key={i} className="bg-afrilink-surface rounded-lg p-4 border border-afrilink-grey-light shadow-card text-center">
+              <Card key={i} className="bg-afrilink-surface rounded-lg p-4 border border-afrilink-grey-light shadow-card text-center">
                 <m.icon className="w-5 h-5 mx-auto mb-2" style={{ color: m.color }} />
                 <div className="font-heading font-semibold text-xl text-afrilink-fg mb-0.5">{m.value}</div>
                 <div className="text-[13px] font-medium text-afrilink-fg-60">{m.label}</div>
-              </div>
+              </Card>
             ))}
           </div>
 
           {/* Notice */}
           <div className="flex items-start gap-3 p-5 rounded-lg bg-afrilink-butter/50 border border-afrilink-gold">
-            <AlertCircle className="w-5 h-5 text-afrilink-orange shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-afrilink-orange-strong shrink-0 mt-0.5" />
             <p className="text-afrilink-fg-80 text-sm leading-relaxed">
               Full authenticated versions of all statutory documents are available to qualified institutional investors, development finance institutions, and regulatory partners under a signed non-disclosure and confidentiality agreement. To request formal document access, please{' '}
-              <button onClick={() => onNavigate('contact')} className="text-afrilink-orange font-semibold hover:underline">submit a partnership brief</button>.
+              <Button variant="plain" onPress={() => onNavigate('contact')} className="text-afrilink-orange-strong font-semibold hover:underline">submit a partnership brief</Button>.
             </p>
           </div>
         </div>
@@ -84,17 +85,18 @@ export default function GovernancePage({ currentSub, onNavigate }) {
           {/* Category Filter Tabs */}
           <div className="flex flex-wrap gap-2 mb-8">
             {CATEGORY_TABS.map(tab => (
-              <button
+              <Button
+                variant="plain"
                 key={tab.id}
-                onClick={() => setActiveCategory(tab.id)}
+                onPress={() => setActiveCategory(tab.id)}
                 className={`px-5 py-2 rounded-full text-sm font-semibold border transition-all ${
                   activeCategory === tab.id
-                    ? 'bg-afrilink-orange text-white border-afrilink-orange shadow-card'
-                    : 'bg-afrilink-surface text-afrilink-fg border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange'
+                    ? 'bg-afrilink-orange text-afrilink-navy border-afrilink-orange shadow-card'
+                    : 'bg-afrilink-surface text-afrilink-fg border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange-strong'
                 }`}
               >
                 {tab.label}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -121,7 +123,7 @@ export default function GovernancePage({ currentSub, onNavigate }) {
       {/* King IV Section */}
       <section className="bg-afrilink-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
-          <div className="bg-afrilink-surface rounded-lg p-8 border border-afrilink-grey-light shadow-card">
+          <Card className="bg-afrilink-surface rounded-lg p-8 border border-afrilink-grey-light shadow-card">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
               <div>
                 <div className="eyebrow mb-3">King IV Governance Report</div>
@@ -153,7 +155,7 @@ export default function GovernancePage({ currentSub, onNavigate }) {
                     Afrilink Corporation holds a Broad-Based Black Economic Empowerment (B-BBEE) Level 1 Contributor status — the highest possible rating, reflecting 100% Black ownership, management control, and procurement alignment.
                   </p>
                 </div>
-                <div className="p-5 rounded-lg bg-afrilink-cream border border-afrilink-grey-light">
+                <Card variant="plain" className="p-5 rounded-lg bg-afrilink-cream border border-afrilink-grey-light">
                   <div className="text-afrilink-fg font-semibold text-base mb-2">Registration Details</div>
                   <div className="space-y-2 text-sm text-afrilink-fg-60">
                     <div className="flex justify-between gap-4"><span>Company Name:</span><span className="text-afrilink-fg font-medium text-right">Afrilink Corporation (Pty) Ltd</span></div>
@@ -161,10 +163,10 @@ export default function GovernancePage({ currentSub, onNavigate }) {
                     <div className="flex justify-between gap-4"><span>Head Office:</span><span className="text-afrilink-fg font-medium text-right">Sandton, Johannesburg</span></div>
                     <div className="flex justify-between gap-4"><span>Entity Type:</span><span className="text-afrilink-fg font-medium text-right">Private Company (Pty) Ltd</span></div>
                   </div>
-                </div>
+                </Card>
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       </section>
 

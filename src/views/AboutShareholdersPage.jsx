@@ -3,6 +3,7 @@ import { PieChart, ShieldCheck, Users, Lock, ArrowRight, CheckCircle2, UserCheck
 import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import { shareholdersData, boardMembers, ceoProfile } from '../data/corporateData';
+import { Button, Card } from '../ui/index.js';
 
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
@@ -20,7 +21,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
         <div className="absolute top-1/2 left-1/3 w-96 h-96 bg-afrilink-orange/15 rounded-full blur-[100px]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Capital Architecture & Board</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Capital Architecture & Board</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Shareholders & <span className="text-afrilink-gold">Capital</span>
           </h1>
@@ -51,7 +52,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
         {/* Equity Architecture Section */}
         <div className="mb-20">
           <div className="max-w-3xl mb-12">
-            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Equity Distribution</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Equity Distribution</span>
             <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-afrilink-fg mt-1 mb-4">
               Balanced, Transformation-Driven Capital
             </h2>
@@ -61,7 +62,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
           </div>
 
           {/* Interactive Visual Bar */}
-          <div className="bg-afrilink-surface rounded-2xl p-6 sm:p-10 border border-afrilink-grey-light shadow-card mb-12">
+          <Card className="bg-afrilink-surface rounded-2xl p-6 sm:p-10 border border-afrilink-grey-light shadow-card mb-12">
             <div className="h-6 w-full rounded-full overflow-hidden flex shadow-inner mb-6 bg-afrilink-grey-light">
               {shareholdersData.segments.map((seg, idx) => (
                 <div
@@ -76,7 +77,8 @@ export default function AboutShareholdersPage({ onNavigate }) {
             {/* Segment Breakdown Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {shareholdersData.segments.map((seg, idx) => (
-                <div
+                <Card
+                  variant="plain"
                   key={idx}
                   className="p-6 rounded-xl border border-afrilink-grey-light bg-afrilink-cream/50 flex flex-col justify-between hover:shadow-card transition-all"
                 >
@@ -98,10 +100,10 @@ export default function AboutShareholdersPage({ onNavigate }) {
                     <CheckCircle2 className="w-3.5 h-3.5 text-afrilink-orange" />
                     <span>Voting & Board Representation</span>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
-          </div>
+          </Card>
 
           {/* Disclaimer & NDA box */}
           <div className="bg-gradient-to-r from-afrilink-navy to-[#182046] text-white rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -127,7 +129,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
         {/* Board of Directors */}
         <div className="mb-20">
           <div className="max-w-2xl mb-12">
-            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Governance & Stewardship</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Governance & Stewardship</span>
             <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-afrilink-fg mt-1 mb-3">
               Board of Directors
             </h2>
@@ -138,7 +140,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
 
           <div className={boardMembers.length > 0 ? "grid grid-cols-1 md:grid-cols-2 gap-8" : "max-w-3xl"}>
             {/* Dr Mokgatle as Chairman & CEO */}
-            <div className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-all flex flex-col sm:flex-row gap-6">
+            <Card className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-all flex flex-col sm:flex-row gap-6">
               <img
                 src={ceoProfile.image}
                 alt="Dr Molefe Mokgatle"
@@ -146,7 +148,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
                 loading="lazy"
               />
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange">
+                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange-strong">
                   Board Chairman & CEO
                 </span>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1">
@@ -158,18 +160,19 @@ export default function AboutShareholdersPage({ onNavigate }) {
                 <p className="text-afrilink-fg-80 text-sm leading-relaxed mb-4">
                   Over 39 years steering large-scale commercial strategy and restructuring across blue-chip multinationals including SABC, AfriSam, Aveng Grinaker-LTA, and Nedbank.
                 </p>
-                <button
-                  onClick={() => onNavigate('about/ceo')}
-                  className="text-xs font-bold text-afrilink-orange hover:underline flex items-center gap-1"
+                <Button
+                  variant="plain"
+                  onPress={() => onNavigate('about/ceo')}
+                  className="text-xs font-bold text-afrilink-orange-strong hover:underline flex items-center gap-1"
                 >
                   Read Full Executive Profile <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
 
             {/* Additional Directors */}
             {boardMembers.map((member, idx) => (
-              <div
+              <Card
                 key={idx}
                 className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-all flex flex-col sm:flex-row gap-6"
               >
@@ -180,7 +183,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
                   loading="lazy"
                 />
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange">
+                  <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange-strong">
                     Executive Director
                   </span>
                   <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1">
@@ -197,15 +200,15 @@ export default function AboutShareholdersPage({ onNavigate }) {
                     <span>{member.experience}</span>
                   </div>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         </div>
 
         {/* Bottom CTA to sibling pages */}
-        <div className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light flex flex-col md:flex-row items-center justify-between gap-6">
+        <Card variant="plain" className="bg-afrilink-cream rounded-2xl p-8 sm:p-12 border border-afrilink-grey-light flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <span className="text-xs font-bold text-afrilink-orange uppercase tracking-wider">Next in About</span>
+            <span className="text-xs font-bold text-afrilink-orange-strong uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
               Explore Corporate Project Gallery
             </h3>
@@ -224,7 +227,7 @@ export default function AboutShareholdersPage({ onNavigate }) {
               CEO Profile
             </CTAButton>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

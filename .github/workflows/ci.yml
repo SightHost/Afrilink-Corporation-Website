@@ -62,6 +62,7 @@ jobs:
             echo "::error::dist/ mentions a secret name"
             exit 1
           fi
+      # Worker tests (Workers pool) then src/ui tests (jsdom: contrast, axe, SAST)
       - run: npm test
 
   guards:
@@ -71,8 +72,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # The guards use Node built-ins only, so no npm ci.
-      # Story 1.6 adds the src/ui raw-element guard to `npm run guards`.
+      # The guards use Node built-ins only, so no npm ci. `npm run guards`
+      # runs the systemClient import guard (AD-3) and the src/ui raw-element
+      # guard (AD-21: no <button>/<input>/<select>/<textarea> outside src/ui).
       - run: npm run guards
       - run: npm run test:guards
 

@@ -1,7 +1,11 @@
+import uiPreset from './src/ui/tokens/tailwind-preset.js';
+
 /** @type {import('tailwindcss').Config} */
 // Light theme: white surfaces, deep navy text, Afrilink orange accents, gold highlights.
 // `navy` stays the brand colour (dark sections, text on gold); body text uses `fg`.
 export default {
+  // DESIGN.md semantic tokens and text-safe shades (src/ui, AD-21)
+  presets: [uiPreset],
   content: [
     "./src/**/*.astro",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -10,7 +14,8 @@ export default {
     extend: {
       colors: {
         afrilink: {
-          orange: '#F37121',        // primary brand / links
+          orange: '#F37121',        // primary brand / fills; not for text on light surfaces
+          'orange-strong': '#A84A0E', // orange for text and links on light surfaces (5.75:1 on white)
           'orange-hover': '#F27304', // button hover
           'orange-soft': '#F29257',  // dividers on orange, secondary accent
           'orange-btn': '#F18728',   // button gradient

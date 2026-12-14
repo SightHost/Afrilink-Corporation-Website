@@ -15,6 +15,7 @@ import {
   ticketsLeft,
   placeLabel,
 } from '../lib/eventsApi';
+import { Button, Card } from '../ui/index.js';
 
 function setQueryParam(key, value) {
   const url = new URL(window.location.href);
@@ -26,13 +27,13 @@ function setQueryParam(key, value) {
 
 function ComingSoonCard({ event, onNavigate }) {
   return (
-    <article className="group flex flex-col bg-afrilink-surface rounded-xl border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-shadow overflow-hidden">
+    <Card as="article" className="group flex flex-col bg-afrilink-surface rounded-xl border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-shadow overflow-hidden">
       <div className="relative aspect-[16/9] bg-afrilink-navy overflow-hidden">
         {event.cover_image_url && (
           <img src={event.cover_image_url} alt="" loading="lazy" className="w-full h-full object-cover opacity-70 group-hover:scale-105 transition-transform duration-700" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-afrilink-navy/70 to-transparent" />
-        <span className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-afrilink-orange text-white text-xs font-bold tracking-wide">
+        <span className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-afrilink-orange text-afrilink-navy text-xs font-bold tracking-wide">
           Coming soon
         </span>
       </div>
@@ -50,7 +51,7 @@ function ComingSoonCard({ event, onNavigate }) {
           </CTAButton>
         </div>
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -61,14 +62,14 @@ function UpcomingCard({ event, onBook }) {
   const soldOut = hasTickets && left === 0;
 
   return (
-    <article className="group flex flex-col bg-afrilink-surface rounded-xl border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-shadow overflow-hidden">
+    <Card as="article" className="group flex flex-col bg-afrilink-surface rounded-xl border border-afrilink-grey-light shadow-card hover:shadow-card-hover transition-shadow overflow-hidden">
       <div className="relative aspect-[16/9] bg-afrilink-cream overflow-hidden">
         {event.cover_image_url && (
           <img src={event.cover_image_url} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
         )}
         <EventDateBadge iso={event.starts_at} className="absolute top-4 left-4" />
         {event.featured && (
-          <span className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-afrilink-orange text-white text-[11px] font-bold">Featured</span>
+          <span className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-afrilink-orange text-afrilink-navy text-[11px] font-bold">Featured</span>
         )}
       </div>
       <div className="flex-1 flex flex-col p-6">
@@ -94,15 +95,16 @@ function UpcomingCard({ event, onBook }) {
           </CTAButton>
         </div>
       </div>
-    </article>
+    </Card>
   );
 }
 
 function PastCard({ event, onOpen }) {
   const count = event.event_media.length;
   return (
-    <button
-      onClick={() => onOpen(event)}
+    <Button
+      variant="plain"
+      onPress={() => onOpen(event)}
       className="group relative block w-full aspect-[4/3] rounded-xl overflow-hidden bg-afrilink-ink text-left shadow-card focus:outline-none focus-visible:ring-4 focus-visible:ring-afrilink-orange/40"
     >
       {(event.cover_image_url || event.event_media[0]?.url) && (
@@ -122,7 +124,7 @@ function PastCard({ event, onOpen }) {
           {count ? `${count} photo${count === 1 ? '' : 's'}` : 'View event'}
         </div>
       </div>
-    </button>
+    </Button>
   );
 }
 
@@ -165,7 +167,7 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
       <div className="relative pt-36 pb-20 lg:pt-44 lg:pb-24 bg-afrilink-navy overflow-hidden">
         <HeroBackground name="events" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Summits · Forums · Community</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Summits · Forums · Community</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Afrilink <span className="text-afrilink-gold">Events</span>
           </h1>
@@ -185,7 +187,7 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
 
       {state.loading && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 flex items-center justify-center gap-3 text-afrilink-fg-60">
-          <Loader2 className="w-5 h-5 animate-spin text-afrilink-orange" /> Loading events…
+          <Loader2 className="w-5 h-5 animate-spin text-afrilink-orange-strong" /> Loading events…
         </div>
       )}
 
@@ -196,7 +198,7 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
           <section id="upcoming" className="scroll-mt-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
             <div className="flex items-end justify-between gap-4 mb-10">
               <div>
-                <div className="text-afrilink-orange text-[13px] font-semibold mb-2 inline-flex items-center gap-2"><Ticket className="w-4 h-4" /> Book your seat</div>
+                <div className="text-afrilink-orange-strong text-[13px] font-semibold mb-2 inline-flex items-center gap-2"><Ticket className="w-4 h-4" /> Book your seat</div>
                 <h2 className="font-heading text-3xl lg:text-[42px] font-semibold text-afrilink-fg leading-tight">Upcoming events</h2>
               </div>
             </div>
@@ -216,7 +218,7 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
             <section id="past" className="scroll-mt-28 bg-afrilink-cream/60 border-t border-afrilink-grey-light">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
                 <div className="mb-10">
-                  <div className="text-afrilink-orange text-[13px] font-semibold mb-2 inline-flex items-center gap-2"><Images className="w-4 h-4" /> Gallery</div>
+                  <div className="text-afrilink-orange-strong text-[13px] font-semibold mb-2 inline-flex items-center gap-2"><Images className="w-4 h-4" /> Gallery</div>
                   <h2 className="font-heading text-3xl lg:text-[42px] font-semibold text-afrilink-fg leading-tight">Past events</h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

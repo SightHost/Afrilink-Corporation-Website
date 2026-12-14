@@ -6,6 +6,7 @@ import DocPreviewModal from '../components/DocPreviewModal';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 import { governanceDocs } from '../data/governanceData';
+import { Card } from '../ui/index.js';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -33,7 +34,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
         <HeroBackground name="governance" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="eyebrow mb-4">Statutory Rigor & Ethics</div>
+          <div className="eyebrow eyebrow-on-dark mb-4">Statutory Rigor & Ethics</div>
           <h1 className="font-heading text-4xl sm:text-5xl lg:text-[68px] leading-[1.1] font-semibold text-white mb-4">
             Governance & <span className="text-afrilink-gold">Compliance</span>
           </h1>
@@ -64,18 +65,18 @@ export default function GovernanceOverviewPage({ onNavigate }) {
         {/* Compliance Metrics Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-16">
           {complianceMetrics.map((m, i) => (
-            <div key={i} className="bg-afrilink-surface rounded-xl p-5 border border-afrilink-grey-light shadow-card text-center hover:shadow-card-hover transition-all">
+            <Card key={i} className="bg-afrilink-surface rounded-xl p-5 border border-afrilink-grey-light shadow-card text-center hover:shadow-card-hover transition-all">
               <m.icon className="w-6 h-6 mx-auto mb-2" style={{ color: m.color }} />
               <div className="font-heading font-semibold text-2xl text-afrilink-fg mb-1">{m.value}</div>
               <div className="text-xs font-medium text-afrilink-fg-60">{m.label}</div>
-            </div>
+            </Card>
           ))}
         </div>
 
         {/* Feature Cards linking to the 3 Dedicated Governance Pages */}
         <div className="mb-20">
           <div className="max-w-2xl mb-10">
-            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Statutory Pillars</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Statutory Pillars</span>
             <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-afrilink-fg mt-1">
               Dedicated Governance Pillars
             </h2>
@@ -86,12 +87,12 @@ export default function GovernanceOverviewPage({ onNavigate }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Pillar 1: B-BBEE */}
-            <div className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/40 transition-all flex flex-col justify-between">
+            <Card className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/40 transition-all flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-xl bg-afrilink-orange/10 border border-afrilink-orange/20 flex items-center justify-center text-afrilink-orange mb-6">
                   <Award className="w-6 h-6" />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange">Pillar 01</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange-strong">Pillar 01</span>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
                   B-BBEE Transformation
                 </h3>
@@ -102,15 +103,15 @@ export default function GovernanceOverviewPage({ onNavigate }) {
               <CTAButton variant="orange" size="sm" onClick={() => onNavigate('governance/bbee')}>
                 View B-BBEE Credentials
               </CTAButton>
-            </div>
+            </Card>
 
             {/* Pillar 2: Statutory Compliance */}
-            <div className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/40 transition-all flex flex-col justify-between">
+            <Card className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/40 transition-all flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-xl bg-afrilink-fg/10 border border-afrilink-fg/20 flex items-center justify-center text-afrilink-fg mb-6">
                   <FileCheck className="w-6 h-6" />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange">Pillar 02</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange-strong">Pillar 02</span>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
                   Statutory & SARS Status
                 </h3>
@@ -121,15 +122,15 @@ export default function GovernanceOverviewPage({ onNavigate }) {
               <CTAButton variant="outline" size="sm" onClick={() => onNavigate('governance/compliance')}>
                 View Statutory Filings
               </CTAButton>
-            </div>
+            </Card>
 
             {/* Pillar 3: COIDA */}
-            <div className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/40 transition-all flex flex-col justify-between">
+            <Card className="bg-afrilink-surface rounded-2xl p-8 border border-afrilink-grey-light shadow-card hover:shadow-card-hover hover:border-afrilink-orange/40 transition-all flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-xl bg-afrilink-gold/20 border border-afrilink-gold/40 flex items-center justify-center text-afrilink-fg mb-6">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange">Pillar 03</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange-strong">Pillar 03</span>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
                   Letter of Good Standing
                 </h3>
@@ -140,7 +141,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
               <CTAButton variant="outline" size="sm" onClick={() => onNavigate('governance/good-standing')}>
                 View COIDA Record
               </CTAButton>
-            </div>
+            </Card>
           </div>
         </div>
 
@@ -175,7 +176,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
         <div className="mb-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
             <div>
-              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange">Document Registry</span>
+              <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Document Registry</span>
               <h2 className="font-heading text-3xl font-semibold text-afrilink-fg mt-1">
                 Verified Compliance Documents
               </h2>

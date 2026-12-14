@@ -1,6 +1,7 @@
 // Browser-side helpers for the Events pages. All data comes from the
 // Cloudflare Worker under /api (worker/index.js), which talks to Supabase.
 import { withBase } from './paths';
+import { postHiddenForm } from '../ui/index.js';
 
 const api = (path) => withBase(`/api${path}`);
 
@@ -51,18 +52,7 @@ export async function startCheckout({ ticketTypeId, quantity, name, email, phone
     throw new Error(message || 'Could not start checkout. Please try again.');
   }
 
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = data.action;
-  for (const [name, value] of data.fields) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
+  postHiddenForm(data.action, data.fields);
 }
 
 // ---------------------------------------------------------------------------

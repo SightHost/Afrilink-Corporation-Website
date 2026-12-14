@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Calendar, MapPin } from 'lucide-react';
 import { formatEventDate, placeLabel } from '../lib/eventsApi';
+import { Button, Dialog } from '../ui/index.js';
 
 // Photo viewer for a past event: large image with prev/next and a thumbnail strip.
 export default function EventGalleryModal({ event, onClose }) {
@@ -12,28 +13,26 @@ export default function EventGalleryModal({ event, onClose }) {
   const [index, setIndex] = useState(0);
   const go = useCallback((delta) => setIndex((i) => (i + delta + photos.length) % photos.length), [photos.length]);
 
+  // Arrow keys step through photos (Esc, focus and scroll lock are handled by Dialog)
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [go, onClose]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [go]);
 
   const current = photos[index];
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-afrilink-navy/95 flex flex-col animate-fade-in"
-      role="dialog"
-      aria-modal="true"
+    <Dialog
+      isOpen
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      overlayClassName="bg-afrilink-navy/95 p-0 items-stretch backdrop-blur-none"
+      className="w-full h-full max-w-none max-h-none overflow-visible rounded-none bg-transparent text-inherit shadow-none flex flex-col"
       aria-label={`${event.title} gallery`}
     >
       {/* Top bar */}
@@ -45,9 +44,9 @@ export default function EventGalleryModal({ event, onClose }) {
             {placeLabel(event) && <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4 text-afrilink-orange" />{placeLabel(event)}</span>}
           </div>
         </div>
-        <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10 shrink-0" aria-label="Close gallery">
+        <Button variant="plain" onPress={onClose} className="p-2 rounded-full hover:bg-white/10 shrink-0 data-[focus-visible]:outline-focus-ring-inverse" aria-label="Close gallery">
           <X className="w-6 h-6" />
-        </button>
+        </Button>
       </div>
 
       {/* Main image */}
@@ -62,12 +61,12 @@ export default function EventGalleryModal({ event, onClose }) {
         )}
         {photos.length > 1 && (
           <>
-            <button onClick={() => go(-1)} className="absolute left-2 sm:left-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white" aria-label="Previous photo">
+            <Button variant="plain" onPress={() => go(-1)} className="absolute left-2 sm:left-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white data-[focus-visible]:outline-focus-ring-inverse" aria-label="Previous photo">
               <ChevronLeft className="w-6 h-6" />
-            </button>
-            <button onClick={() => go(1)} className="absolute right-2 sm:right-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white" aria-label="Next photo">
+            </Button>
+            <Button variant="plain" onPress={() => go(1)} className="absolute right-2 sm:right-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white data-[focus-visible]:outline-focus-ring-inverse" aria-label="Next photo">
               <ChevronRight className="w-6 h-6" />
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -76,17 +75,18 @@ export default function EventGalleryModal({ event, onClose }) {
       {photos.length > 1 && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 sm:px-8 py-4 justify-start sm:justify-center">
           {photos.map((p, i) => (
-            <button
+            <Button
+              variant="plain"
               key={p.url + i}
-              onClick={() => setIndex(i)}
-              className={`shrink-0 w-20 h-14 rounded-md overflow-hidden border-2 transition-all ${i === index ? 'border-afrilink-orange' : 'border-transparent opacity-60 hover:opacity-100'}`}
+              onPress={() => setIndex(i)}
+              className={`shrink-0 w-20 h-14 rounded-md overflow-hidden border-2 transition-all data-[focus-visible]:outline-focus-ring-inverse ${i === index ? 'border-afrilink-orange' : 'border-transparent opacity-60 hover:opacity-100'}`}
               aria-label={`Show photo ${i + 1}`}
             >
               <img src={p.url} alt="" loading="lazy" className="w-full h-full object-cover" />
-            </button>
+            </Button>
           ))}
         </div>
       )}
-    </div>
+    </Dialog>
   );
 }

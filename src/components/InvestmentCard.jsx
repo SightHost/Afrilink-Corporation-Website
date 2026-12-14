@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRight, MapPin, Tag } from 'lucide-react';
+import { ArrowRight, Tag } from 'lucide-react';
+import { Card } from '../ui/index.js';
 
 // Unsplash images are stored at 1600px; cards only need a card-sized copy
 const cardImage = (url, width) => url?.replace(/([?&]w=)\d+/, `$1${width}`);
@@ -13,7 +14,7 @@ export default function InvestmentCard({
   const { name, sector, country, flag, heroImage, oneLiner, slug, metrics } = investment;
 
   return (
-    <div
+    <Card
       onClick={() => onNavigate?.(`investments/${slug}`)}
       className={`group cursor-pointer rounded-lg overflow-hidden bg-afrilink-surface border border-afrilink-grey-light hover:border-afrilink-orange/50 transition-all duration-300 hover:-translate-y-1.5 shadow-card hover:shadow-card-hover flex flex-col justify-between ${className}`}
     >
@@ -32,7 +33,7 @@ export default function InvestmentCard({
 
         {/* Floating tags */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-afrilink-surface/95 backdrop-blur-md text-xs font-semibold text-afrilink-orange shadow-card">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-afrilink-surface/95 backdrop-blur-md text-xs font-semibold text-afrilink-orange-strong shadow-card">
             <Tag className="w-3 h-3" />
             {sector}
           </span>
@@ -46,7 +47,7 @@ export default function InvestmentCard({
       {/* Content */}
       <div className="p-5 md:p-6 flex-1 flex flex-col justify-between">
         <div>
-          <h3 className="font-heading font-semibold text-xl text-afrilink-fg group-hover:text-afrilink-orange transition-colors duration-200 mb-2">
+          <h3 className="font-heading font-semibold text-xl text-afrilink-fg group-hover:text-afrilink-orange-strong transition-colors duration-200 mb-2">
             {name}
           </h3>
           <p className="text-sm text-afrilink-fg-60 leading-relaxed line-clamp-2 mb-4">
@@ -68,14 +69,14 @@ export default function InvestmentCard({
 
         {/* Card Footer Link */}
         <div className="flex items-center justify-between pt-2">
-          <span className="text-sm font-semibold text-afrilink-orange group-hover:underline inline-flex items-center gap-1.5">
+          <span className="text-sm font-semibold text-afrilink-orange-strong group-hover:underline inline-flex items-center gap-1.5">
             Explore Asset Brief
           </span>
-          <div className="w-8 h-8 rounded-full bg-afrilink-cream group-hover:bg-afrilink-orange group-hover:text-white text-afrilink-fg-60 flex items-center justify-center transition-all duration-300">
+          <div className="w-8 h-8 rounded-full bg-afrilink-cream group-hover:bg-afrilink-orange group-hover:text-afrilink-navy text-afrilink-fg-60 flex items-center justify-center transition-all duration-300">
             <ArrowRight className="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" />
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

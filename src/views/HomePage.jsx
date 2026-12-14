@@ -8,6 +8,7 @@ import EventsReel from '../components/EventsReel';
 import { investmentsData, focusAreasData } from '../data/investmentsData';
 import { milestonesData } from '../data/corporateData';
 import { withBase } from '../lib/paths';
+import { Button, Card } from '../ui/index.js';
 
 function HeroSection({ onNavigate }) {
   const [loaded, setLoaded] = useState(false);
@@ -120,7 +121,7 @@ function FocusAreasSection({ onNavigate }) {
             <span className="w-8 h-px bg-afrilink-orange" />
           </div>
           <h2 className="font-heading text-3xl lg:text-[42px] leading-[1.2] font-semibold text-afrilink-fg">
-            Where Afrilink <span className="text-afrilink-orange">Creates Value</span>
+            Where Afrilink <span className="text-afrilink-orange-strong">Creates Value</span>
           </h2>
           <p className="mt-4 text-afrilink-fg-80 max-w-2xl mx-auto text-[17px] leading-[1.7]">
             Diversified across high-impact sectors driving Africa's sovereign economic transformation.
@@ -131,23 +132,23 @@ function FocusAreasSection({ onNavigate }) {
           {areas.map((area) => {
             const Icon = iconMap[area.iconName] || iconMap[area.title] || TrendingUp;
             return (
-              <button key={area.title} type="button"
+              <Button variant="plain" key={area.title} type="button"
                 className="group flex flex-col text-left bg-afrilink-surface border border-afrilink-grey-light shadow-card hover:shadow-card-hover rounded-lg p-6 hover:border-afrilink-orange/40 transition-all duration-300 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-afrilink-orange focus-visible:ring-offset-2"
-                onClick={() => onNavigate('investments')}
+                onPress={() => onNavigate('investments')}
               >
                 <div className="w-12 h-12 rounded-md flex items-center justify-center mb-5 bg-afrilink-butter">
-                  <Icon className="w-6 h-6 text-afrilink-orange" />
+                  <Icon className="w-6 h-6 text-afrilink-orange-strong" />
                 </div>
-                <h3 className="font-heading font-semibold text-afrilink-fg text-xl mb-2 group-hover:text-afrilink-orange transition-colors">
+                <h3 className="font-heading font-semibold text-afrilink-fg text-xl mb-2 group-hover:text-afrilink-orange-strong transition-colors">
                   {area.title}
                 </h3>
                 <p className="text-afrilink-fg-80 text-[15px] leading-[1.7] flex-1">
                   {area.summary || area.description}
                 </p>
-                <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-afrilink-orange">
+                <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-afrilink-orange-strong">
                   View holdings <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -171,7 +172,7 @@ function FootprintSection({ onNavigate }) {
             </div>
             <h2 className="font-heading text-3xl lg:text-[42px] leading-[1.2] font-semibold text-afrilink-fg mb-6">
               Pan-African Reach,<br />
-              <span className="text-afrilink-orange">Diaspora Connected</span>
+              <span className="text-afrilink-orange-strong">Diaspora Connected</span>
             </h2>
             <p className="text-afrilink-fg-80 text-[17px] leading-[1.7] mb-8">
               Headquartered in Sandton, Johannesburg, Afrilink Corporation operates active investment platforms in South Africa and Botswana, with strategic partnerships and diaspora capital conduits extending to the United Kingdom, Europe, and North America.
@@ -183,11 +184,11 @@ function FootprintSection({ onNavigate }) {
                 { flag: '🇬🇧', label: 'United Kingdom — Diaspora Capital & Partnerships', primary: false },
                 { flag: '🌍', label: 'Europe & North America — Diaspora Conduits', primary: false },
               ].map(loc => (
-                <div key={loc.label} className={`flex items-center gap-3 p-3 rounded-md ${loc.primary ? 'bg-afrilink-surface border border-afrilink-grey-light shadow-card' : 'opacity-70'}`}>
+                <Card variant="plain" key={loc.label} className={`flex items-center gap-3 p-3 rounded-md ${loc.primary ? 'bg-afrilink-surface border border-afrilink-grey-light shadow-card' : 'opacity-70'}`}>
                   <span className="text-xl">{loc.flag}</span>
                   <span className="text-sm font-medium text-afrilink-fg-80">{loc.label}</span>
                   {loc.primary && <span className="ml-auto text-[11px] font-semibold text-afrilink-fg bg-afrilink-butter px-2 py-0.5 rounded">Active</span>}
-                </div>
+                </Card>
               ))}
             </div>
             <div className="mt-8">
@@ -216,7 +217,7 @@ function InvestmentsPreview({ onNavigate }) {
               Investment Portfolio
             </div>
             <h2 className="font-heading text-3xl lg:text-[42px] leading-[1.2] font-semibold text-afrilink-fg">
-              Holdings & <span className="text-afrilink-orange">Ventures</span>
+              Holdings & <span className="text-afrilink-orange-strong">Ventures</span>
             </h2>
           </div>
           <CTAButton variant="outline" size="sm" onClick={() => onNavigate('investments')}>
@@ -249,21 +250,21 @@ function MilestonesSection() {
             <span className="w-8 h-px bg-afrilink-orange" />
           </div>
           <h2 className="font-heading text-3xl lg:text-[42px] leading-[1.2] font-semibold text-afrilink-fg">
-            39 Years of <span className="text-afrilink-orange">Leadership</span>
+            39 Years of <span className="text-afrilink-orange-strong">Leadership</span>
           </h2>
         </div>
 
         <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {(milestonesData || []).slice(0, 6).map((m, i) => (
-            <li key={m.year + i} className="relative bg-afrilink-surface rounded-lg p-6 pt-7 border border-afrilink-grey-light shadow-card flex flex-col">
+            <Card as="li" key={m.year + i} className="relative bg-afrilink-surface rounded-lg p-6 pt-7 border border-afrilink-grey-light shadow-card flex flex-col">
               <span className="absolute top-0 left-6 right-6 h-[3px] rounded-b bg-afrilink-orange" aria-hidden="true" />
               <div className="flex items-baseline justify-between gap-4 mb-3">
-                <span className="text-afrilink-orange font-heading font-semibold text-3xl leading-none">{m.year}</span>
+                <span className="text-afrilink-orange-strong font-heading font-semibold text-3xl leading-none">{m.year}</span>
                 <span className="text-xs font-semibold text-afrilink-fg-60 tabular-nums">{String(i + 1).padStart(2, '0')} / {String(Math.min(6, milestonesData.length)).padStart(2, '0')}</span>
               </div>
               <h3 className="text-afrilink-fg font-semibold text-lg leading-snug mb-2">{m.title}</h3>
               <p className="text-afrilink-fg-80 text-[15px] leading-[1.7]">{m.description}</p>
-            </li>
+            </Card>
           ))}
         </ol>
       </div>

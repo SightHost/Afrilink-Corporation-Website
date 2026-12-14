@@ -40,19 +40,6 @@
 }
 
 @layer components {
-  /* Pill button with the reference site's radial orange gradient */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full text-white font-semibold transition-all duration-300;
-    padding: 11px 23px;
-    font-size: 16px;
-    letter-spacing: 0.015em;
-    line-height: 1.7;
-    background: radial-gradient(circle at center, #F18728 0%, #F18728 100%);
-  }
-  .btn-primary:hover {
-    background: radial-gradient(circle at center, #F27304 0%, #F27304 100%);
-  }
-
   /* Liquid frosted-glass buttons: translucent tint, backdrop blur, glossy top
      highlight and a light sweep on hover. Tint with --glass-tint (RGB channels). */
   .btn-glass {
@@ -115,15 +102,29 @@
   .btn-glass:active {
     transform: translateY(0) scale(0.98);
   }
-  .btn-glass:focus-visible {
+  /* Focus ring (INV-14): gold on the dark glass, which sits on navy or
+     photography; navy on the light, orange and gold glass, which sit on light
+     surfaces. React Aria sets data-focus-visible; :focus-visible covers links. */
+  .btn-glass:focus-visible,
+  .btn-glass[data-focus-visible] {
     outline: 2px solid #FFD177;
     outline-offset: 2px;
   }
+  .btn-glass-orange:focus-visible,
+  .btn-glass-orange[data-focus-visible],
+  .btn-glass-light:focus-visible,
+  .btn-glass-light[data-focus-visible],
+  .btn-glass-gold:focus-visible,
+  .btn-glass-gold[data-focus-visible] {
+    outline-color: #040922;
+  }
 
-  /* Near-opaque so it stays a rich orange on white surfaces */
+  /* Near-opaque so it stays a rich orange on white surfaces. Navy label:
+     white on orange is 2.92:1, navy on orange 6.74:1 (INV-14). */
   .btn-glass-orange {
     --glass-tint: 243 113 33;
     --glass-alpha: 0.88;
+    color: #040922;
     border-color: rgb(255 190 150 / 0.5);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.45),
@@ -181,20 +182,14 @@
     .btn-glass:hover { transform: none; }
   }
 
-  /* Form controls: 50px tall, 6px radius, grey outline, gold focus */
-  .form-input {
-    @apply w-full bg-afrilink-surface text-afrilink-fg placeholder:text-afrilink-fg-60/70 border border-afrilink-grey rounded-form px-4 outline-none transition-colors;
-    min-height: 50px;
-    font-size: 16px;
-  }
-  .form-input:focus {
-    border-color: #FFD177;
-    box-shadow: 0 0 0 3px rgba(255, 209, 119, 0.35);
-  }
-
-  /* Small sentence-case section label above headings */
+  /* Small sentence-case section label above headings. Orange-strong on
+     light surfaces (5.75:1 on white); `.eyebrow-on-dark` keeps the brand
+     orange on navy, ink and photography (6.74:1 on navy). */
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-label text-afrilink-orange;
+    @apply inline-flex items-center gap-2 text-label text-afrilink-orange-strong;
+  }
+  .eyebrow.eyebrow-on-dark {
+    @apply text-afrilink-orange;
   }
 }
 

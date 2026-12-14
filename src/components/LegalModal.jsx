@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, ShieldCheck, FileText, Lock } from 'lucide-react';
+import { X, ShieldCheck } from 'lucide-react';
+import { Button, Dialog } from '../ui/index.js';
 
 export default function LegalModal({ type, onClose }) {
   if (!type) return null;
@@ -72,11 +73,15 @@ export default function LegalModal({ type, onClose }) {
   const activeContent = content[type] || content.popia;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-afrilink-navy/60 backdrop-blur-sm animate-fade-in">
-      <div 
-        className="relative w-full max-w-2xl bg-afrilink-surface border border-afrilink-grey-light text-afrilink-fg rounded-lg shadow-card-hover overflow-hidden flex flex-col max-h-[85vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog
+      isOpen
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      overlayClassName="bg-afrilink-navy/60"
+      className="max-w-2xl bg-afrilink-surface border border-afrilink-grey-light text-afrilink-fg rounded-lg shadow-card-hover overflow-hidden flex flex-col max-h-[85vh]"
+      aria-labelledby="legal-modal-title"
+    >
         {/* Header */}
         <div className="bg-afrilink-cream p-6 border-b border-afrilink-grey-light flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -84,20 +89,22 @@ export default function LegalModal({ type, onClose }) {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-heading font-semibold text-xl text-afrilink-fg">
+              <h3 id="legal-modal-title" className="font-heading font-semibold text-xl text-afrilink-fg">
                 {activeContent.title}
               </h3>
-              <p className="text-[13px] text-afrilink-orange font-semibold mt-0.5">
+              <p className="text-[13px] text-afrilink-orange-strong font-semibold mt-0.5">
                 {activeContent.subtitle}
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
+          <Button
+            variant="plain"
+            onPress={onClose}
+            aria-label="Close"
             className="p-1.5 rounded-md bg-afrilink-surface hover:bg-afrilink-grey-light text-afrilink-fg-60 hover:text-afrilink-fg border border-afrilink-grey-light transition-colors"
           >
             <X className="w-5 h-5" />
-          </button>
+          </Button>
         </div>
 
         {/* Content */}
@@ -117,14 +124,14 @@ export default function LegalModal({ type, onClose }) {
         {/* Footer */}
         <div className="p-4 bg-afrilink-surface border-t border-afrilink-grey-light flex items-center justify-between gap-4 text-xs text-afrilink-fg-60">
           <span>Afrilink Corporation (Pty) Ltd · Regulatory Registry</span>
-          <button
-            onClick={onClose}
-            className="px-5 py-2 rounded-full btn-glass btn-glass-orange text-white text-sm font-semibold shrink-0"
+          <Button
+            variant="plain"
+            onPress={onClose}
+            className="px-5 py-2 rounded-full btn-glass btn-glass-orange text-afrilink-navy text-sm font-semibold shrink-0"
           >
             Acknowledge & Close
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
