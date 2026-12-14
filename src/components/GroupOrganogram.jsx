@@ -1,6 +1,4 @@
 import React from 'react';
-import { Download, ExternalLink } from 'lucide-react';
-import { withBase } from '../lib/paths';
 
 const SUBSIDIARIES = [
   {
@@ -84,8 +82,6 @@ function SubNodeCard({ child, onNavigate }) {
 }
 
 export default function GroupOrganogram({ onNavigate }) {
-  const pdfUrl = withBase('/Afrilink_Group_Organogram.pdf');
-
   return (
     <section id="organogram" className="mb-20" aria-labelledby="organogram-heading">
       {/* Header row */}
@@ -103,26 +99,6 @@ export default function GroupOrganogram({ onNavigate }) {
           <p className="text-afrilink-fg-60 text-sm sm:text-base mt-2 max-w-2xl">
             Group structure as at November 2026 across our holding company, operating subsidiaries, investments, and regional footprint.
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <a
-            href={pdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange transition-all"
-          >
-            <ExternalLink className="w-4 h-4 text-afrilink-orange" />
-            <span>View PDF</span>
-          </a>
-          <a
-            href={pdfUrl}
-            download="Afrilink_Group_Organogram.pdf"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glass btn-glass-orange text-white text-sm font-semibold"
-          >
-            <Download className="w-4 h-4" />
-            <span>Download PDF</span>
-          </a>
         </div>
       </div>
 
