@@ -1,0 +1,11 @@
+// Spike S3 path A only. Not deployed; run with
+//   npx wrangler dev -c spikes/pdf/wrangler.pdflib.jsonc --var LINK_SIGNING_SECRET:<32+ chars>
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "afrilink-spike-pdflib",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./worker-pdflib.js",
+  // Import .ttf files as ArrayBuffer
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": false }]
+}

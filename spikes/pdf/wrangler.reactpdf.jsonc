@@ -1,0 +1,9 @@
+// Spike S3 path B only. Not deployed; run with
+//   npx wrangler dev -c spikes/pdf/wrangler.reactpdf.jsonc
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "afrilink-spike-reactpdf",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./worker-reactpdf.js"
+}
