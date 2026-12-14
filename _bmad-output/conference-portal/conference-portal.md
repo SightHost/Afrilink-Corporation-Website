@@ -109,6 +109,10 @@ F0 (Foundation) owns no capability; it delivers the shared enablers every epic b
 - Decision (2026-12-14): Every signed-in app (delegate/company portal and organiser console) uses a left sidebar and follows the main website's design language (type, palette, logo, pill buttons, cards); the check-in app stays full-screen for one-handed phone use. See EXPERIENCE.md Navigation chrome.
 - Decision (2026-12-14): The console's order conflict is accepted: E06 waits on E05 (and later epics) for single slices only, because each console slice is built beside the epic whose records it manages. Entry-level `after` lines carry the real order.
 - Decision (2026-12-14): E06 stays one epic; its console slices A–D are sliced when E02 is refined, each waiting on the epic whose records it manages.
+- Decision (2026-12-14): All nine epics are detailed into stories. Ready-to-build lanes: F0, E01, E02 (3.1, 3.3, 3.4), E06 slices A–D, E03, E05 (gated on OQ-14 and door-naming fields), E07 stories 1–2, E08. Blocked on product answers: E02 promo (3.2, 4.2), all of E04 (OQ-3 refund policy), E07 story 3 (anonymising a delegate with a live ticket).
+- Open question: Part EFT payments, EFTs that arrive after a lapsed pro-forma, a second booker joining a company account (E03). Owner: Afrilink finance.
+- Open question: Credit note for a refunded on-hold order — automatic (AD-9) or manual (SightHost)? E04 follows AD-9 until answered. Owner: architect with Afrilink finance.
+- Open question: POPIA items for E07 — outbox retention age, consent wording and version, data-export scope, request intake and identity checks, account deletion vs unlink on anonymisation. Owner: Afrilink with legal.
 - Open question: When is the next event (`OQ-1`)? It decides whether F0, E01, E02, E03, E05 and the E06 slices fit. Owner: Afrilink.
 - Open question: Above what ticket revenue per event should production move to Supabase Pro (AD-28)? Owner: Afrilink.
 - Open question: Who holds the backup decryption key, and where is it kept offline (AD-28)? Owner: Afrilink.
