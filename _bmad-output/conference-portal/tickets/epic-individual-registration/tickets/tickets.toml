@@ -1,0 +1,69 @@
+# E02 Individual registration and checkout — build order.
+# One shared code lane: checkout, the ITN handler and apply_payment, so the stories run in table order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "A delegate buys tickets for named people through PayFast, and each person receives their own ticket"
+description = "A buyer picks tickets at the current early-bird or full price, names a delegate per ticket, gives or refuses consent and pays through PayFast; a validated ITN applies the payment and each delegate gets their own QR ticket. A person configures the PayFast sandbox merchant on staging and runs the sandbox purchase."
+verify = "On staging a guest buys two early-bird tickets for two named people with the PayFast sandbox; each person receives their own ticket email and the order reads paid with the fee stored."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-13", "E02-REQ-14", "E02-REQ-15", "E02-REQ-16", "E02-REQ-17", "E02-REQ-18", "E02-REQ-19", "E02-REQ-20", "E02-REQ-21", "E02-REQ-22", "E02-REQ-23", "E02-REQ-24", "E02-REQ-25", "E02-REQ-26", "E02-REQ-27", "E02-REQ-28", "E02-REQ-29"]
+okrs = ["OKR-1", "OKR-8"]
+invariants = ["INV-2", "INV-7", "INV-8", "INV-9", "INV-13", "INV-14", "INV-15", "INV-17"]
+after = ["1.2", "1.7", "2.2"]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 1)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-8, AD-9, AD-10, AD-13, AD-16, AD-19, AD-26), section Contract index", "reference (read-only) — SightHost/sighthost supabase/functions/payfast-webhook/index.ts, supabase/functions/_shared/payfast/sign.ts"]
+
+[[entry]]
+id = 3
+type = "story"
+title = "The buyer receives a tax invoice for every payment, numbered without gaps"
+description = "Every applied payment issues an immutable tax invoice from the one gapless counter; a Worker job renders and stores its PDF once and the buyer gets a signed link. Afrilink finance supplies the supplier name, address and VAT number that a person loads into settings."
+verify = "On staging a paid sandbox order emails the buyer a signed invoice link that opens a PDF numbered INV-NNNNNN, and the concurrent-issue pgTAP test shows no gaps."
+covers = ["E02-REQ-35", "E02-REQ-36", "E02-REQ-37", "E02-REQ-38", "E02-REQ-39", "E02-REQ-40", "E02-REQ-41", "E02-REQ-42", "E02-REQ-43", "E02-REQ-44", "E02-REQ-45", "E02-REQ-46", "E02-REQ-47", "E02-REQ-48", "E02-REQ-49"]
+okrs = []
+invariants = ["INV-7", "INV-8", "INV-12", "INV-16", "INV-17"]
+after = [1, "1.3"]
+hitl = true
+risk = "high"
+refine = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 1, step 7)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-9, AD-11, AD-12, AD-13), section Contract index", "spike — branch worktree-agent-a569b1fcd6621579e, spikes/pdf/README.md"]
+
+[[entry]]
+id = 4
+type = "story"
+title = "Late, failed, reversed and doubtful payments are held or flagged, never lost, and a R5 live purchase passes"
+description = "The ITN handler answers each failed or unrunnable check correctly, a late payment with no seats goes on hold, reversals and second payments alert finance, and failed payments email the buyer once. A person runs the R5 live purchase in production before sales open."
+verify = "The gate 6 ITN tests pass on staging, a late payment for a sold-out type leaves the order on hold with an invoice and no tickets, and a R5 live purchase completes in production."
+covers = ["E02-REQ-50", "E02-REQ-51", "E02-REQ-52", "E02-REQ-53", "E02-REQ-54", "E02-REQ-55", "E02-REQ-56", "E02-REQ-57", "E02-REQ-58", "E02-REQ-59", "E02-REQ-60", "E02-REQ-61", "E02-REQ-62", "E02-REQ-63", "E02-REQ-64", "E02-REQ-65", "E02-REQ-66", "E02-REQ-67"]
+okrs = []
+invariants = ["INV-2", "INV-3", "INV-12", "INV-16"]
+after = [1, 3]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+references = ["architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-9, AD-10, AD-19), section Structural seed and operations (gates 1, 6)", "reference (read-only) — SightHost/sighthost supabase/functions/payfast-webhook/index.ts, supabase/functions/_shared/payfast/webhookMode.ts"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Promo codes lower the price at checkout"
+description = "A buyer enters a promo code at checkout and each covered ticket is discounted, or the code is refused with its reason; the discount is stored per ticket, so the tax invoice from story 3 shows it, and the use is recorded."
+verify = "On staging a valid code lowers two covered tickets and the summary shows the discount; an expired code is refused with its reason."
+covers = ["E02-REQ-30", "E02-REQ-31", "E02-REQ-32", "E02-REQ-33", "E02-REQ-34"]
+okrs = []
+invariants = ["INV-13", "INV-14", "INV-17"]
+after = [4]
+hitl = false
+risk = "medium"
+refine = true
+unknown = "What are the promo code rules: one or several codes per order, percentage or fixed discount, combined with early-bird or not, and does the use limit count orders or tickets?"
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 1, step 5)", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-13), section Explicitly deferred decisions"]

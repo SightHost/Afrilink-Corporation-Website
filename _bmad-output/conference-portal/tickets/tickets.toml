@@ -25,7 +25,7 @@ title = "Individual registration and checkout"
 description = "A delegate buys named tickets with early-bird prices or promo codes through PayFast at the all-inclusive price and receives a tax invoice."
 covers = ["CAP-2", "CAP-4"]
 okrs = ["OKR-1", "OKR-8"]
-after = [{ epic = 2, needs = "delegate records, roles and RLS" }]
+after = [{ epic = 1, needs = "PayFast and PDF spike results, the outbox and signed links from F0" }, { epic = 2, needs = "delegate records, roles and RLS" }]
 
 [[epic]]
 id = 4
@@ -34,7 +34,7 @@ title = "Organiser console"
 description = "The event team sets up, publishes and runs an event with no direct database edits; slices land beside E02, E03, E05 and E04."
 covers = ["CAP-8"]
 okrs = ["OKR-4"]
-after = [{ epic = 2, needs = "staff roles and the console shell" }]
+after = [{ epic = 2, needs = "staff roles and the console shell" }, { epic = 3, needs = "orders, ticket types with early-bird windows, promo codes and on-hold orders (slice A)" }]
 
 [[epic]]
 id = 5
