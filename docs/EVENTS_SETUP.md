@@ -184,6 +184,14 @@ only after someone approves it in GitHub.
    (`secrets.required` in `wrangler.jsonc`).
    The deploy jobs also refuse to run while `wrangler.jsonc` still holds that environment's
    `YOUR-…` placeholders (item 1).
+
+   Backups: the production deploy backs up production to Cloudflare R2 right before it
+   migrates, and a nightly `Backups` workflow does the same. They need a `backup`
+   environment, a `restore` environment, the variable `SUPABASE_URL` on `production`, the
+   environment secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (in `backup`, `restore` and
+   `production`) and the repository variables `R2_ACCOUNT_ID`, `BACKUP_AGE_RECIPIENT`. Set them up with
+   [docs/BACKUPS.md](BACKUPS.md) before the first production deploy, or that deploy stops at
+   the backup step.
 5. Merge to `main`. Watch **Actions → CI**: staging deploys, then production waits for approval.
 6. Do one sandbox purchase on staging, then (after approving production) on
    https://afrilinkcorp.co.za/events/. Watch the logs live with

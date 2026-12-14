@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-nightly-after-30-days",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "nightly/" },
+      "Expiration": { "Days": 30 },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

@@ -16,6 +16,11 @@
 #   PAYFAST_PASSPHRASE, RESEND_API_KEY
 #                          uploaded to the Worker on each deploy; they must
 #                          match wrangler.jsonc `secrets.required`
+#
+# The production deploy also backs up production right before migrating it
+# (AD-28, INV-16; docs/BACKUPS.md). For that, `production` needs the variable
+# SUPABASE_URL and the environment secrets R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY;
+# the repository holds variables R2_ACCOUNT_ID, BACKUP_AGE_RECIPIENT.
 
 name: CI
 
@@ -153,6 +158,12 @@ jobs:
       PAYFAST_MERCHANT_KEY: ${{ secrets.PAYFAST_MERCHANT_KEY }}
       PAYFAST_PASSPHRASE: ${{ secrets.PAYFAST_PASSPHRASE }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      # Pre-migration backup (scripts/backup.sh)
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Refuse to deploy placeholder settings
@@ -168,6 +179,9 @@ jobs:
       - run: npm ci
       - name: Write the Worker secrets file
         run: node scripts/write-secrets-file.mjs "$RUNNER_TEMP/worker-secrets.json"
+      # A failed backup stops the job here, so the push and deploy never run
+      - name: Back up production before migrating
+        run: bash scripts/backup.sh pre-migration
       - name: Apply migrations to production
         run: npx supabase db push --remote="$SUPABASE_DB_URL" --yes
       - name: Deploy the production Worker
@@ -175,3 +189,6 @@ jobs:
       - name: Remove the secrets file
         if: always()
         run: rm -f "$RUNNER_TEMP/worker-secrets.json"
+      - name: Remove plaintext backup files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/afrilink-backup"
