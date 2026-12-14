@@ -55,7 +55,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
     { label: 'Company Overview, Mission & Values', route: 'about/overview', category: 'About', icon: Building },
     { label: 'Shareholding Structure & Capital Architecture', route: 'about/shareholders', category: 'About', icon: Building },
     { label: 'Corporate Gallery & Project Archive', route: 'about/gallery', category: 'Media', icon: Sparkles },
-    { label: 'Level 1 B-BBEE Transformation & Certificate', route: 'governance/bbee', category: 'Governance', icon: FileText },
+    { label: 'Level 1 B-BBEE Compliant Certificate', route: 'governance/bbee', category: 'Governance', icon: FileText },
     { label: 'Statutory Compliance, CIPC & SARS Tax PIN', route: 'governance/compliance', category: 'Governance', icon: FileText },
     { label: 'COIDA Letter of Good Standing & Labour', route: 'governance/good-standing', category: 'Governance', icon: FileText },
     { label: 'Sector: Mining & Commodities (Botswana & SA)', route: 'investments/mining', category: 'Sectors', icon: Briefcase },

@@ -53,7 +53,7 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
       hasDropdown: true,
       children: [
         { label: 'Governance Hub & Standards', route: 'governance', desc: 'King IV compliance & executive oversight' },
-        { label: 'B-BBEE Transformation', route: 'governance/bbee', desc: 'Level 1 status & 100% black ownership credentials' },
+        { label: 'B-BBEE Compliant', route: 'governance/bbee', desc: 'Level 1 status & 100% black ownership credentials' },
         { label: 'Statutory Compliance & SARS', route: 'governance/compliance', desc: 'CIPC registration, Tax PIN & POPIA data officer' },
         { label: 'Letter of Good Standing (COIDA)', route: 'governance/good-standing', desc: 'Department of Labour workplace safety status' }
       ]
