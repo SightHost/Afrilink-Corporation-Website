@@ -136,7 +136,7 @@ describe('HoldTimer', () => {
     tick(10);
     expect(onExpire).toHaveBeenCalledTimes(1);
     expect(seen).toHaveLength(2);
-  });
+  }, 20_000); // steps through ~30 minutes of fake time; slow under full-suite load
 
   it('calls onExpire once when mounted already expired', () => {
     const { onExpire, badge, tick } = setup(new Date(START - 1000).toISOString());
@@ -144,7 +144,7 @@ describe('HoldTimer', () => {
     expect(badge().textContent).toBe('Seats held for 00:00');
     tick(3);
     expect(onExpire).toHaveBeenCalledTimes(1);
-  }, 20_000); // steps through ~30 minutes of fake time; slow under full-suite load
+  });
 
   it('clears its interval on unmount', () => {
     const { unmount } = setup();
