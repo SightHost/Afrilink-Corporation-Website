@@ -145,7 +145,7 @@ export default function AboutOverviewPage({ onNavigate }) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 gap-6 ${strategicPartnersData.length > 1 ? 'md:grid-cols-2' : ''}`}>
               {strategicPartnersData.map((p, i) => (
                 <div
                   key={i}
