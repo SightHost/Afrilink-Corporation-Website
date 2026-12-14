@@ -119,14 +119,6 @@ export const galleryItems = [
     caption: 'Field exploration team conducting geological mapping and sampling across Afrilink MG licensed manganese and precious metal prospecting concessions.'
   },
   {
-    id: 3,
-    title: 'University of Botswana 5-Year MOU Signing Ceremony',
-    category: 'Partnerships',
-    year: 'Gaborone',
-    image: withBase('/gaborone-university.webp'),
-    caption: 'High-level signing ceremony for the five-year strategic EdTech and digital transformation MOU between Afrilink Corporation and the University of Botswana.'
-  },
-  {
     id: 4,
     title: 'SASDC Achiever Award Ceremony 2015',
     category: 'Awards',

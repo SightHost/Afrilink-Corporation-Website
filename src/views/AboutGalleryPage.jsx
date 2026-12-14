@@ -11,7 +11,7 @@ const ABOUT_PAGES = [
   { label: 'Corporate Gallery', route: 'about/gallery' },
 ];
 
-const CATEGORIES = ['All', 'Projects', 'Events', 'Partnerships', 'Awards', 'Community'];
+const CATEGORIES = ['All', 'Projects', 'Events', 'Awards', 'Community'];
 
 export default function AboutGalleryPage({ onNavigate }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
