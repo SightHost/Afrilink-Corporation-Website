@@ -101,7 +101,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                 </div>
                 <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange">Pillar 01</span>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
-                  B-BBEE Transformation
+                  B-BBEE Compliant
                 </h3>
                 <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
                   Level 1 contributor rating (135% procurement recognition), 100% black ownership, and 38.4% black women ownership certified by Empowerdex.
