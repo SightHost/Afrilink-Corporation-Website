@@ -5,7 +5,15 @@ import GovernanceDocCard from '../components/GovernanceDocCard';
 import DocPreviewModal from '../components/DocPreviewModal';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
+import GroupOrganogram from '../components/GroupOrganogram';
 import { governanceDocs } from '../data/governanceData';
+
+// The Document Registry shows only these cards; other documents stay in the
+// shared data for search and the governance sub-pages.
+const REGISTRY_DOC_IDS = ['popia-compliance', 'king-iv'];
+const registryDocs = REGISTRY_DOC_IDS
+  .map(id => governanceDocs.find(doc => doc.id === id))
+  .filter(Boolean);
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -171,6 +179,9 @@ export default function GovernanceOverviewPage({ onNavigate }) {
           </div>
         </div>
 
+        {/* Group Organogram */}
+        <GroupOrganogram onNavigate={onNavigate} />
+
         {/* Complete Verified Documents Directory */}
         <div className="mb-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
@@ -185,8 +196,8 @@ export default function GovernanceOverviewPage({ onNavigate }) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {governanceDocs.map(doc => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {registryDocs.map(doc => (
               <GovernanceDocCard
                 key={doc.id}
                 doc={doc}
