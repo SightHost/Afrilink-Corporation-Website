@@ -3,8 +3,9 @@
 -- /rest/v1/rpc/* directly. This test lists every function in `public` that
 -- authenticated can execute and requires it to equal the set tested below.
 -- Each one is called as a plain signed-in user (no role rows) and must raise
--- FORBIDDEN. has_role is the only allowlisted self-read: it reads only the
--- caller's own roles and returns false.
+-- FORBIDDEN. The allowlisted self-reads return only the caller's own data:
+-- has_role (own roles → false), can_see_ticket (false) and my_tickets
+-- (no rows) for a user with no linked delegate.
 --
 -- A new function granted to authenticated makes the set check fail until a
 -- FORBIDDEN check for it is added here (and its grant is deliberate).
@@ -24,7 +25,11 @@ select set_eq(
   $$ values ('has_role(p_role text, p_event_id bigint)'),
             ('grant_role(p_user_id uuid, p_role text, p_event_id bigint)'),
             ('revoke_role(p_user_id uuid, p_role text, p_event_id bigint)'),
-            ('admin_ops_status()') $$,
+            ('admin_ops_status()'),
+            ('can_see_ticket(p_ticket_id uuid)'),
+            ('my_tickets(p_ticket_id uuid)'),
+            ('record_portal_action(p_action text, p_ticket_id uuid)'),
+            ('update_my_details(p_first_name text, p_last_name text, p_phone text, p_job_title text, p_company text)') $$,
   'authenticated can execute exactly the tested public functions'
 );
 
@@ -45,6 +50,17 @@ grant usage on schema pgtap_e01_grants to authenticated;
 create table pgtap_e01_grants.ev as select id from public.events where slug = 'pgtap-grants-event';
 grant select on pgtap_e01_grants.ev to authenticated;
 
+-- A paid ticket bought with the plain user's email: still invisible, since
+-- the plain user's account is unconfirmed and so has no linked delegate.
+insert into public.ticket_types (event_id, name, price_cents, capacity)
+select id, 'pgTAP grants General', 10000, 10 from pgtap_e01_grants.ev;
+create table pgtap_e01_grants.tk as
+select * from public.complete_order(
+  (select id from public.create_order((select id from public.ticket_types where name = 'pgTAP grants General'),
+    1, 'Grants Plain', 'grants-plain@example.com')),
+  'pf-grants-1');
+grant select on pgtap_e01_grants.tk to authenticated;
+
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-00000000e3b1","role":"authenticated"}';
 
@@ -61,17 +77,36 @@ select throws_ok($$ select public.revoke_role(null, null, null) $$,
   'P0001', 'FORBIDDEN', 'revoke_role checks the caller before validating arguments');
 select throws_ok($$ select public.admin_ops_status() $$,
   'P0001', 'FORBIDDEN', 'a plain user cannot read admin_ops_status');
+select throws_ok($$ select public.record_portal_action('tickets_listed') $$,
+  'P0001', 'FORBIDDEN', 'a plain user cannot record a portal action');
+select throws_ok($$ select public.record_portal_action('ticket_viewed', (select id from pgtap_e01_grants.tk)) $$,
+  'P0001', 'FORBIDDEN', 'a plain user cannot record a ticket view');
+select throws_ok($$ select public.record_portal_action(null, null) $$,
+  'P0001', 'FORBIDDEN', 'record_portal_action checks the caller before validating arguments');
+select throws_ok($$ select public.update_my_details('Grants', 'Plain', null, null, null) $$,
+  'P0001', 'FORBIDDEN', 'a plain user cannot update delegate details');
+select throws_ok($$ select public.update_my_details(null, null, null, null, null) $$,
+  'P0001', 'FORBIDDEN', 'update_my_details checks the caller before validating arguments');
 
 -- The allowlisted self-read
 select is(public.has_role('admin'), false, 'has_role(admin) is false for a plain user');
 select is(public.has_role('checkin_staff', (select id from pgtap_e01_grants.ev)), false,
   'has_role(checkin_staff, event) is false for a plain user');
 select is(public.has_role('delegate'), false, 'has_role(delegate) is false for a plain user');
+select is(public.can_see_ticket((select id from pgtap_e01_grants.tk)), false,
+  'can_see_ticket is false for a plain user, even for a ticket bought with their email');
+select is(public.can_see_ticket(null), false, 'can_see_ticket(null) is false');
+select is_empty($$ select * from public.my_tickets() $$, 'my_tickets() returns no rows for a plain user');
+select is_empty($$ select * from public.my_tickets((select id from pgtap_e01_grants.tk)) $$,
+  'my_tickets(id) returns no row for a plain user');
 
 -- Nothing changed
 reset role;
 select is((select count(*)::int from public.user_roles where user_id = '00000000-0000-4000-8000-00000000e3b1'), 0,
   'the plain user still holds no role');
+select is((select count(*)::int from public.portal_actions), 0, 'no portal action was written');
+select is((select count(*)::int from public.delegates where user_id = '00000000-0000-4000-8000-00000000e3b1'), 0,
+  'the plain user is linked to no delegate');
 
 -- Functions meant for the server stay out of reach (AD-27)
 set local role authenticated;
@@ -80,6 +115,8 @@ select throws_ok($$ select public.custom_access_token_hook('{}'::jsonb) $$, '425
   'authenticated cannot call the access-token hook');
 select throws_ok($$ select public.write_audit('x', 'x', 'x', '{}', 'x') $$, '42501', null,
   'authenticated cannot forge audit rows');
+select throws_ok($$ select public.split_buyer_name('x') $$, '42501', null,
+  'authenticated cannot call the internal name helper');
 reset role;
 
 select * from finish();

@@ -199,12 +199,13 @@ describe('account App routes (wouter, base /account)', () => {
 
   it('shows the signed-in home: email, empty tickets, the console link for staff, and sign out', async () => {
     window.history.replaceState({}, '', '/account/');
-    vi.stubGlobal('fetch', vi.fn(() => jsonResponse(meBody({ access: { console: true, checkin: true, admin: false } }))));
+    vi.stubGlobal('fetch', vi.fn((url) =>
+      jsonResponse(String(url) === '/api/me/tickets' ? { tickets: [] } : meBody({ access: { console: true, checkin: true, admin: false } }))));
     const client = fakeAuthClient({ session: SESSION });
     const navigate = vi.fn();
     const { container } = render(<App authClient={client} navigate={navigate} />);
     expect(await screen.findByText('naledi@example.com')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Your tickets appear here.' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No tickets yet.' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Organiser console' }).getAttribute('href')).toBe('/admin/');
     expect(fetch).toHaveBeenCalledWith('/api/me', expect.objectContaining({ credentials: 'same-origin' }));
     const headers = fetch.mock.calls[0][1].headers;
@@ -220,7 +221,8 @@ describe('account App routes (wouter, base /account)', () => {
 
   it('hides the console link from a delegate', async () => {
     window.history.replaceState({}, '', '/account/');
-    vi.stubGlobal('fetch', vi.fn(() => jsonResponse(meBody({ roles: [{ role: 'delegate', eventId: null }] }))));
+    vi.stubGlobal('fetch', vi.fn((url) =>
+      jsonResponse(String(url) === '/api/me/tickets' ? { tickets: [] } : meBody({ roles: [{ role: 'delegate', eventId: null }] }))));
     render(<App authClient={fakeAuthClient({ session: SESSION })} navigate={vi.fn()} />);
     expect(await screen.findByText('naledi@example.com')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Organiser console' })).toBeNull();

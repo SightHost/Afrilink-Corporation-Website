@@ -35,8 +35,9 @@ select columns_are('public', 'orders', array[
   'id', 'ticket_type_id', 'quantity', 'amount_cents', 'buyer_name', 'buyer_email', 'buyer_phone',
   'status', 'pf_payment_id', 'created_at', 'paid_at'
 ], 'orders has the baseline columns');
-select columns_are('public', 'tickets', array['id', 'order_id', 'checked_in_at', 'created_at'],
-  'tickets has the baseline columns');
+-- E01 story 2 (20261215010000_e01_delegates.sql) adds delegate_id and voided_at
+select columns_are('public', 'tickets', array['id', 'order_id', 'checked_in_at', 'created_at', 'delegate_id', 'voided_at'],
+  'tickets has the baseline columns plus the E01 delegate and void columns');
 select columns_are('public', 'event_media', array['id', 'event_id', 'url', 'caption', 'sort_order'],
   'event_media has the baseline columns');
 

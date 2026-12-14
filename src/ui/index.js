@@ -18,12 +18,20 @@ export { Button, buttonVariants, buttonVariantSurfaces, buttonSizes, focusRing, 
 export { Card, CardHeader, CardBody, CardFooter, CardMedia, cardVariants } from './primitives/Card.jsx';
 export { FormField, FieldParts, TextInput, Textarea, Select, Checkbox, RadioGroup, Radio, inputClass } from './primitives/Field.jsx';
 export { Dialog, DialogTitle } from './primitives/Dialog.jsx';
+export { Drawer } from './primitives/Drawer.jsx';
 export { Table, TableHeader, Column, TableBody, Row, Cell } from './primitives/Table.jsx';
 export { Badge, badgeTones } from './primitives/Badge.jsx';
+export { StatusPill, STATUS_PILL_STATES } from './primitives/StatusPill.jsx';
 export { Alert, alertTones } from './primitives/Alert.jsx';
 export { Spinner } from './primitives/Spinner.jsx';
 export { EmptyState } from './primitives/EmptyState.jsx';
 export { DateField, DatePicker, DateTimePicker } from './dates/DateControls.jsx';
+export { QrCode, ticketQrValue, QR_VALUE_RE } from './domain/QrCode.jsx';
+export { TicketPass } from './domain/TicketPass.jsx';
+export { Sidebar } from './shells/Sidebar.jsx';
+export { PortalShell } from './shells/PortalShell.jsx';
 export { cn } from './lib/cn.js';
-export { SAST, SAST_LABEL, isoToCalendarDate, calendarDateToIso, isoToZoned, zonedToIso } from './lib/dates.js';
+export { SAST, SAST_LABEL, isoToCalendarDate, calendarDateToIso, isoToZoned, zonedToIso, formatSastDate, formatSastTime } from './lib/dates.js';
+// Client-side navigation for every Button/Link href (portal apps wire it to wouter)
+export { RouterProvider } from 'react-aria-components';
 export { postHiddenForm } from './lib/forms.js';

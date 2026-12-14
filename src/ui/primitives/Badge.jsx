@@ -13,8 +13,10 @@ export const badgeTones = {
   brand: 'bg-status-brand-bg text-status-brand-fg',
 };
 
+/** @typedef {keyof typeof badgeTones} BadgeTone */
+
 /**
- * @param {{ tone?: keyof typeof badgeTones, dot?: boolean, className?: string, children?: React.ReactNode } & Record<string, any>} props
+ * @param {{ tone?: BadgeTone, dot?: boolean, className?: string, children?: React.ReactNode } & Record<string, any>} props
  */
 export function Badge({ tone = 'neutral', dot = false, className, children, ...rest }) {
   return (

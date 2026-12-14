@@ -6,6 +6,9 @@
 //   'checkin' → checkin_staff (any event), event_team or admin.
 // Signed out → sign-in, returning here afterwards. Lacking the role → a plain
 // message and a link to the person's account; no data from the app loads.
+// Offline (AuthProvider could not reach /api/me) counts as the error state
+// for 'console' and 'checkin', whose roles cannot be read; 'signed-in' apps
+// carry on (My Tickets shows its saved copy).
 // This chooses screens only: the Worker and the database enforce access.
 import React, { useEffect } from 'react';
 import { Alert, Button, Spinner } from '../ui/index.js';
@@ -37,7 +40,7 @@ export default function RoleGate({ need, children, redirect }) {
 
   if (auth.status === 'loading') return <Spinner label="Checking your sign-in" />;
   if (signedOut) return <Spinner label="Taking you to sign in" />;
-  if (auth.status === 'error' || !auth.me) {
+  if (auth.status === 'error' || !auth.me || (auth.offline && need !== 'signed-in')) {
     return (
       <Alert tone="danger" title="We couldn't check your sign-in." action={<Button variant="outline" size="sm" onPress={auth.retry}>Try again</Button>}>
         Check your connection, then try again.

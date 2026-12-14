@@ -70,3 +70,19 @@ export function zonedToIso(zdt) {
   const abs = Math.abs(offsetMin);
   return `${calendarDateToIso(z)}T${pad(z.hour)}:${pad(z.minute)}:${pad(z.second)}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
+
+/**
+ * Event date for passes and cards, always in SAST: "Sunday, 14 March 2027".
+ * @param {string} iso any ISO instant
+ */
+export function formatSastDate(iso) {
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full', timeZone: SAST }).format(new Date(iso));
+}
+
+/**
+ * 24-hour SAST time without the label: "09:00". Callers add SAST_LABEL.
+ * @param {string} iso any ISO instant
+ */
+export function formatSastTime(iso) {
+  return new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: SAST }).format(new Date(iso));
+}

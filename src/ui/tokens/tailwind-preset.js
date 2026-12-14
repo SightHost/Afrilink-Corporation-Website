@@ -33,6 +33,8 @@ const preset = {
         modal: '16px',
       },
       spacing: {
+        // DESIGN.md spacing.admin-sidebar: the portal and console sidebar width
+        'admin-sidebar': '256px',
         'control-sm': '36px',
         'control-md': '44px',
         'control-lg': '52px',

@@ -6,8 +6,13 @@
 -- | user_roles                    | 0    | own            | own           | own     | own        | all   |
 -- | orders, tickets               | 0    | 0              | 0             | all     | all        | all   |
 -- | audit_log                     | 0    | 0              | 0             | 0       | 0          | all   |
+-- | delegates                     | 0    | 0              | 0             | 0       | all        | all   |
+-- | portal_actions                | 0    | 0              | 0             | 0       | all        | all   |
 -- | email_outbox, job_heartbeats  | no select grant for anon or authenticated                   |
 -- | events                        | published, for every role                                   |
+--
+-- A linked delegate (E01 story 2) sees their own delegate row, only the
+-- tickets can_see_ticket allows (named on, or bought), and no portal_actions.
 --
 -- Also: anon and authenticated hold no write grant on any business table.
 -- Run with `npx supabase test db` against the local stack (Docker).
@@ -50,6 +55,20 @@ end $$;
 insert into public.tickets (order_id)
 select id from public.orders where buyer_email = 'rls-buyer@example.com';
 
+-- A linked delegate: the delegate row first, then a confirmed account with
+-- the same email (the link trigger links them). One more ticket on the
+-- buyer's order is named to them; a portal action exists for the totals.
+insert into public.delegates (email, first_name, last_name) values
+  ('rls-linked@example.com', 'Linked', 'Delegate'),
+  ('rls-other@example.com', 'Other', 'Person');
+insert into auth.users (id, email, email_confirmed_at)
+values ('00000000-0000-4000-8000-00000000e271', 'rls-linked@example.com', now());
+insert into public.tickets (order_id, delegate_id)
+select o.id, d.id from public.orders o, public.delegates d
+ where o.buyer_email = 'rls-buyer@example.com' and d.email = 'rls-linked@example.com';
+insert into public.portal_actions (user_id, delegate_id, action)
+select '00000000-0000-4000-8000-00000000e271', id, 'tickets_listed' from public.delegates where email = 'rls-linked@example.com';
+
 -- Totals as the owner, readable by the test roles
 create schema pgtap_e01_rls;
 grant usage on schema pgtap_e01_rls to anon, authenticated;
@@ -58,23 +77,29 @@ create table pgtap_e01_rls.totals as
          (select count(*)::int from public.orders) as orders,
          (select count(*)::int from public.tickets) as tickets,
          (select count(*)::int from public.audit_log) as audit_log,
-         (select count(*)::int from public.events where published) as published_events;
+         (select count(*)::int from public.events where published) as published_events,
+         (select count(*)::int from public.delegates) as delegates,
+         (select count(*)::int from public.portal_actions) as portal_actions;
 grant select on pgtap_e01_rls.totals to anon, authenticated;
 
 select cmp_ok((select orders from pgtap_e01_rls.totals), '>=', 1, 'fixture: at least one order');
 select cmp_ok((select tickets from pgtap_e01_rls.totals), '>=', 1, 'fixture: at least one ticket');
 select cmp_ok((select audit_log from pgtap_e01_rls.totals), '>=', 1, 'fixture: at least one audit row');
 select cmp_ok((select user_roles from pgtap_e01_rls.totals), '>=', 5, 'fixture: the five role rows');
+select cmp_ok((select delegates from pgtap_e01_rls.totals), '>=', 2, 'fixture: at least two delegates');
+select cmp_ok((select portal_actions from pgtap_e01_rls.totals), '>=', 1, 'fixture: at least one portal action');
+select is((select user_id from public.delegates where email = 'rls-linked@example.com'),
+  '00000000-0000-4000-8000-00000000e271'::uuid, 'fixture: the confirmed account is linked to its delegate');
 
 -- Expected rows per role: 'own' is the user's own role rows, 'all' the total
-create table pgtap_e01_rls.matrix (who text, sub uuid, user_roles text, orders text, audit_log text);
+create table pgtap_e01_rls.matrix (who text, sub uuid, user_roles text, orders text, audit_log text, people text);
 insert into pgtap_e01_rls.matrix values
-  ('plain',         '00000000-0000-4000-8000-00000000e2b1', 'own', '0',   '0'),
-  ('delegate',      '00000000-0000-4000-8000-00000000e2d1', 'own', '0',   '0'),
-  ('checkin_staff', '00000000-0000-4000-8000-00000000e2c1', 'own', '0',   '0'),
-  ('finance',       '00000000-0000-4000-8000-00000000e2f1', 'own', 'all', '0'),
-  ('event_team',    '00000000-0000-4000-8000-00000000e2e1', 'own', 'all', '0'),
-  ('admin',         '00000000-0000-4000-8000-00000000e2a1', 'all', 'all', 'all');
+  ('plain',         '00000000-0000-4000-8000-00000000e2b1', 'own', '0',   '0',   '0'),
+  ('delegate',      '00000000-0000-4000-8000-00000000e2d1', 'own', '0',   '0',   '0'),
+  ('checkin_staff', '00000000-0000-4000-8000-00000000e2c1', 'own', '0',   '0',   '0'),
+  ('finance',       '00000000-0000-4000-8000-00000000e2f1', 'own', 'all', '0',   '0'),
+  ('event_team',    '00000000-0000-4000-8000-00000000e2e1', 'own', 'all', '0',   'all'),
+  ('admin',         '00000000-0000-4000-8000-00000000e2a1', 'all', 'all', 'all', 'all');
 grant select on pgtap_e01_rls.matrix to authenticated;
 
 create table pgtap_e01_rls.own (sub uuid, n int);
@@ -136,6 +161,31 @@ select is(
 ) from pgtap_e01_rls.matrix m, pgtap_e01_rls.totals t;
 
 select is(
+  pgtap_e01_rls.count_as(m.sub, 'delegates'),
+  case m.people when 'all' then t.delegates else 0 end,
+  format('%s sees %s delegates', m.who, m.people)
+) from pgtap_e01_rls.matrix m, pgtap_e01_rls.totals t;
+
+select is(
+  pgtap_e01_rls.count_as(m.sub, 'portal_actions'),
+  case m.people when 'all' then t.portal_actions else 0 end,
+  format('%s sees %s portal_actions', m.who, m.people)
+) from pgtap_e01_rls.matrix m, pgtap_e01_rls.totals t;
+
+-- The linked delegate: own delegate row, only the ticket named to them
+-- (not the buyer's other ticket), no orders, no portal_actions
+select is(pgtap_e01_rls.count_as('00000000-0000-4000-8000-00000000e271', 'delegates'), 1,
+  'a linked delegate sees exactly one delegates row');
+set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-00000000e271","role":"authenticated"}';
+select is((select email from public.delegates), 'rls-linked@example.com', 'and it is their own');
+select is((select count(*)::int from public.tickets), 1, 'a linked delegate sees only the ticket named to them');
+select is((select d.email from public.tickets t join public.delegates d on d.id = t.delegate_id), 'rls-linked@example.com',
+  'the visible ticket is the one named to them');
+select is((select count(*)::int from public.orders), 0, 'a linked delegate sees no orders');
+select is((select count(*)::int from public.portal_actions), 0, 'a linked delegate cannot read portal_actions');
+select is((select count(*)::int from public.user_roles), 0, 'a linked delegate with no roles sees no user_roles rows');
+
+select is(
   pgtap_e01_rls.count_as(m.sub, 'events'),
   t.published_events,
   format('%s sees only published events', m.who)
@@ -158,6 +208,12 @@ select throws_ok($$ insert into public.user_roles (user_id, role) values ('00000
   '42501', null, 'an admin cannot insert into user_roles directly');
 select throws_ok($$ update public.orders set status = 'paid' $$, '42501', null, 'an admin cannot update orders directly');
 select throws_ok($$ delete from public.tickets $$, '42501', null, 'an admin cannot delete tickets directly');
+select throws_ok($$ update public.delegates set email = 'x@example.com' $$, '42501', null, 'an admin cannot update delegates directly');
+select throws_ok($$ insert into public.portal_actions (delegate_id, action) select id, 'tickets_listed' from public.delegates $$,
+  '42501', null, 'an admin cannot insert portal_actions directly');
+set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-00000000e271","role":"authenticated"}';
+select throws_ok($$ update public.delegates set email = 'changed@example.com' $$, '42501', null,
+  'a linked delegate cannot change their own email (or any field) directly');
 reset role;
 
 -- ---------------------------------------------------------------------------
@@ -170,6 +226,8 @@ select is(pgtap_e01_rls.anon_visible('orders'), 0, 'anon sees no orders');
 select is(pgtap_e01_rls.anon_visible('tickets'), 0, 'anon sees no tickets');
 select throws_ok($$ select count(*) from public.audit_log $$, '42501', null, 'anon cannot read audit_log');
 select throws_ok($$ select count(*) from public.email_outbox $$, '42501', null, 'anon cannot read email_outbox');
+select throws_ok($$ select count(*) from public.delegates $$, '42501', null, 'anon cannot read delegates');
+select throws_ok($$ select count(*) from public.portal_actions $$, '42501', null, 'anon cannot read portal_actions');
 select is((select count(*)::int from public.events), (select published_events from pgtap_e01_rls.totals),
   'anon sees only published events');
 reset role;
@@ -180,24 +238,24 @@ reset role;
 select ok(not has_table_privilege(r, format('public.%I', t), p), format('%s holds no %s on %s', r, p, t))
   from unnest(array['anon', 'authenticated']) as r,
        unnest(array['events', 'ticket_types', 'orders', 'tickets', 'event_media', 'user_roles',
-                    'email_outbox', 'job_heartbeats', 'audit_log']) as t,
+                    'email_outbox', 'job_heartbeats', 'audit_log', 'delegates', 'portal_actions']) as t,
        unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as p;
 
 select ok(has_table_privilege('authenticated', format('public.%I', t), 'select'), format('authenticated may select %s (under RLS)', t))
-  from unnest(array['user_roles', 'orders', 'tickets', 'audit_log']) as t;
+  from unnest(array['user_roles', 'orders', 'tickets', 'audit_log', 'delegates', 'portal_actions']) as t;
 select ok(not has_table_privilege('anon', format('public.%I', t), 'select'), format('anon cannot select %s', t))
-  from unnest(array['user_roles', 'audit_log', 'email_outbox', 'job_heartbeats']) as t;
+  from unnest(array['user_roles', 'audit_log', 'email_outbox', 'job_heartbeats', 'delegates', 'portal_actions']) as t;
 
 -- Every staff policy is for authenticated only, so anon never calls has_role
 select is(
   (select count(*)::int from pg_policies
-    where schemaname = 'public' and tablename in ('user_roles', 'orders', 'tickets', 'audit_log')
+    where schemaname = 'public' and tablename in ('user_roles', 'orders', 'tickets', 'audit_log', 'delegates', 'portal_actions')
       and roles <> array['authenticated']::name[]),
   0, 'the E01 policies apply to authenticated only'
 );
 select is(
   (select count(*)::int from pg_policies
-    where schemaname = 'public' and tablename in ('user_roles', 'orders', 'tickets', 'audit_log') and cmd <> 'SELECT'),
+    where schemaname = 'public' and tablename in ('user_roles', 'orders', 'tickets', 'audit_log', 'delegates', 'portal_actions') and cmd <> 'SELECT'),
   0, 'the E01 policies are select-only'
 );
 

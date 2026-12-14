@@ -87,6 +87,31 @@ describe('RoleGate', () => {
   });
 });
 
+describe('RoleGate offline (AuthProvider cannot reach /api/me)', () => {
+  /** @param {any} need */
+  const offlineGate = (need) => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    return render(
+      <AuthProvider client={fakeAuthClient({ session: { ...SESSION, user: { id: 'u', email: 'naledi@example.com' } } })}>
+        <RoleGate need={need} redirect={vi.fn()}>
+          <p>Secret app content</p>
+        </RoleGate>
+      </AuthProvider>
+    );
+  };
+
+  it('lets a signed-in app carry on with the session user', async () => {
+    offlineGate('signed-in');
+    expect(await screen.findByText('Secret app content')).toBeTruthy();
+  });
+
+  it.each(['console', 'checkin'])('treats offline as the error state for need=%s', async (need) => {
+    offlineGate(need);
+    expect(await screen.findByText("We couldn't check your sign-in.")).toBeTruthy();
+    expect(screen.queryByText('Secret app content')).toBeNull();
+  });
+});
+
 describe('console and check-in apps are gated', () => {
   it('console: a delegate sees the refusal and the ops-status API is never called', async () => {
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse(meBody({ roles: [{ role: 'delegate', eventId: null }] }))));

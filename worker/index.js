@@ -15,6 +15,8 @@ import shellRoutes from './routes/shells.js';
 import linkRoutes from './routes/links.js';
 import configRoutes from './routes/config.js';
 import meRoutes from './routes/me.js';
+import meTicketsRoutes from './routes/me-tickets.js';
+import meProfileRoutes from './routes/me-profile.js';
 import adminRoutes from './routes/admin/index.js';
 import { requireAccess } from './middleware/access.js';
 import { requireStaff, requireUser } from './middleware/auth.js';
@@ -32,6 +34,9 @@ app.route('/api', linkRoutes);
 // look at the Authorization header.
 app.route('/api', configRoutes);
 app.route('/api', meRoutes);
+// My Tickets and own details (E01 story 2): requireUser on every route
+app.route('/api', meTicketsRoutes);
+app.route('/api', meProfileRoutes);
 // Staff API (E01-REQ-13): Cloudflare Access first (AD-7), then the Supabase
 // session, then a staff role, on every /api/admin/* path. /checkin and
 // /api/checkin are not behind Access (AD-7, E01-REQ-14).

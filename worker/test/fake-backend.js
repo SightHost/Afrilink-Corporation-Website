@@ -10,10 +10,13 @@
 // reason.
 //
 // PostgREST calls made with the publishable key (userClient) run "as the
-// user" in the token's `sub`: user_roles, orders, tickets and events are
-// filtered like the E01 RLS policies, has_role() / admin_ops_status() follow
-// the SQL, and server-only RPCs and tables answer 42501. Calls made with the
-// secret key (systemClient) see everything, as before.
+// user" in the token's `sub`: user_roles, orders, tickets, delegates,
+// portal_actions and events are filtered like the E01 RLS policies (tickets
+// through can_see_ticket), has_role() / admin_ops_status() / my_tickets() /
+// record_portal_action() / update_my_details() follow the SQL, and
+// server-only RPCs and tables answer 42501. Calls made with the secret key
+// (systemClient) see everything, as before. complete_order also creates the
+// buyer's delegate, as the orders_sync_buyer_delegate trigger does.
 
 import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from 'jose';
 
@@ -135,6 +138,15 @@ export const IDS = {
   UNPAID_ORDER_TICKET: '44444444-4444-4444-8444-444444444444',
   CANCEL_ORDER: '55555555-5555-4555-8555-555555555555',
   UNKNOWN: '99999999-9999-4999-8999-999999999999',
+  // E01 story 2: USERS.DELEGATE's delegate record bought PAID_ORDER (so holds
+  // PAID_TICKET, a legacy ticket) and is named on two tickets of
+  // OFFICE_ORDER, one of them void. OTHER_TICKET is the office buyer's own.
+  DELEGATE_RECORD: 'dddddddd-0000-4000-8000-000000000002',
+  OFFICE_DELEGATE: 'dddddddd-0000-4000-8000-000000000009',
+  OFFICE_ORDER: '66666666-6666-4666-8666-666666666666',
+  NAMED_TICKET: 'eeeeeeee-0000-4000-8000-000000000001',
+  VOID_TICKET: 'eeeeeeee-0000-4000-8000-000000000002',
+  OTHER_TICKET: 'eeeeeeee-0000-4000-8000-000000000003',
 };
 
 /** Seed rows. Embedded arrays are deliberately out of sort order. */
@@ -161,11 +173,25 @@ export function seed() {
       { id: IDS.PENDING_ORDER, ticket_type_id: 10, quantity: 2, amount_cents: 70000, buyer_name: 'Thandi Nkosi', buyer_email: 'thandi@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-5 * 60 * 1000), paid_at: null },
       { id: IDS.PAID_ORDER, ticket_type_id: 10, quantity: 1, amount_cents: 35000, buyer_name: 'Sipho Dlamini', buyer_email: 'sipho@example.com', buyer_phone: '0820000000', status: 'paid', pf_payment_id: 'pf-1', created_at: iso(-DAY), paid_at: iso(-DAY) },
       { id: IDS.CANCEL_ORDER, ticket_type_id: 11, quantity: 1, amount_cents: 150000, buyer_name: 'Lerato Molefe', buyer_email: 'lerato@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-60 * 1000), paid_at: null },
+      { id: IDS.OFFICE_ORDER, ticket_type_id: 11, quantity: 3, amount_cents: 450000, buyer_name: 'Office Manager', buyer_email: 'office@example.com', buyer_phone: null, status: 'paid', pf_payment_id: 'pf-office', created_at: iso(-2 * DAY), paid_at: iso(-2 * DAY) },
     ],
+    /** @type {Array<{ id: string, order_id: string, checked_in_at: string | null, created_at: string, delegate_id: string | null, voided_at: string | null }>} */
     tickets: [
-      { id: IDS.PAID_TICKET, order_id: IDS.PAID_ORDER, checked_in_at: null, created_at: iso(-DAY) },
-      { id: IDS.UNPAID_ORDER_TICKET, order_id: IDS.PENDING_ORDER, checked_in_at: null, created_at: iso(-DAY) },
+      { id: IDS.PAID_TICKET, order_id: IDS.PAID_ORDER, checked_in_at: null, created_at: iso(-DAY), delegate_id: null, voided_at: null },
+      { id: IDS.UNPAID_ORDER_TICKET, order_id: IDS.PENDING_ORDER, checked_in_at: null, created_at: iso(-DAY), delegate_id: null, voided_at: null },
+      { id: IDS.NAMED_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: iso(-60 * 60 * 1000), created_at: iso(-2 * DAY), delegate_id: IDS.DELEGATE_RECORD, voided_at: null },
+      { id: IDS.VOID_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: null, created_at: iso(-2 * DAY), delegate_id: IDS.DELEGATE_RECORD, voided_at: iso(-DAY) },
+      { id: IDS.OTHER_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: null, created_at: iso(-2 * DAY), delegate_id: null, voided_at: null },
     ],
+    /** @type {Array<{ id: string, email: string, first_name: string | null, last_name: string | null, phone: string | null, job_title: string | null, company: string | null, user_id: string | null, linked_at: string | null, created_at: string, updated_at: string }>} */
+    delegates: [
+      { id: IDS.DELEGATE_RECORD, email: 'sipho@example.com', first_name: 'Sipho', last_name: 'Dlamini', phone: '0820000000', job_title: null, company: null, user_id: USERS.DELEGATE, linked_at: iso(-DAY), created_at: iso(-DAY), updated_at: iso(-DAY) },
+      { id: IDS.OFFICE_DELEGATE, email: 'office@example.com', first_name: 'Office', last_name: 'Manager', phone: null, job_title: null, company: null, user_id: null, linked_at: null, created_at: iso(-2 * DAY), updated_at: iso(-2 * DAY) },
+    ],
+    /** @type {Array<{ id: number, occurred_at: string, user_id: string | null, delegate_id: string, action: string, ticket_id: string | null }>} */
+    portal_actions: [],
+    /** @type {Array<{ action: string, entity: string, entity_id: string, changed_fields: string[], actor_id: string | null, job: string }>} */
+    audit_log: [],
     /** @type {any[]} */
     email_outbox: [],
     /** @type {any[]} */
@@ -209,8 +235,68 @@ const RELATIONS = {
   events: { ticket_types: ['many', 'ticket_types', 'event_id'], event_media: ['many', 'event_media', 'event_id'] },
   ticket_types: { events: ['one', 'events', 'event_id'] },
   orders: { ticket_types: ['one', 'ticket_types', 'ticket_type_id'], tickets: ['many', 'tickets', 'order_id'] },
-  tickets: { orders: ['one', 'orders', 'order_id'] },
+  tickets: { orders: ['one', 'orders', 'order_id'], delegates: ['one', 'delegates', 'delegate_id'] },
 };
+
+/**
+ * can_see_ticket() as the SQL defines it (E01 delegates migration): the
+ * caller's linked delegate is named on the ticket or bought its order.
+ * @param {ReturnType<typeof seed>} db
+ * @param {string | null} uid
+ * @param {string} ticketId
+ */
+export function fakeCanSeeTicket(db, uid, ticketId) {
+  if (!uid) return false;
+  const d = db.delegates.find((r) => r.user_id === uid);
+  const t = db.tickets.find((r) => r.id === ticketId);
+  if (!d || !t) return false;
+  const o = db.orders.find((r) => r.id === t.order_id);
+  return t.delegate_id === d.id || o?.buyer_email === d.email;
+}
+
+/**
+ * my_tickets() rows, as the SQL computes them.
+ * @param {ReturnType<typeof seed>} db
+ * @param {string | null} uid
+ * @param {string | null} ticketId
+ */
+export function fakeMyTickets(db, uid, ticketId) {
+  const rows = [];
+  for (const t of db.tickets) {
+    const o = db.orders.find((r) => r.id === t.order_id);
+    if (!o || o.status !== 'paid') continue;
+    if (ticketId == null ? t.voided_at != null : t.id !== ticketId) continue;
+    if (!fakeCanSeeTicket(db, uid, t.id)) continue;
+    const tt = db.ticket_types.find((r) => r.id === o.ticket_type_id);
+    const e = db.events.find((r) => r.id === tt?.event_id);
+    const hd = db.delegates.find((r) => r.id === t.delegate_id);
+    const named = hd ? [hd.first_name, hd.last_name].filter(Boolean).join(' ').trim() : '';
+    rows.push({
+      id: t.id,
+      state: t.voided_at ? 'void' : t.checked_in_at ? 'checked_in' : 'active',
+      holder_name: named || o.buyer_name,
+      checked_in_at: t.checked_in_at,
+      ticket_type: tt?.name ?? null,
+      event_title: e?.title ?? null,
+      event_starts_at: e?.starts_at ?? null,
+      event_ends_at: e?.ends_at ?? null,
+      event_venue: e?.venue ?? null,
+      event_city: e?.city ?? null,
+      _created: t.created_at,
+    });
+  }
+  const key = (/** @type {any} */ r) => [r.event_starts_at ?? '', r._created, r.id];
+  rows.sort((a, b) => {
+    const [x, y] = [key(a), key(b)];
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+    return 0;
+  });
+  return rows.map(({ _created, ...r }) => r);
+}
+
+const PHONE_RE = /^[0-9 +()-]{6,30}$/;
+/** nullif(btrim(v), '') */
+const blankToNull = (/** @type {unknown} */ v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 
 /**
  * Parse a PostgREST select list: "a, b, rel(c, rel2(d))".
@@ -347,7 +433,11 @@ export function createBackend(options = {}) {
   function rlsRows(table, rows, uid) {
     const staff = fakeHasRole(db, uid, 'finance') || fakeHasRole(db, uid, 'event_team');
     if (table === 'user_roles') return fakeHasRole(db, uid, 'admin') ? rows : rows.filter((r) => uid && r.user_id === uid);
-    if (table === 'orders' || table === 'tickets') return uid && staff ? rows : [];
+    if (table === 'orders') return uid && staff ? rows : [];
+    if (table === 'tickets') return uid && staff ? rows : rows.filter((r) => fakeCanSeeTicket(db, uid, r.id));
+    if (table === 'delegates') return fakeHasRole(db, uid, 'event_team') ? rows : rows.filter((r) => uid && r.user_id === uid);
+    if (table === 'portal_actions') return fakeHasRole(db, uid, 'event_team') ? rows : [];
+    if (table === 'audit_log') return fakeHasRole(db, uid, 'admin') ? rows : [];
     if (table === 'events') return rows.filter((r) => r.published);
     if (table === 'ticket_types' || table === 'event_media') {
       return rows.filter((r) => db.events.find((e) => e.id === r.event_id)?.published);
@@ -377,6 +467,45 @@ export function createBackend(options = {}) {
           if (fn === 'admin_ops_status') {
             if (!fakeHasRole(db, who.uid, 'admin')) return pgError(400, 'FORBIDDEN');
             return jsonRes(outboxStatus());
+          }
+          if (fn === 'can_see_ticket') return jsonRes(fakeCanSeeTicket(db, who.uid, args.p_ticket_id));
+          if (fn === 'my_tickets') return jsonRes(fakeMyTickets(db, who.uid, args.p_ticket_id ?? null));
+          const mine = db.delegates.find((r) => r.user_id === who.uid);
+          if (fn === 'record_portal_action') {
+            if (!mine) return pgError(400, 'FORBIDDEN');
+            if (!['tickets_listed', 'ticket_viewed'].includes(args.p_action)) return pgError(400, 'INVALID_ACTION');
+            if (args.p_action === 'ticket_viewed' && !(args.p_ticket_id && fakeCanSeeTicket(db, who.uid, args.p_ticket_id))) {
+              return pgError(400, 'FORBIDDEN');
+            }
+            db.portal_actions.push({
+              id: db.portal_actions.length + 1, occurred_at: nowIso(), user_id: who.uid, delegate_id: mine.id,
+              action: args.p_action, ticket_id: args.p_action === 'ticket_viewed' ? args.p_ticket_id : null,
+            });
+            return new Response(null, { status: 204 });
+          }
+          if (fn === 'update_my_details') {
+            if (!mine) return pgError(400, 'FORBIDDEN');
+            const next = {
+              first_name: blankToNull(args.p_first_name),
+              last_name: blankToNull(args.p_last_name),
+              phone: blankToNull(args.p_phone),
+              job_title: blankToNull(args.p_job_title),
+              company: blankToNull(args.p_company),
+            };
+            if (
+              !next.first_name || !next.last_name || next.first_name.length > 100 || next.last_name.length > 100 ||
+              (next.phone !== null && !PHONE_RE.test(next.phone)) ||
+              (next.job_title ?? '').length > 120 || (next.company ?? '').length > 120
+            ) {
+              return pgError(400, 'INVALID_DETAILS');
+            }
+            const changed = /** @type {Array<keyof typeof next>} */ (Object.keys(next)).filter((k) => mine[k] !== next[k]);
+            if (changed.length) {
+              Object.assign(mine, next, { updated_at: nowIso() });
+              db.audit_log.push({ action: 'update_my_details', entity: 'delegates', entity_id: mine.id, changed_fields: changed, actor_id: who.uid, job: 'portal' });
+            }
+            db.portal_actions.push({ id: db.portal_actions.length + 1, occurred_at: nowIso(), user_id: who.uid, delegate_id: mine.id, action: 'details_saved', ticket_id: null });
+            return jsonRes({ ...mine });
           }
         } catch (err) {
           return pgError(400, /** @type {Error} */ (err).message);
@@ -409,7 +538,7 @@ export function createBackend(options = {}) {
         Object.assign(o, { status: 'paid', pf_payment_id: args.p_pf_payment_id, paid_at: new Date().toISOString() });
         const tt = db.ticket_types.find((t) => t.id === o.ticket_type_id);
         if (tt) tt.sold += o.quantity;
-        const issued = Array.from({ length: o.quantity }, () => ({ id: uuid(), order_id: o.id, checked_in_at: null, created_at: new Date().toISOString() }));
+        const issued = Array.from({ length: o.quantity }, () => ({ id: uuid(), order_id: o.id, checked_in_at: null, created_at: new Date().toISOString(), delegate_id: null, voided_at: null }));
         db.tickets.push(...issued);
         // Same transaction: enqueue the ticket email with its data snapshot (AD-14)
         const ev = db.events.find((e) => e.id === tt?.event_id);
@@ -424,6 +553,15 @@ export function createBackend(options = {}) {
           order_id: o.id, status: 'pending', attempts: 0, next_attempt_at: nowIso(), claimed_at: null,
           sent_at: null, provider_id: null, last_error: null, created_at: nowIso(),
         });
+        // orders_sync_buyer_delegate: the buyer's delegate exists once paid (after the
+        // outbox row, so the seeded uuid sequence of earlier tests is unchanged)
+        if (!db.delegates.some((d) => d.email === o.buyer_email)) {
+          const [first, ...rest] = o.buyer_name.trim().split(/\s+/);
+          db.delegates.push({
+            id: uuid(), email: o.buyer_email, first_name: first || null, last_name: rest.join(' ') || null,
+            phone: o.buyer_phone, job_title: null, company: null, user_id: null, linked_at: null, created_at: nowIso(), updated_at: nowIso(),
+          });
+        }
         return jsonRes(issued);
       }
       if (fn === 'fail_order') {

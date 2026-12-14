@@ -340,6 +340,37 @@ Do these once for **staging**, check them, then repeat for **production**.
      page is for Afrilink check-in staff.";
    - [ ] `/events/`, checkout and existing ticket links still work without signing in.
 
+## My Tickets and delegate records
+
+Migration `supabase/migrations/20261215010000_e01_delegates.sql` adds the delegate record
+behind `/account/` (My tickets, ticket detail, Profile). Apply it with the other migrations
+(`npx supabase db push`, staging first).
+
+- **One delegate per email.** `delegates` holds one row per lower-cased, trimmed email. When an
+  order becomes paid, a trigger creates the buyer's delegate from the order's name and phone
+  (nothing happens if one already exists). Checkout never needs an account.
+- **Backfill.** The migration creates a delegate for every email that already has a paid order
+  (name and phone from the latest paid order) and links confirmed accounts with the same email.
+  It writes no audit rows; the migration file is the record.
+- **Linking to an account.** An account links to the delegate with the same *verified* email:
+  when the person confirms their sign-in code, or when they pay while signed up. A delegate's
+  email never changes from the portal; the Profile page shows it read-only.
+- **Email change.** If an account's email changes, the old delegate is unlinked (audit row
+  `unlink_delegate`) and the delegate of the new verified email, if any, is linked. The old
+  delegate keeps its email and tickets. To move tickets to a corrected email, contact the
+  developers (an audited admin correction is not built yet). A link failure only raises a
+  database warning `DELEGATE_LINK_FAILED`; sign-in and payment always go through.
+- **Who sees a ticket.** The named delegate on the ticket, or the buyer of its order
+  (`can_see_ticket`). Older tickets have no named delegate, so they show for the buyer.
+  `/events/ticket/?id=` links keep working for anyone with the link.
+- **Offline.** My tickets keeps the last loaded list on the device, so QR codes open at the
+  door without signal. Signing out removes it.
+- **OKR-3 (self-service share).** Each ticket list, ticket view and details save writes one
+  `portal_actions` row (ids only). After the event, in the SQL editor:
+  ```sql
+  select action, count(*) from portal_actions group by action;
+  ```
+
 ## Step 8: Go live
 
 1. Replace the three `PAYFAST_*` secrets in the GitHub `production` environment with your

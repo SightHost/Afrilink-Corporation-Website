@@ -2,7 +2,11 @@
 // Holds the Supabase session for one portal app and loads /api/me for it.
 // The Supabase client is injectable for tests (`client`); by default it is
 // the lazy browser client from client.js. A 401 from /api/me (expired or
-// revoked session) counts as signed out.
+// revoked session) counts as signed out. When /api/me cannot be reached
+// (NETWORK) but a session exists, the person counts as signed in and
+// `offline: true`, with `me` from the session user and no roles or access:
+// My Tickets can still show its saved copy, while staff apps refuse
+// (RoleGate) until the roles can be read again.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './useAuth.js';
 import { getAuthClient } from './client.js';
@@ -13,7 +17,7 @@ import { apiFetch, ApiError } from '../api/client.js';
  */
 export default function AuthProvider({ client, fetchImpl, children }) {
   const getClient = useCallback(() => (client ? Promise.resolve(client) : getAuthClient()), [client]);
-  const [state, setState] = useState(/** @type {{ status: import('./useAuth.js').AuthState['status'], me: any }} */ ({ status: 'loading', me: null }));
+  const [state, setState] = useState(/** @type {{ status: import('./useAuth.js').AuthState['status'], me: any, offline?: boolean }} */ ({ status: 'loading', me: null }));
   const [attempt, setAttempt] = useState(0);
 
   const getAccessToken = useCallback(async () => {
@@ -27,6 +31,8 @@ export default function AuthProvider({ client, fetchImpl, children }) {
     /** @type {{ unsubscribe: () => void } | null} */
     let subscription = null;
 
+    /** @type {{ id: string, email?: string | null } | null} */
+    let sessionUser = null;
     const load = async () => {
       try {
         const c = await getClient();
@@ -35,12 +41,23 @@ export default function AuthProvider({ client, fetchImpl, children }) {
           if (live) setState({ status: 'signed-out', me: null });
           return;
         }
+        sessionUser = data.session.user?.id ? data.session.user : null;
         const me = await apiFetch('/api/me', {}, { getAccessToken: async () => data.session.access_token, fetchImpl, onUnauthenticated: null });
         if (live) setState({ status: 'signed-in', me });
       } catch (err) {
         if (!live) return;
         if (err instanceof ApiError && err.status === 401) setState({ status: 'signed-out', me: null });
-        else setState({ status: 'error', me: null });
+        else if (err instanceof ApiError && err.code === 'NETWORK' && sessionUser) {
+          setState({
+            status: 'signed-in',
+            offline: true,
+            me: {
+              user: { id: sessionUser.id, email: sessionUser.email ?? null },
+              roles: [],
+              access: { console: false, checkin: false, admin: false },
+            },
+          });
+        } else setState({ status: 'error', me: null });
       }
     };
 
@@ -76,7 +93,7 @@ export default function AuthProvider({ client, fetchImpl, children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status: state.status, me: state.me, getClient, getAccessToken, signOut, retry }),
+    () => ({ status: state.status, me: state.me, offline: Boolean(state.offline), getClient, getAccessToken, signOut, retry }),
     [state, getClient, getAccessToken, signOut, retry]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

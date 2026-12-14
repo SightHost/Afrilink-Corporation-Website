@@ -13,6 +13,7 @@ import { createContext, useContext } from 'react';
  * @typedef {object} AuthState
  * @property {'loading' | 'signed-out' | 'signed-in' | 'error'} status
  * @property {Me | null} me
+ * @property {boolean} offline /api/me was unreachable; `me` comes from the session (no roles)
  * @property {() => Promise<any>} getClient the Supabase Auth client (sign-in screens)
  * @property {() => Promise<string | null>} getAccessToken for apiFetch
  * @property {() => Promise<void>} signOut
