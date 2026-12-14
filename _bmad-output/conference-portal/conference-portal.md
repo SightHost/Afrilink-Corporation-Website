@@ -106,6 +106,7 @@ F0 (Foundation) owns no capability; it delivers the shared enablers every epic b
 - Decision (2026-12-14): The PRD's architecture-proposed changes (F0, INV-14..INV-17, settled OQ-4, OQ-5, OQ-12, OQ-15) are approved by Afrilink.
 - Decision (2026-12-14): Staging and production run on the Supabase Free plan for the first event, with nightly encrypted backups to Cloudflare R2 (AD-28).
 - Decision (2026-12-14): The epic split is adopted verbatim from the PRD Epic Map, including F0; spikes S1–S4 sit as the first entries in F0.
+- Decision (2026-12-14): Every signed-in app (delegate/company portal and organiser console) uses a left sidebar and follows the main website's design language (type, palette, logo, pill buttons, cards); the check-in app stays full-screen for one-handed phone use. See EXPERIENCE.md Navigation chrome.
 - Decision (2026-12-14): E06 stays one epic; its console slices A–D are sliced when E02 is refined, each waiting on the epic whose records it manages.
 - Open question: When is the next event (`OQ-1`)? It decides whether F0, E01, E02, E03, E05 and the E06 slices fit. Owner: Afrilink.
 - Open question: Above what ticket revenue per event should production move to Supabase Pro (AD-28)? Owner: Afrilink.

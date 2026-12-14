@@ -60,7 +60,7 @@ Settled in [DESIGN.md](DESIGN.md):
 
 ## Information architecture
 
-Settled in [EXPERIENCE.md#information-architecture](EXPERIENCE.md#information-architecture): public site (`SiteShell`), delegate portal and company booker (`PortalShell` under `/account`), organiser console (`AdminShell` under `/admin`), check-in app (`CheckinShell` under `/checkin`). Checkout moves from a modal to a stepped page. Modals stack one deep.
+Settled in [EXPERIENCE.md#information-architecture](EXPERIENCE.md#information-architecture): public site (`SiteShell`), delegate portal and company booker (`PortalShell` under `/account`, left sidebar), organiser console (`AdminShell` under `/admin`, left sidebar); both follow the main website's design language (2026-12-14 decision), check-in app (`CheckinShell` under `/checkin`). Checkout moves from a modal to a stepped page. Modals stack one deep.
 
 ## Component and state patterns
 
