@@ -318,6 +318,7 @@ Arrows point from caller to callee. `src/ui` imports nothing from `src/apps`, `s
 - **Rule:** Emails carry an HMAC-signed link (`/api/links/documents/:id?exp=&sig=`, secret `LINK_SIGNING_SECRET`), so guest buyers get their invoice without an account. The link lasts 90 days; afterwards the buyer signs in with the same email (AD-16). Emails never attach the PDF.
 - **Rule:** Every tax invoice carries the buyer name. Above R5,000 it also carries the buyer address, and the buyer VAT number when the buyer is a VAT vendor. Checkout collects a billing address when the order total exceeds R5,000.
 - **Why:** SARS requires retrievable invoices for 5 years and full details above R5,000 (research, South African rules).
+- **Confirmed by spike S3 (2026-12-14):** pdf-lib renders a one-page tax invoice in a median 3 ms (standard fonts) and 69 ms (Plus Jakarta Sans, subset) in workerd. SightHost's `@react-pdf/renderer` does not start in a Worker (runtime Wasm compile is blocked), and browser rendering fails this AD (no stored file, re-rendering can change an issued document). Browser Rendering is not needed. Details: `spikes/pdf/README.md`.
 
 ### AD-13 — Money is integer cents, prices include VAT
 - **Binds:** all
@@ -497,7 +498,7 @@ Versions read from the npm registry on 2026-12-08, or confirmed from `package.js
 | hono | 4.13.x | 5.0.0 was published on 2026-12-08; do not adopt a day-old major |
 | zod | 4.6.x | request validation (AD-23) |
 | jose | 6.3.x | JWKS verification for Supabase and Access tokens |
-| pdf-lib | 1.17.1 | last release is old; spike `S3` confirms Worker fit, Browser Rendering is the fallback |
+| pdf-lib, @pdf-lib/fontkit | 1.17.1, 1.1.1 | confirmed by spike S3; last release 2022, so watch for a maintained fork. Fonts: static Plus Jakarta Sans 400/700 in `worker/pdf/fonts/` (OFL) |
 | qrcode | 1.5.4 | ADOPTED; renders ticket QR |
 | barcode-detector | 3.2.x | zxing-wasm polyfill for iPhone scanning; serve the `.wasm` from our own origin |
 | react-aria-components, @internationalized/date | 1.x, 3.x | headless base for every interactive `src/ui` primitive (AD-21); versions not yet read from the registry, so pin at F0 |
