@@ -17,6 +17,7 @@ export const ceoProfile = {
 - South African Breweries Miller (SABMiller): Key market operations and FMCG supply network distribution.
 - Sowetan: Executive media management during South Africa’s historic democratic transition.
 - South African Broadcasting Corporation (SABC): Chief Executive Officer of Television. Led the historic repositioning of the SABC from a state broadcaster into a world-class public broadcaster, establishing the distinct identities of SABC 1, SABC 2, and SABC 3 that defined South African media.
+- South Africa’s 2006 FIFA World Cup Bid Committee: Member of the national bid to bring the 2006 FIFA World Cup to South Africa.
 - AfriSam: Chief Commercial Executive, steering industrial market leadership and cement/aggregates supply for South Africa’s 2010 FIFA World Cup infrastructure boom.
 - Aveng Grinaker-LTA: Executive Director, spearheading heavy civil engineering and infrastructure delivery on marquee national megaprojects.`
     },
