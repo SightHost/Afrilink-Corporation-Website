@@ -1,4 +1,4 @@
-# E06 Organiser console — build order. Slice A (beside E02) first, then slice C (beside E05); slices B and D are added when E03 and E04 are refined.
+# E06 Organiser console — build order. Slice A (beside E02), slice C (beside E05), then slices B (beside E03) and D (beside E04); each entry's `after` sets when it can start.
 
 [[entry]]
 id = 1
@@ -80,3 +80,86 @@ risk = "low"
 refine = true
 context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
 references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 4, step 6)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin overview, Navigation chrome: AdminShell sidebar and event switcher)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md (StatCard)", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-18), section Design paradigm and boundaries (Telemetry hooks, OKR-2)"]
+
+[[entry]]
+id = 6
+type = "story"
+title = "Finance finds a booking awaiting EFT and marks it paid"
+description = "Slice B: /admin/payments lists bookings awaiting EFT with reference, company, amount and days waiting; a finance user searches the bank reference, enters bank date, amount and reason, and records the payment through record_eft_payment, which issues the tax invoice and tickets."
+verify = "On staging a finance user finds a booking by its PF reference, marks it paid with a reason and no SQL; the booking reads paid with its tax invoice link and an audit row names the finance user."
+covers = ["E06-REQ-28", "E06-REQ-29", "E06-REQ-30", "E06-REQ-31", "E06-REQ-32", "E06-REQ-33", "E06-REQ-34", "E06-REQ-35"]
+okrs = ["OKR-4"]
+invariants = ["INV-2", "INV-7", "INV-11", "INV-13", "INV-14", "INV-15"]
+after = [1, "5.2"]
+hitl = false
+risk = "high"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 5)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/payments, Navigation chrome: AdminShell left navy sidebar, Money group)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-7, AD-9, AD-20, AD-27)"]
+
+[[entry]]
+id = 7
+type = "story"
+title = "The event team sees every company booking and how many of its tickets are named"
+description = "Slice B: /admin/bookings lists the selected event's company bookings with company, status, total and named-ticket count, with filters and search; a booking page shows its pro-forma, payments, invoice, tickets, delegates and audit timeline."
+verify = "On staging an event team user filters company bookings to paid, opens one with 20 tickets of which 15 are named, and sees 15 of 20 named with each delegate listed."
+covers = ["E06-REQ-36", "E06-REQ-37", "E06-REQ-38"]
+okrs = []
+invariants = ["INV-7", "INV-13", "INV-14", "INV-15"]
+after = [3, "5.3"]
+hitl = false
+risk = "low"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/bookings, Navigation chrome: AdminShell left navy sidebar, Event group)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-8, AD-16)"]
+
+[[entry]]
+id = 8
+type = "story"
+title = "The event team sees refund requests and approves or declines them"
+description = "Slice D: /admin/refunds lists refund requests with requester, tickets, amount, status and business days open; an event team user approves or declines one with a reason in a confirm dialog."
+verify = "On staging an event team user filters refunds to requested, sees each request's days open, and declines one with a reason; the requester's order returns to paid."
+covers = ["E06-REQ-39", "E06-REQ-40", "E06-REQ-41", "E06-REQ-42", "E06-REQ-43"]
+okrs = ["OKR-4", "OKR-6"]
+invariants = ["INV-7", "INV-11", "INV-13", "INV-14", "INV-15"]
+after = [1, "7.1"]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 3)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/refunds, Navigation chrome: AdminShell left navy sidebar, Money group)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-20, AD-27)"]
+notes = ["Thin until epic-refund-requests story 1 is refined; that story waits on the refund policy (OQ-3)."]
+
+[[entry]]
+id = 9
+type = "story"
+title = "Finance pays approved refunds through PayFast or records a manual refund"
+description = "Slice D: on an approved request a finance user presses Pay refund to start the PayFast refund, or records a refund paid outside the portal with method, reference and date; PayFast errors are shown and the credit note link appears once recorded."
+verify = "On staging a finance user records a manual refund on an approved request; the order page shows the credit note link, and a stubbed PayFast failure shows PayFast's message with the request still approved."
+covers = ["E06-REQ-44", "E06-REQ-45", "E06-REQ-46", "E06-REQ-47"]
+okrs = ["OKR-4"]
+invariants = ["INV-7", "INV-11", "INV-13", "INV-14"]
+after = [8, "7.2"]
+hitl = false
+risk = "high"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/refunds, Navigation chrome: AdminShell left navy sidebar)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns (Destructive actions, Document links)", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-12, AD-20, AD-27)"]
+notes = ["Thin until epic-refund-requests story 2 is refined; that story waits on whether Afrilink keeps the PayFast fee (OQ-3)."]
+
+[[entry]]
+id = 10
+type = "story"
+title = "The event team refunds on-hold orders and finance settles disputed orders from the order page"
+description = "Slice D: an on-hold order's page offers Refund order beside Accept order for the event team, and a disputed order's page offers Accept reversal and Resolve as paid for finance, each needing a reason."
+verify = "On staging an event team user refunds an on-hold order from its page with a reason, and a finance user resolves a disputed order as paid; each action writes an audit row."
+covers = ["E06-REQ-48", "E06-REQ-49", "E06-REQ-50"]
+okrs = ["OKR-4"]
+invariants = ["INV-3", "INV-7", "INV-11", "INV-13", "INV-14"]
+after = [3, "7.3"]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/orders, Navigation chrome: AdminShell left navy sidebar)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns (Destructive actions)", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-9, AD-10, AD-20)"]
+notes = ["Thin until epic-refund-requests story 3 is refined; it waits on whether the on-hold credit note is automatic (AD-9) or manual."]
