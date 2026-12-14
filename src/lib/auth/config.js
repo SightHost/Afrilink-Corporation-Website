@@ -9,6 +9,7 @@ import { withBase } from '../paths';
  * @property {string} supabaseUrl
  * @property {string} supabasePublishableKey
  * @property {string} turnstileSiteKey
+ * @property {import('./demoClient.js').DemoInfo} [demo] present only when the Worker runs the client demo (docs/DEMO.md)
  */
 
 /** @type {Promise<AuthConfig> | null} */
@@ -25,7 +26,7 @@ export function loadAuthConfig(fetchImpl) {
       .then(async (res) => {
         if (!res.ok) throw new Error(`CONFIG_${res.status}`);
         const cfg = /** @type {AuthConfig} */ (await res.json());
-        if (!cfg.supabaseUrl || !cfg.supabasePublishableKey) throw new Error('CONFIG_INCOMPLETE');
+        if (!cfg.demo && (!cfg.supabaseUrl || !cfg.supabasePublishableKey)) throw new Error('CONFIG_INCOMPLETE');
         return cfg;
       })
       .catch((err) => {

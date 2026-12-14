@@ -43,13 +43,17 @@ const SELECTABLE = new Set(['on_sale', 'early_bird', 'few_left']);
 export const SOLD_OUT_TEXT = 'Those seats have just gone. Choose again.';
 export const HOLD_RELEASED_TEXT = 'Your seats were released after 30 minutes. Choose your tickets again.';
 
-/** Default Turnstile token source: the invisible widget with the site key from /api/config. */
+/**
+ * Default Turnstile token source: the invisible widget with the site key from
+ * /api/config. The client demo (docs/DEMO.md) has no bot check: a placeholder.
+ */
 function useDefaultTurnstile() {
   const ref = useRef(/** @type {ReturnType<typeof createTurnstile> | null} */ (null));
   useEffect(() => () => void ref.current?.remove(), []);
   return useCallback(async () => {
     if (!ref.current) {
       const cfg = await loadAuthConfig();
+      if (cfg.demo) return 'demo';
       ref.current = createTurnstile({ siteKey: cfg.turnstileSiteKey, action: 'checkout' });
     }
     return ref.current.getToken();

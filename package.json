@@ -9,14 +9,15 @@
     "lint": "oxlint",
     "test": "vitest run && vitest run --config vitest.ui.config.js",
     "test:ui": "vitest run --config vitest.ui.config.js",
-    "guards": "node scripts/check-system-client.mjs && node scripts/check-ui-guard.mjs",
+    "guards": "node scripts/check-system-client.mjs && node scripts/check-ui-guard.mjs && node scripts/check-demo-mode.mjs",
     "test:guards": "node --test \"scripts/*.test.mjs\"",
     "preview": "astro preview --open",
     "astro": "astro",
     "antigravity": "agy",
     "deploy:staging": "wrangler deploy --env staging",
     "deploy:production": "wrangler deploy --env production",
-    "dev:api": "astro build && wrangler dev"
+    "dev:api": "astro build && wrangler dev",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.0.1",

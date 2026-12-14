@@ -13,6 +13,7 @@ export const signInCopy = {
   sendFailed: "We couldn't send a code. Try again in a minute.",
   verifyFailed: "We couldn't check your code. Try again in a minute.",
   rateLimited: 'Too many tries. Wait a minute, then try again.',
+  demoOnly: 'This is the demo. Use one of the test accounts below.',
 };
 
 /**

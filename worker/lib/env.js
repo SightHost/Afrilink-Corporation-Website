@@ -21,6 +21,8 @@
  * @property {string} ACCESS_AUD Access application audience (AUD) tag for /admin/* and /api/admin/*
  * @property {string} TURNSTILE_SITE_KEY public Turnstile site key for the sign-in and checkout forms (sent by /api/config)
  * @property {string} TURNSTILE_SECRET_KEY secret; verifies checkout Turnstile tokens (middleware/turnstile.js, INV-8)
+ * @property {string} [DEMO_MODE] "1" only in the `demo` Wrangler environment (docs/DEMO.md); never set for staging or production
+ * @property {string} [DEMO_SIGNING_KEY] optional demo secret (32+ chars) so demo sessions survive across isolates
  */
 
 /**

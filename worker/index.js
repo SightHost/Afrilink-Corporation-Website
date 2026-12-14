@@ -21,10 +21,26 @@ import adminRoutes from './routes/admin/index.js';
 import { requireAccess } from './middleware/access.js';
 import { requireStaff, requireUser } from './middleware/auth.js';
 import { drainOutbox } from './jobs/outbox.js';
+import { adminPending } from './routes/not-implemented.js';
+import { isDemoRequest } from './demo/gate.js';
+import demoApp from './demo/app.js';
 
 /** @type {Hono<import('./lib/env.js').AppEnv>} */
 export const app = new Hono({ strict: false });
 
+// Client demo (docs/DEMO.md): only when DEMO_MODE is "1" AND the host is not
+// afrilinkcorp.co.za does the request go to the fixture-backed demo app.
+// Otherwise nothing below changes.
+app.use(async (c, next) => {
+  if (!isDemoRequest(c.env, c.req.raw)) return next();
+  let ctx;
+  try {
+    ctx = c.executionCtx;
+  } catch {
+    ctx = undefined;
+  }
+  return demoApp.fetch(c.req.raw, c.env, ctx);
+});
 app.use(wrapNonErrors);
 app.route('/api', publicRoutes);
 app.route('/api', checkoutRoutes);
@@ -42,6 +58,8 @@ app.route('/api', meProfileRoutes);
 // /api/checkin are not behind Access (AD-7, E01-REQ-14).
 app.use('/api/admin/*', requireAccess, requireUser, requireStaff);
 app.route('/api/admin', adminRoutes);
+// Console reads the demo serves and later epics build: 501 until then
+app.route('/api/admin', adminPending);
 app.route('/', shellRoutes);
 
 app.onError(onError);
@@ -54,6 +72,7 @@ app.notFound(notFound);
  * @param {ExecutionContext} ctx
  */
 export function scheduled(_controller, env, ctx) {
+  if (env.DEMO_MODE === '1') return; // the demo has no outbox (docs/DEMO.md)
   ctx.waitUntil(
     drainOutbox(env).catch((err) => {
       // The drain's finally has already written the heartbeat

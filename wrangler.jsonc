@@ -8,6 +8,9 @@
 //   fails instead of overwriting production.
 // - env.staging:    `npm run deploy:staging`    → afrilink-corporation-staging (workers.dev)
 // - env.production: `npm run deploy:production` → afrilink-corporation (afrilinkcorp.co.za)
+// - env.demo:       `npm run demo` (local) or `npx wrangler deploy --env demo`
+//                   → afrilink-corporation-demo (workers.dev only): the client
+//                   demo with sample data and test logins (docs/DEMO.md)
 // CI deploys both from .github/workflows/ci.yml; see docs/EVENTS_SETUP.md.
 //
 // `vars`, `routes` and `secrets` are not inherited by environments, so each
@@ -71,6 +74,43 @@
   "triggers": { "crons": ["* * * * *"] },
 
   "env": {
+    // Client demo (docs/DEMO.md). Sample data only: no Supabase, PayFast or
+    // Resend, and no secrets required. DEMO_MODE="1" turns on the fixture
+    // app (worker/demo/), which also refuses afrilinkcorp.co.za hosts.
+    // NEVER give this environment routes or custom domains, and never set
+    // DEMO_MODE in staging or production: scripts/check-demo-mode.mjs
+    // (npm run guards) fails if either happens.
+    "demo": {
+      "name": "afrilink-corporation-demo",
+      // https://afrilink-corporation-demo.<account-subdomain>.workers.dev
+      "workers_dev": true,
+      "vars": {
+        "DEMO_MODE": "1",
+        // Not used by the demo; listed (empty) only because vars are not inherited
+        // and Wrangler warns about each missing one.
+        "SITE_URL": "",
+        "PAYFAST_MODE": "sandbox",
+        "PAYFAST_ITN_SOURCE_RANGES": "",
+        "SUPABASE_URL": "",
+        "SUPABASE_PUBLISHABLE_KEY": "",
+        "EVENTS_FROM_EMAIL": "",
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": "",
+        "TURNSTILE_SITE_KEY": ""
+      },
+      // The demo needs no secrets (an empty list, so Wrangler does not warn)
+      "secrets": { "required": [] },
+      // Same assets as the other environments, but the Worker runs first for
+      // every path so each HTML page gets the "Demo — sample data" badge.
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "html_handling": "auto-trailing-slash",
+        "run_worker_first": true
+      },
+      "observability": { "enabled": true }
+      // No triggers: the demo has no outbox.
+    },
     "staging": {
       "name": "afrilink-corporation-staging",
       // Staging runs on https://afrilink-corporation-staging.<account-subdomain>.workers.dev

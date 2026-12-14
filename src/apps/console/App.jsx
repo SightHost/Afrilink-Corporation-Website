@@ -10,6 +10,7 @@ import AuthProvider from '../../lib/auth/AuthProvider.jsx';
 import { Button } from '../../ui/index.js';
 import { withBase } from '../../lib/paths';
 import OpsStatus from './OpsStatus.jsx';
+import DemoReset from './DemoReset.jsx';
 
 /**
  * @param {{ authClient?: any, navigate?: (url: string) => void }} [props] for tests
@@ -27,6 +28,7 @@ export default function App({ authClient, navigate } = {}) {
             My tickets
           </Button>
           <OpsStatus />
+          <DemoReset />
         </RoleGate>
       </PortalShell>
     </AuthProvider>
