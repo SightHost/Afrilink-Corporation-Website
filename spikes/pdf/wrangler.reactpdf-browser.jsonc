@@ -1,0 +1,18 @@
+// Spike S3 path B, second attempt: force the browser builds of react-pdf and
+// pdfkit (the default resolution picks pdfkit's Node build, which reads its
+// ICC profile from disk). Not deployed; run with
+//   npx wrangler dev -c spikes/pdf/wrangler.reactpdf-browser.jsonc
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "afrilink-spike-reactpdf-browser",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./worker-reactpdf.js",
+  // pdfkit calls new URL(..., import.meta.url) at load; workerd bundles have none.
+  "define": { "import.meta.url": "\"file:///bundle/pdfkit.mjs\"" },
+  "alias": {
+    "@react-pdf/renderer": "../../node_modules/@react-pdf/renderer/lib/react-pdf.browser.js",
+    "@react-pdf/font": "../../node_modules/@react-pdf/font/lib/index.browser.js",
+    "pdfkit": "../../node_modules/pdfkit/js/pdfkit.browser.mjs"
+  }
+}
