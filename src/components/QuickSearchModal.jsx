@@ -53,7 +53,6 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
   const quickLinks = [
     { label: 'Dr Molefe M.D. Mokgatle (Founder & CEO Profile)', route: 'about/ceo', category: 'Leadership', icon: User },
     { label: 'Company Overview, Mission & Values', route: 'about/overview', category: 'About', icon: Building },
-    { label: 'Shareholding Structure & Capital Architecture', route: 'about/shareholders', category: 'About', icon: Building },
     { label: 'Corporate Gallery & Project Archive', route: 'about/gallery', category: 'Media', icon: Sparkles },
     { label: 'Level 1 B-BBEE Compliant Certificate', route: 'governance/bbee', category: 'Governance', icon: FileText },
     { label: 'Statutory Compliance, CIPC & SARS Tax PIN', route: 'governance/compliance', category: 'Governance', icon: FileText },

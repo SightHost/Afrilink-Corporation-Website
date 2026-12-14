@@ -25,7 +25,6 @@ function toBlocks(content) {
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
   { label: 'Founder & CEO Profile', route: 'about/ceo' },
-  { label: 'Shareholders & Capital', route: 'about/shareholders' },
   { label: 'Corporate Gallery', route: 'about/gallery' },
 ];
 
@@ -172,15 +171,15 @@ export default function AboutCeoPage({ onNavigate }) {
           <div>
             <span className="text-xs font-bold text-afrilink-orange uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
-              Shareholding Structure & Board Governance
+              Board of Directors & Governance
             </h3>
             <p className="text-afrilink-fg-60 text-sm mt-1 max-w-xl">
-              Explore how Afrilink balances entrepreneurial leadership with broad-based community trust equity.
+              Meet the board that oversees Afrilink and the governance standards it holds the group to.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <CTAButton variant="orange" size="md" onClick={() => onNavigate('about/shareholders')}>
-              Shareholders & Board
+            <CTAButton variant="orange" size="md" onClick={() => onNavigate('governance')}>
+              Board & Governance
             </CTAButton>
             <CTAButton variant="outline" size="md" onClick={() => onNavigate('about/overview')}>
               Overview

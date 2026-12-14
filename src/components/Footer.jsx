@@ -121,11 +121,6 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => onNavigate?.('about/shareholders')} className="text-left hover:text-afrilink-gold transition-colors">
-                    Shareholding Structure
-                  </button>
-                </li>
-                <li>
                   <button onClick={() => onNavigate?.('about/gallery')} className="text-left hover:text-afrilink-gold transition-colors">
                     Corporate Gallery
                   </button>

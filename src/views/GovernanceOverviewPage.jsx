@@ -6,6 +6,7 @@ import DocPreviewModal from '../components/DocPreviewModal';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 import GroupOrganogram from '../components/GroupOrganogram';
+import BoardOfDirectors from '../components/BoardOfDirectors';
 import { governanceDocs } from '../data/governanceData';
 
 // The Document Registry shows only these cards; other documents stay in the
@@ -178,6 +179,9 @@ export default function GovernanceOverviewPage({ onNavigate }) {
             </div>
           </div>
         </div>
+
+        {/* Board of Directors */}
+        <BoardOfDirectors onNavigate={onNavigate} />
 
         {/* Group Organogram */}
         <GroupOrganogram onNavigate={onNavigate} />

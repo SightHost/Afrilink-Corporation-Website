@@ -8,7 +8,6 @@ import { milestonesData, strategicPartnersData } from '../data/corporateData';
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
   { label: 'Founder & CEO Profile', route: 'about/ceo' },
-  { label: 'Shareholders & Capital', route: 'about/shareholders' },
   { label: 'Corporate Gallery', route: 'about/gallery' },
 ];
 
@@ -204,18 +203,15 @@ export default function AboutOverviewPage({ onNavigate }) {
           <div>
             <span className="text-xs font-bold text-afrilink-orange uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
-              Explore Executive Leadership & Capital
+              Explore Executive Leadership
             </h3>
             <p className="text-afrilink-fg-60 text-sm mt-1 max-w-xl">
-              Discover Dr Molefe M.D. Mokgatle’s 39-year career, our broad-based shareholding structure, and corporate gallery.
+              Discover Dr Molefe M.D. Mokgatle’s 39-year career and our corporate gallery.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <CTAButton variant="orange" size="md" onClick={() => onNavigate('about/ceo')}>
               CEO Profile
-            </CTAButton>
-            <CTAButton variant="outline" size="md" onClick={() => onNavigate('about/shareholders')}>
-              Shareholders
             </CTAButton>
             <CTAButton variant="outline" size="md" onClick={() => onNavigate('about/gallery')}>
               Gallery

@@ -43,7 +43,6 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
       children: [
         { label: 'Company Overview & Values', route: 'about/overview', desc: 'Mission, vision, milestones & partnerships' },
         { label: 'Founder & CEO Profile', route: 'about/ceo', desc: 'Dr Molefe M.D. Mokgatle (39 yrs leadership)' },
-        { label: 'Shareholders & Capital', route: 'about/shareholders', desc: 'Empowerment equity & institutional structure' },
         { label: 'Corporate Gallery', route: 'about/gallery', desc: 'Projects, UN address & milestones' }
       ]
     },
