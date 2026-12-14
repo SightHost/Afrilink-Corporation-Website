@@ -34,7 +34,7 @@ title = "Organiser console"
 description = "The event team sets up, publishes and runs an event with no direct database edits; slices land beside E02, E03, E05 and E04."
 covers = ["CAP-8"]
 okrs = ["OKR-4"]
-after = [{ epic = 2, needs = "staff roles and the console shell" }, { epic = 3, needs = "orders, ticket types with early-bird windows, promo codes and on-hold orders (slice A)" }]
+after = [{ epic = 2, needs = "staff roles and the console shell" }, { epic = 3, needs = "orders, ticket types with early-bird windows, promo codes and on-hold orders (slice A)" }, { epic = 6, needs = "check-in records for slice C live attendance (6.1)" }]
 
 [[epic]]
 id = 5
@@ -52,7 +52,7 @@ title = "Check-in and attendance"
 description = "Check-in staff admit valid tickets from a phone in under 3 seconds and refuse repeats, void or unnamed tickets."
 covers = ["CAP-7"]
 okrs = ["OKR-2"]
-after = [{ epic = 3, needs = "named tickets on the new model" }]
+after = [{ epic = 3, needs = "named tickets on the new model" }, { epic = 1, needs = "QR scanning spike 1.4" }, { epic = 4, needs = "slice C check-in staff assignment (4.4)" }, { epic = 5, needs = "assign_delegate for naming tickets at the door" }]
 
 [[epic]]
 id = 7
