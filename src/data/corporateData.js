@@ -102,22 +102,6 @@ export const milestonesData = [
 
 export const strategicPartnersData = [
   {
-    name: 'University of Botswana',
-    badge: 'EdTech & Digital Transformation',
-    type: 'Academic & Technology Partner',
-    logoText: 'UNIVERSITY OF BOTSWANA',
-    location: 'Gaborone, Botswana',
-    description: 'A 5-year strategic partnership MOU establishing Afrilink as the digital transformation delivery partner for digitizing degree and diploma programs, deploying enterprise content management (ECM), and ensuring sovereign data protection compliance.'
-  },
-  {
-    name: 'ELO Digital Office (Germany)',
-    badge: 'Enterprise AI & Content Automation',
-    type: 'Global Technology Alliance',
-    logoText: 'ELO DIGITAL OFFICE',
-    location: 'Stuttgart, Germany',
-    description: 'German enterprise content management and digital process automation leader with 25+ years of software innovation and over 1.3 million global users. Afrilink integrates ELO AI-driven workflows across portfolio operations.'
-  },
-  {
     name: 'SA Supplier Diversity Council (SASDC)',
     badge: 'Award Winner 2015',
     type: 'Institutional Advocacy Partner',
