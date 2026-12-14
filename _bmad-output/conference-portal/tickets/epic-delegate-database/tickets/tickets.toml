@@ -1,0 +1,54 @@
+# E07 Delegate database and invitations — build order.
+# One code lane: story 1 is the tracer for INV-10 and adds the consent source and latest-consent function that story 2 reads.
+# Story 3 scrubs what stories 1 and 2 create, so it goes last.
+
+[[entry]]
+id = 1
+type = "story"
+title = "The event team invites consenting past delegates, and anyone can opt out in one click or on their profile"
+description = "Delegates give or withdraw invitation consent on their profile; the event team previews and sends an invitation for the next edition to consenting past delegates through the outbox on the invitations subdomain, and every invitation opts out in one click; story 2 reads the consent source and latest-consent rule this story adds. A person verifies the invitations sending subdomain in Resend and loads the consent wording."
+verify = "On staging the event team sends an invitation to a past event's delegates; only the consenting delegate receives it, its one-click List-Unsubscribe POST appends a withdrawn row, and a second send for the same target event queues nothing."
+covers = ["E07-REQ-01", "E07-REQ-02", "E07-REQ-03", "E07-REQ-04", "E07-REQ-05", "E07-REQ-06", "E07-REQ-07", "E07-REQ-08", "E07-REQ-09", "E07-REQ-10", "E07-REQ-11", "E07-REQ-12", "E07-REQ-13", "E07-REQ-14", "E07-REQ-15", "E07-REQ-16", "E07-REQ-17", "E07-REQ-18", "E07-REQ-19", "E07-REQ-20", "E07-REQ-21", "E07-REQ-22", "E07-REQ-23", "E07-REQ-24", "E07-REQ-25", "E07-REQ-26"]
+okrs = ["OKR-7"]
+invariants = ["INV-7", "INV-10", "INV-11", "INV-13", "INV-14", "INV-15"]
+after = ["1.7", "2.2", "3.1", "4.1"]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/account/profile, /admin/invitations; left navy sidebar)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-library (ConsentField, DateTimePicker)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-14, AD-20, AD-26, AD-27)", "reference (read-only) — SightHost/sighthost supabase/functions/announcement-send/index.ts"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Returning delegates check out with details pre-filled, and the event team sees each delegate's history"
+description = "A signed-in delegate finds the buyer details pre-filled at checkout while guests still check out without an account; the event team lists and searches delegates, opens each one's ticket, attendance and consent history, and reads the returning-delegate rate per event, reading consent through story 1's latest-consent rule and source."
+verify = "On staging a delegate who checked in at last year's event signs in from checkout and finds their details filled, and the console shows them as returning in this year's rate after check-in."
+covers = ["E07-REQ-27", "E07-REQ-28", "E07-REQ-29", "E07-REQ-30", "E07-REQ-31", "E07-REQ-32", "E07-REQ-33", "E07-REQ-34", "E07-REQ-35", "E07-REQ-36"]
+okrs = ["OKR-7"]
+invariants = ["INV-7", "INV-13", "INV-14", "INV-15"]
+after = [1, "2.2", "3.1", "4.1", "6.1"]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 1 step 5, Flow 7)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/delegates; left navy sidebar)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-16, AD-26, AD-27)"]
+
+[[entry]]
+id = 3
+type = "story"
+title = "An admin anonymises a delegate on request without touching tax documents, and old email snapshots expire"
+description = "An admin anonymises a delegate with a reason: personal fields on the delegate, their orders and outbox rows are replaced, consent is withdrawn and the account unlinked, while issued tax invoices and credit notes stay unchanged. A database job clears recipient and template data from old outbox rows."
+verify = "On staging anonymising a delegate with a paid order leaves the tax invoice row and PDF byte-identical, removes their email from the delegate, order and outbox rows, and the next invitation send leaves them out."
+covers = ["E07-REQ-37", "E07-REQ-38", "E07-REQ-39", "E07-REQ-40", "E07-REQ-41", "E07-REQ-42", "E07-REQ-43", "E07-REQ-44", "E07-REQ-45", "E07-REQ-46", "E07-REQ-47", "E07-REQ-48", "E07-REQ-49"]
+okrs = []
+invariants = ["INV-7", "INV-10", "INV-11", "INV-13", "INV-14", "INV-16"]
+after = [1, 2, "3.3", "3.4", "epic-refund-requests"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+unknown = "May an admin anonymise a delegate who holds a live ticket for an event not yet held?"
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns (Destructive actions)", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/delegates; left navy sidebar)", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-12, AD-20, AD-26, AD-27)", "reference (read-only) — SightHost/sighthost _bmad-output/RUNBOOK_POPIA_DATA_REQUESTS.md (section 4)"]
