@@ -3,7 +3,7 @@ import { Globe, ArrowUpRight, CheckCircle2, Sparkles, MapPin } from 'lucide-reac
 import { Button, Card } from '../ui/index.js';
 
 export default function AfricaMap({ onSelectEntity, onNavigate }) {
-  const [activeNode, setActiveNode] = useState('za'); // 'za', 'bw', 'uk', 'eu', 'us'
+  const [activeNode, setActiveNode] = useState('za'); // 'za', 'bw', 'uk', 'us'
 
   const nodes = {
     za: {
@@ -24,12 +24,11 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
       id: 'bw',
       name: 'Botswana',
       flag: '🇧🇼',
-      badge: 'Mining Rights & Strategic EdTech',
+      badge: 'Mining Rights & Prospecting',
       hubs: 'Gaborone & Prospecting Concessions',
       description: 'Afrilink’s strategic sovereign gateway into one of Africa’s highest-rated mining and legal jurisdictions.',
       companies: [
-        { name: 'Afrilink MG (Botswana)', desc: 'Prospecting rights for Gold, Diamonds & Manganese', slug: 'afrilink-mg' },
-        { name: 'University of Botswana MOU', desc: '5-Year Digital Transformation & Degree LMS Alliance', slug: 'strategic-ventures' }
+        { name: 'Afrilink MG (Botswana)', desc: 'Prospecting rights for Gold, Diamonds & Manganese', slug: 'afrilink-mg' }
       ]
     },
     uk: {
@@ -42,17 +41,6 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
       companies: [
         { name: 'Diaspora Syndication Hub', desc: 'Structured equity & debt participations in SADC assets', slug: 'partner' },
         { name: 'Chatham House Affiliations', desc: 'Geopolitical & developmental economic policy alignment', slug: 'about-ceo' }
-      ]
-    },
-    eu: {
-      id: 'eu',
-      name: 'Europe (Technology & Offtake)',
-      flag: '🇪🇺',
-      badge: 'Enterprise AI & Technology',
-      hubs: 'Stuttgart, Germany',
-      description: 'Longstanding European corporate alliances including German enterprise content titan ELO Digital Office.',
-      companies: [
-        { name: 'ELO Digital Office (Germany)', desc: 'Enterprise AI and low-code ECM across 1.3M+ global users', slug: 'strategic-ventures' }
       ]
     },
     us: {
@@ -85,7 +73,7 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
             Connecting African Opportunity with Global Capital & Diaspora
           </h3>
           <p className="text-afrilink-fg-60 text-[15px] leading-[1.7] max-w-2xl mt-2">
-            Anchored in South Africa and Botswana, with active capital and technology conduits extending across London, Europe, and North America.
+            Anchored in South Africa and Botswana, with active capital conduits extending across London and North America.
           </p>
         </div>
 
@@ -169,17 +157,6 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
               className="transition-all duration-300"
             />
 
-            {/* SA to Europe (Stuttgart / Germany) */}
-            <path
-              d="M340 480 C320 320, 260 160, 220 50"
-              fill="none"
-              stroke="#2B3044"
-              strokeWidth={activeNode === 'eu' || activeNode === 'za' ? "2.5" : "1.2"}
-              strokeOpacity={activeNode === 'eu' || activeNode === 'za' ? "0.9" : "0.35"}
-              strokeDasharray={activeNode === 'eu' ? "none" : "6 4"}
-              className="transition-all duration-300"
-            />
-
             {/* SA to USA (New York) */}
             <path
               d="M340 480 C180 380, 80 220, 50 110"
@@ -237,17 +214,6 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
               <circle cx="140" cy="60" r="5" fill="#F37121" />
               <text x="140" y="38" fill="#040922" fontSize="11" fontWeight="700" textAnchor="middle" fontFamily="Plus Jakarta Sans">UK</text>
               <text x="140" y="24" fill="#5A5E6E" fontSize="9" textAnchor="middle">London</text>
-            </g>
-
-            {/* Europe Node */}
-            <g
-              className="cursor-pointer group"
-              onClick={() => setActiveNode('eu')}
-            >
-              <circle cx="220" cy="50" r="14" fill="#FFFFFF" stroke="#2B3044" strokeWidth="1.5" />
-              <circle cx="220" cy="50" r="5" fill="#FFD177" />
-              <text x="220" y="32" fill="#040922" fontSize="11" fontWeight="700" textAnchor="middle" fontFamily="Plus Jakarta Sans">EUROPE</text>
-              <text x="220" y="18" fill="#5A5E6E" fontSize="9" textAnchor="middle">Stuttgart / Munich</text>
             </g>
 
             {/* BOTSWANA NODE (Gaborone) */}

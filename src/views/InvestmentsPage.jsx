@@ -14,7 +14,7 @@ const SECTOR_NAV_ITEMS = [
   { label: 'Infrastructure & Civils', route: 'investments/infrastructure', badge: 'Civils' },
   { label: 'Digital Engineering', route: 'investments/digital', badge: 'Tech' },
   { label: 'Human Capital', route: 'investments/human-capital', badge: 'Academy' },
-  { label: 'Strategic Ventures', route: 'investments/strategic', badge: 'AI & EdTech' },
+  { label: 'Strategic Ventures', route: 'investments/strategic', badge: 'Software' },
 ];
 
 const SECTORS = ['All', 'Mining', 'Infrastructure', 'Digital', 'Human Capital', 'Strategic'];
@@ -73,11 +73,11 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
       desc: 'Mahlori Group accredited vocational education, artisan learnerships, and township youth empowerment.',
     },
     {
-      title: 'Strategic Ventures & AI',
+      title: 'Strategic Ventures',
       route: 'investments/strategic',
       icon: Factory,
-      count: 'Global Alliances',
-      desc: 'German ELO AI software alliance, University of Botswana EdTech MOU, and Hindsight cloud accounting software.',
+      count: 'Software',
+      desc: 'Hindsight cloud accounting software and enterprise technology ventures.',
     },
   ];
 

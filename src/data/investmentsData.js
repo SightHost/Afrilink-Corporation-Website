@@ -233,30 +233,20 @@ Mahlori addresses one of South Africa’s most pressing socio-economic challenge
       'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80'
     ],
-    oneLiner: 'Enterprise software, AI automation, and international digital education alliances.',
-    description: `Afrilink’s Strategic Ventures division encapsulates game-changing holdings in enterprise software, and international technology partnerships that generate resilient cash flows and technological edge:
+    oneLiner: 'Enterprise software and technology ventures for African businesses.',
+    description: `Afrilink’s Strategic Ventures division encapsulates game-changing holdings in enterprise software that generate resilient cash flows and technological edge:
 
-1. Hindsight Consulting (Pty) Ltd: Proprietary cloud accounting, payroll, and HR software engineered specifically for African SMMEs and mid-market enterprises.
-2. University of Botswana Alliance: A binding 5-year MOU establishing Afrilink as the digital transformation partner digitizing degrees into accessible LMS/ECM formats.
-3. ELO Digital Office Strategic Alliance: Collaboration with the German enterprise content management and AI process automation powerhouse (serving 1.3M+ global users).`,
+Hindsight Consulting (Pty) Ltd: Proprietary cloud accounting, payroll, and HR software engineered specifically for African SMMEs and mid-market enterprises.`,
     facts: [
-      { label: 'SaaS Software', value: 'Hindsight Consulting (Accounting & HR)' },
-      { label: 'EdTech Partner', value: 'University of Botswana (5-Year MOU)' },
-      { label: 'AI & ECM Partner', value: 'ELO Digital Office (Germany)' }
+      { label: 'SaaS Software', value: 'Hindsight Consulting (Accounting & HR)' }
     ],
     opportunity: {
       headline: 'Venture Synergies & African Technology Expansion',
-      description: 'Engage with our strategic venture entities across software licensing, enterprise automation, and digital transformation.',
+      description: 'Engage with our strategic venture entities across software licensing and distribution.',
       points: [
-        'Enterprise ECM & workflow automation deployments powered by ELO Digital Office across SADC public and private sectors.',
-        'African university digital curriculum conversion partnerships scaling the Botswana model across SADC.',
         'Hindsight Consulting distributor and fintech integration partnerships.'
       ]
-    },
-    metrics: [
-      { label: 'ELO User Base', value: '1.3M+ Global Users' },
-      { label: 'UB Partnership', value: '5-Year MOU' }
-    ]
+    }
   }
 ];
 
@@ -301,11 +291,10 @@ export const focusAreasData = [
     id: 'strategic-ventures',
     title: 'Strategic Ventures & Digital Tech',
     iconName: 'Cpu',
-    summary: 'Enterprise digital talent, EdTech university digitization, and enterprise AI automation.',
+    summary: 'Enterprise digital talent and enterprise software.',
     highlights: [
-      'Strider Digital: elite UX and QA digital talent servicing premier banks with 9.6/10 NPS',
-      'University of Botswana 5-year digital transformation alliance and ELO Digital Office Germany alliance'
+      'Strider Digital: elite UX and QA digital talent servicing premier banks with 9.6/10 NPS'
     ],
-    associatedHoldings: ['Strider Digital', 'Mahlori Group', 'ELO Alliance']
+    associatedHoldings: ['Strider Digital', 'Mahlori Group']
   }
 ];

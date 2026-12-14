@@ -5,12 +5,21 @@ import GovernanceDocCard from '../components/GovernanceDocCard';
 import DocPreviewModal from '../components/DocPreviewModal';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
+import GroupOrganogram from '../components/GroupOrganogram';
+import BoardOfDirectors from '../components/BoardOfDirectors';
 import { governanceDocs } from '../data/governanceData';
 import { Card } from '../ui/index.js';
 
+// The Document Registry shows only these cards; other documents stay in the
+// shared data for search and the governance sub-pages.
+const REGISTRY_DOC_IDS = ['popia-compliance', 'king-iv'];
+const registryDocs = REGISTRY_DOC_IDS
+  .map(id => governanceDocs.find(doc => doc.id === id))
+  .filter(Boolean);
+
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
-  { label: 'B-BBEE Transformation', route: 'governance/bbee', badge: 'Level 1' },
+  { label: 'B-BBEE Compliant', route: 'governance/bbee', badge: 'Level 1' },
   { label: 'Statutory Compliance & SARS', route: 'governance/compliance', badge: 'Active' },
   { label: 'Letter of Good Standing (COIDA)', route: 'governance/good-standing', badge: 'Valid' },
 ];
@@ -94,7 +103,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                 </div>
                 <span className="text-xs font-bold uppercase tracking-wider text-afrilink-orange-strong">Pillar 01</span>
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
-                  B-BBEE Transformation
+                  B-BBEE Compliant
                 </h3>
                 <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
                   Level 1 contributor rating (135% procurement recognition), 100% black ownership, and 38.4% black women ownership certified by Empowerdex.
@@ -172,6 +181,12 @@ export default function GovernanceOverviewPage({ onNavigate }) {
           </div>
         </div>
 
+        {/* Board of Directors */}
+        <BoardOfDirectors onNavigate={onNavigate} />
+
+        {/* Group Organogram */}
+        <GroupOrganogram onNavigate={onNavigate} />
+
         {/* Complete Verified Documents Directory */}
         <div className="mb-20">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
@@ -186,8 +201,8 @@ export default function GovernanceOverviewPage({ onNavigate }) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {governanceDocs.map(doc => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {registryDocs.map(doc => (
               <GovernanceDocCard
                 key={doc.id}
                 doc={doc}

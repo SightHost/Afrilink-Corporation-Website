@@ -5,10 +5,27 @@ import CTAButton from '../components/CTAButton';
 import { ceoProfile } from '../data/corporateData';
 import { Card } from '../ui/index.js';
 
+// Splits a biography section into paragraphs and bullet lists: lines that
+// start with "- " become list items, consecutive ones grouped into one list.
+function toBlocks(content) {
+  const blocks = [];
+  for (const raw of content.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('- ')) {
+      const last = blocks[blocks.length - 1];
+      if (last?.type === 'list') last.items.push(line.slice(2));
+      else blocks.push({ type: 'list', items: [line.slice(2)] });
+    } else {
+      blocks.push({ type: 'text', text: line });
+    }
+  }
+  return blocks;
+}
+
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
   { label: 'Founder & CEO Profile', route: 'about/ceo' },
-  { label: 'Shareholders & Capital', route: 'about/shareholders' },
   { label: 'Corporate Gallery', route: 'about/gallery' },
 ];
 
@@ -128,8 +145,21 @@ export default function AboutCeoPage({ onNavigate }) {
                     </span>
                     {section.title}
                   </h3>
-                  <div className="text-afrilink-fg-80 text-sm sm:text-base leading-relaxed space-y-2 whitespace-pre-line">
-                    {section.content}
+                  <div className="text-afrilink-fg-80 text-sm sm:text-base leading-relaxed space-y-3">
+                    {toBlocks(section.content).map((block, bIdx) =>
+                      block.type === 'list' ? (
+                        <ul key={bIdx} className="space-y-2">
+                          {block.items.map((item, iIdx) => (
+                            <li key={iIdx} className="flex items-start gap-3">
+                              <span className="mt-[0.6em] w-2 h-2 rounded-full bg-afrilink-orange shrink-0" aria-hidden="true" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p key={bIdx}>{block.text}</p>
+                      )
+                    )}
                   </div>
                 </Card>
               ))}
@@ -142,15 +172,15 @@ export default function AboutCeoPage({ onNavigate }) {
           <div>
             <span className="text-xs font-bold text-afrilink-orange-strong uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
-              Shareholding Structure & Board Governance
+              Board of Directors & Governance
             </h3>
             <p className="text-afrilink-fg-60 text-sm mt-1 max-w-xl">
-              Explore how Afrilink balances entrepreneurial leadership with broad-based community trust equity.
+              Meet the board that oversees Afrilink and the governance standards it holds the group to.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <CTAButton variant="orange" size="md" onClick={() => onNavigate('about/shareholders')}>
-              Shareholders & Board
+            <CTAButton variant="orange" size="md" onClick={() => onNavigate('governance')}>
+              Board & Governance
             </CTAButton>
             <CTAButton variant="outline" size="md" onClick={() => onNavigate('about/overview')}>
               Overview

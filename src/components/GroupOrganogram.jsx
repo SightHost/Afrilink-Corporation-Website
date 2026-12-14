@@ -1,32 +1,26 @@
 import React from 'react';
-import { Download, ExternalLink } from 'lucide-react';
-import { withBase } from '../lib/paths';
 import { Button, Card } from '../ui/index.js';
 
 const SUBSIDIARIES = [
   {
     name: 'Afrilink Building and Civils (Pty) Ltd',
-    share: '100%',
     route: 'investments/afrilink-buildings',
   },
   {
     name: 'Strategic Ventures',
-    share: '90%',
     route: 'investments/strategic-ventures',
   },
   {
     name: 'Afrilink Mining Group (Pty) Ltd',
-    share: '60%',
     route: 'investments/afrilink-mining',
     children: [
-      { title: 'Manganese — South Africa', subtitle: '10% interest' },
-      { title: 'KP Mining — Botswana', subtitle: '60% interest', route: 'investments/afrilink-mg' },
+      { title: 'Manganese — South Africa' },
+      { title: 'KP Mining — Botswana', route: 'investments/afrilink-mg' },
       { title: 'Other initiatives', subtitle: 'Small-scale mining' },
     ],
   },
   {
     name: 'Smart Protect (Pty) Ltd',
-    share: '50%',
     childrenLabel: 'Regional footprint',
     children: [
       { title: 'Botswana' },
@@ -37,12 +31,10 @@ const SUBSIDIARIES = [
   },
   {
     name: 'Mahlori Group',
-    share: '35%',
     route: 'investments/mahlori-group',
   },
   {
     name: 'Strider (Pty) Ltd',
-    share: '13%',
     route: 'investments/strider-digital',
   },
 ];
@@ -51,12 +43,9 @@ function SubsidiaryCard({ item, onNavigate }) {
   const interactiveClasses = item.route
     ? 'cursor-pointer hover:bg-[#cc6d12] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-afrilink-orange focus-visible:ring-offset-2'
     : '';
-  const className = `relative w-full rounded-lg bg-[#DE7A18] text-afrilink-navy px-3 pt-5 pb-3.5 min-h-[76px] flex items-center justify-center text-center shadow-sm transition-all ${interactiveClasses}`;
+  const className = `relative w-full rounded-lg bg-[#DE7A18] text-afrilink-navy px-3 py-4 min-h-[76px] flex items-center justify-center text-center shadow-sm transition-all ${interactiveClasses}`;
   const content = (
     <>
-      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-[#6B3F1D] text-white text-[11px] font-bold tracking-wide shadow-sm">
-        {item.share}
-      </span>
       <span className="font-heading text-[13px] font-semibold leading-snug">
         {item.name}
       </span>
@@ -102,8 +91,6 @@ function SubNodeCard({ child, onNavigate }) {
 }
 
 export default function GroupOrganogram({ onNavigate }) {
-  const pdfUrl = withBase('/Afrilink_Group_Organogram.pdf');
-
   return (
     <section id="organogram" className="mb-20" aria-labelledby="organogram-heading">
       {/* Header row */}
@@ -119,28 +106,8 @@ export default function GroupOrganogram({ onNavigate }) {
             Afrilink Group Organogram
           </h2>
           <p className="text-afrilink-fg-60 text-sm sm:text-base mt-2 max-w-2xl">
-            Group structure and shareholding as at November 2026 across our holding company, operating subsidiaries, investments, and regional footprint.
+            Group structure as at November 2026 across our holding company, operating subsidiaries, investments, and regional footprint.
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <a
-            href={pdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange-strong transition-all"
-          >
-            <ExternalLink className="w-4 h-4 text-afrilink-orange" />
-            <span>View PDF</span>
-          </a>
-          <a
-            href={pdfUrl}
-            download="Afrilink_Group_Organogram.pdf"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glass btn-glass-orange text-afrilink-navy text-sm font-semibold"
-          >
-            <Download className="w-4 h-4" />
-            <span>Download PDF</span>
-          </a>
         </div>
       </div>
 
@@ -320,12 +287,6 @@ export default function GroupOrganogram({ onNavigate }) {
           <div className="flex items-center gap-2">
             <span className="w-5 h-3.5 rounded bg-[#FBE7D2] border border-[#DE7A18]/80 inline-block" />
             <span>Project / country operation</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-[#6B3F1D] text-white text-[10px] font-bold leading-none">
-              %
-            </span>
-            <span>Afrilink shareholding</span>
           </div>
         </div>
       </Card>

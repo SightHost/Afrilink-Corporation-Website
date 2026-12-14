@@ -63,7 +63,6 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
       children: [
         { label: 'Company Overview & Values', route: 'about/overview', desc: 'Mission, vision, milestones & partnerships' },
         { label: 'Founder & CEO Profile', route: 'about/ceo', desc: 'Dr Molefe M.D. Mokgatle (39 yrs leadership)' },
-        { label: 'Shareholders & Capital', route: 'about/shareholders', desc: 'Empowerment equity & institutional structure' },
         { label: 'Corporate Gallery', route: 'about/gallery', desc: 'Projects, UN address & milestones' }
       ]
     },
@@ -73,7 +72,7 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
       hasDropdown: true,
       children: [
         { label: 'Governance Hub & Standards', route: 'governance', desc: 'King IV compliance & executive oversight' },
-        { label: 'B-BBEE Transformation', route: 'governance/bbee', desc: 'Level 1 status & 100% black ownership credentials' },
+        { label: 'B-BBEE Compliant', route: 'governance/bbee', desc: 'Level 1 status & 100% black ownership credentials' },
         { label: 'Statutory Compliance & SARS', route: 'governance/compliance', desc: 'CIPC registration, Tax PIN & POPIA data officer' },
         { label: 'Letter of Good Standing (COIDA)', route: 'governance/good-standing', desc: 'Department of Labour workplace safety status' }
       ]
@@ -88,7 +87,7 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
         { label: 'Sector: Infrastructure & Civils', route: 'investments/infrastructure', desc: 'Bulk water, civic engineering & municipal PPPs' },
         { label: 'Sector: Digital Engineering', route: 'investments/digital', desc: 'Strider Digital tier-1 bank UX & QA engineering' },
         { label: 'Sector: Human Capital Academy', route: 'investments/human-capital', desc: 'Mahlori Group youth upskilling & SETA certifications' },
-        { label: 'Sector: Strategic Ventures', route: 'investments/strategic', desc: 'German ELO AI alliance & University of Botswana EdTech MOU' }
+        { label: 'Sector: Strategic Ventures', route: 'investments/strategic', desc: 'Hindsight cloud accounting & enterprise software' }
       ]
     },
     { label: 'Events', route: 'events' },

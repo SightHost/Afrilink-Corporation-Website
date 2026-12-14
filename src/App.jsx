@@ -9,7 +9,6 @@ import LegalModal from './components/LegalModal';
 import HomePage from './views/HomePage';
 import AboutOverviewPage from './views/AboutOverviewPage';
 import AboutCeoPage from './views/AboutCeoPage';
-import AboutShareholdersPage from './views/AboutShareholdersPage';
 import AboutGalleryPage from './views/AboutGalleryPage';
 
 import GovernanceOverviewPage from './views/GovernanceOverviewPage';
@@ -39,7 +38,6 @@ function parseRoute(route) {
   // About routes
   if (route === 'about' || route === 'about/overview') return { page: 'about-overview', sub: null };
   if (route === 'about/ceo') return { page: 'about-ceo', sub: null };
-  if (route === 'about/shareholders') return { page: 'about-shareholders', sub: null };
   if (route === 'about/gallery') return { page: 'about-gallery', sub: null };
 
   // Governance routes
@@ -123,7 +121,6 @@ export default function App({ route = 'home' }) {
         {/* About dedicated pages */}
         {page === 'about-overview' && <AboutOverviewPage onNavigate={navigate} />}
         {page === 'about-ceo' && <AboutCeoPage onNavigate={navigate} />}
-        {page === 'about-shareholders' && <AboutShareholdersPage onNavigate={navigate} />}
         {page === 'about-gallery' && <AboutGalleryPage onNavigate={navigate} />}
 
         {/* Governance dedicated pages */}

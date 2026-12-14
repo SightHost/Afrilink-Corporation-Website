@@ -3,14 +3,12 @@ import { Globe, Award, Users, Shield, TrendingUp, CheckCircle2, Building2 } from
 import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
-import GroupOrganogram from '../components/GroupOrganogram';
 import { milestonesData, strategicPartnersData } from '../data/corporateData';
 import { Card } from '../ui/index.js';
 
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
   { label: 'Founder & CEO Profile', route: 'about/ceo' },
-  { label: 'Shareholders & Capital', route: 'about/shareholders' },
   { label: 'Corporate Gallery', route: 'about/gallery' },
 ];
 
@@ -132,9 +130,6 @@ export default function AboutOverviewPage({ onNavigate }) {
           </div>
         </div>
 
-        {/* Group Organogram */}
-        <GroupOrganogram onNavigate={onNavigate} />
-
         {/* Strategic Alliances & Institutional Partners */}
         {strategicPartnersData && strategicPartnersData.length > 0 && (
           <div className="mb-20">
@@ -146,11 +141,11 @@ export default function AboutOverviewPage({ onNavigate }) {
                 </h2>
               </div>
               <p className="text-afrilink-fg-60 text-sm max-w-md">
-                Afrilink collaborates with premier academic institutions, multinational technology enterprises, and industry councils.
+                Afrilink works with the SA Supplier Diversity Council to open Tier-1 supply chain procurement, enterprise development, and market access.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 gap-6 ${strategicPartnersData.length > 1 ? 'md:grid-cols-2' : ''}`}>
               {strategicPartnersData.map((p, i) => (
                 <Card
                   key={i}
@@ -209,18 +204,15 @@ export default function AboutOverviewPage({ onNavigate }) {
           <div>
             <span className="text-xs font-bold text-afrilink-orange-strong uppercase tracking-wider">Next in About</span>
             <h3 className="font-heading text-2xl sm:text-3xl font-semibold text-afrilink-fg mt-1">
-              Explore Executive Leadership & Capital
+              Explore Executive Leadership
             </h3>
             <p className="text-afrilink-fg-60 text-sm mt-1 max-w-xl">
-              Discover Dr Molefe M.D. Mokgatle’s 39-year career, our broad-based shareholding structure, and corporate gallery.
+              Discover Dr Molefe M.D. Mokgatle’s 39-year career and our corporate gallery.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <CTAButton variant="orange" size="md" onClick={() => onNavigate('about/ceo')}>
               CEO Profile
-            </CTAButton>
-            <CTAButton variant="outline" size="md" onClick={() => onNavigate('about/shareholders')}>
-              Shareholders
             </CTAButton>
             <CTAButton variant="outline" size="md" onClick={() => onNavigate('about/gallery')}>
               Gallery

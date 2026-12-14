@@ -8,7 +8,7 @@ import { Button, Card } from '../ui/index.js';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
-  { label: 'B-BBEE Transformation', route: 'governance/bbee', badge: 'Level 1' },
+  { label: 'B-BBEE Compliant', route: 'governance/bbee', badge: 'Level 1' },
   { label: 'Statutory Compliance & SARS', route: 'governance/compliance', badge: 'Active' },
   { label: 'Letter of Good Standing (COIDA)', route: 'governance/good-standing', badge: 'Valid' },
 ];

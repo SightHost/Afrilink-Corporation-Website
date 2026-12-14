@@ -8,11 +8,10 @@ import { Button, Card, Dialog } from '../ui/index.js';
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
   { label: 'Founder & CEO Profile', route: 'about/ceo' },
-  { label: 'Shareholders & Capital', route: 'about/shareholders' },
   { label: 'Corporate Gallery', route: 'about/gallery' },
 ];
 
-const CATEGORIES = ['All', 'Projects', 'Events', 'Partnerships', 'Awards', 'Community'];
+const CATEGORIES = ['All', 'Projects', 'Events', 'Awards', 'Community'];
 
 export default function AboutGalleryPage({ onNavigate }) {
   const [selectedCategory, setSelectedCategory] = useState('All');

@@ -17,13 +17,14 @@ export const ceoProfile = {
 - South African Breweries Miller (SABMiller): Key market operations and FMCG supply network distribution.
 - Sowetan: Executive media management during South Africa’s historic democratic transition.
 - South African Broadcasting Corporation (SABC): Chief Executive Officer of Television. Led the historic repositioning of the SABC from a state broadcaster into a world-class public broadcaster, establishing the distinct identities of SABC 1, SABC 2, and SABC 3 that defined South African media.
+- South Africa’s 2006 FIFA World Cup Bid Committee: Member of the national bid to bring the 2006 FIFA World Cup to South Africa.
 - AfriSam: Chief Commercial Executive, steering industrial market leadership and cement/aggregates supply for South Africa’s 2010 FIFA World Cup infrastructure boom.
 - Aveng Grinaker-LTA: Executive Director, spearheading heavy civil engineering and infrastructure delivery on marquee national megaprojects.`
     },
     {
       title: 'International Stage & Global Governance',
       content: `A globally respected voice in governance and media diplomacy:
-- United Nations Address: Addressed the United Nations General Assembly in New York on the pivotal role of media and communication infrastructure in cementing South Africa’s democratic transition.
+- United Nations Address: Addressed the United Nations General Assembly twice in New York on the pivotal role of media and communication infrastructure in cementing South Africa’s democratic transition.
 - NATAS & The EMMY Awards: Appointed to the International Board of the National Academy of Television Arts and Sciences (NATAS, New York), and served as an official International EMMY Awards judge for three consecutive terms.
 - Global Sporting Rights: Chief negotiator for high-stakes broadcast and sponsorship rights for the FIFA World Cup, Africa Cup of Nations (AFCON), Rugby World Cup, ICC Cricket World Cup, and the Summer Olympic Games.`
     },
@@ -87,36 +88,10 @@ export const milestonesData = [
     year: '2020',
     title: 'Botswana Expansion & Mining Prospecting Rights',
     description: 'Incorporated Afrilink MG in Gaborone, securing prized prospecting rights for gold, diamonds, and battery-grade manganese, positioning the group within Africa’s premier mining jurisdiction.'
-  },
-  {
-    year: '2022',
-    title: '5-Year University of Botswana EdTech MOU',
-    description: 'Formalized a binding 5-year digital transformation alliance with the University of Botswana to digitize university curricula, establish automated LMS/ECM platforms, and train academic faculty.'
-  },
-  {
-    year: '2024–2026',
-    title: 'German ELO Digital Office Alliance & Diaspora Mobilization',
-    description: 'Finalized strategic partnership with German enterprise automation titan ELO Digital Office; launched the "Making Diaspora Work" cross-border investment conduit connecting UK, European, and US capital to African industrial assets.'
   }
 ];
 
 export const strategicPartnersData = [
-  {
-    name: 'University of Botswana',
-    badge: 'EdTech & Digital Transformation',
-    type: 'Academic & Technology Partner',
-    logoText: 'UNIVERSITY OF BOTSWANA',
-    location: 'Gaborone, Botswana',
-    description: 'A 5-year strategic partnership MOU establishing Afrilink as the digital transformation delivery partner for digitizing degree and diploma programs, deploying enterprise content management (ECM), and ensuring sovereign data protection compliance.'
-  },
-  {
-    name: 'ELO Digital Office (Germany)',
-    badge: 'Enterprise AI & Content Automation',
-    type: 'Global Technology Alliance',
-    logoText: 'ELO DIGITAL OFFICE',
-    location: 'Stuttgart, Germany',
-    description: 'German enterprise content management and digital process automation leader with 25+ years of software innovation and over 1.3 million global users. Afrilink integrates ELO AI-driven workflows across portfolio operations.'
-  },
   {
     name: 'SA Supplier Diversity Council (SASDC)',
     badge: 'Award Winner 2015',
@@ -143,14 +118,6 @@ export const galleryItems = [
     year: 'Botswana',
     image: withBase('/botswana-surveyors.webp'),
     caption: 'Field exploration team conducting geological mapping and sampling across Afrilink MG licensed manganese and precious metal prospecting concessions.'
-  },
-  {
-    id: 3,
-    title: 'University of Botswana 5-Year MOU Signing Ceremony',
-    category: 'Partnerships',
-    year: 'Gaborone',
-    image: withBase('/gaborone-university.webp'),
-    caption: 'High-level signing ceremony for the five-year strategic EdTech and digital transformation MOU between Afrilink Corporation and the University of Botswana.'
   },
   {
     id: 4,
