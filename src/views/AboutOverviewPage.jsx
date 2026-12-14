@@ -141,7 +141,7 @@ export default function AboutOverviewPage({ onNavigate }) {
                 </h2>
               </div>
               <p className="text-afrilink-fg-60 text-sm max-w-md">
-                Afrilink collaborates with premier academic institutions, multinational technology enterprises, and industry councils.
+                Afrilink works with the SA Supplier Diversity Council to open Tier-1 supply chain procurement, enterprise development, and market access.
               </p>
             </div>
 
