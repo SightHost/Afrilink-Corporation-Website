@@ -13,13 +13,14 @@
  * @property {string} PAYFAST_MERCHANT_ID secret
  * @property {string} PAYFAST_MERCHANT_KEY secret
  * @property {string} PAYFAST_PASSPHRASE secret
- * @property {string} [PAYFAST_IP_CHECK] "off" disables the ITN source-IP check
+ * @property {string} [PAYFAST_ITN_SOURCE_RANGES] comma-separated IPv4 CIDRs PayFast sends ITNs from; unset = worker/payfast.js DEFAULT_ITN_SOURCE_RANGES
  * @property {string} [RESEND_API_KEY] secret
  * @property {string} EVENTS_FROM_EMAIL
  * @property {string} LINK_SIGNING_SECRET secret, at least 32 characters; signs /api/links/* (AD-12, AD-14)
  * @property {string} ACCESS_TEAM_DOMAIN Cloudflare Access team domain, e.g. "afrilink.cloudflareaccess.com" (AD-7)
  * @property {string} ACCESS_AUD Access application audience (AUD) tag for /admin/* and /api/admin/*
- * @property {string} TURNSTILE_SITE_KEY public Turnstile site key for the sign-in form (sent by /api/config)
+ * @property {string} TURNSTILE_SITE_KEY public Turnstile site key for the sign-in and checkout forms (sent by /api/config)
+ * @property {string} TURNSTILE_SECRET_KEY secret; verifies checkout Turnstile tokens (middleware/turnstile.js, INV-8)
  */
 
 /**

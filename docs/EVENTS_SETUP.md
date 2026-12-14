@@ -43,7 +43,7 @@ browser submits form  ───────────────────�
 | `worker/email/` | Email templates (`templates/<key>.js`) and the Resend client |
 | `src/apps/console/` | Event console at `/admin/` (currently the job status panel) |
 | `src/views/EventsPage.jsx` | Upcoming events and past-event gallery |
-| `src/components/BookingModal.jsx` | Ticket picker and buyer form |
+| `src/views/EventCheckoutPage.jsx` | Four-step checkout page (tickets, delegates, buyer, review and pay) |
 | `src/components/EventsReel.jsx` | Home-page reel |
 | `src/views/EventCheckoutResultPage.jsx`, `TicketPage.jsx` | After-payment pages, ticket with QR code |
 | `wrangler.jsonc` | Cloudflare config: local dev at the top, `env.staging` and `env.production` |
@@ -390,8 +390,9 @@ behind `/account/` (My tickets, ticket detail, Profile). Apply it with the other
    `cover_image_url` (the URL from step 1), `featured` (leads the home reel).
    Leave `published` **false** until it's ready.
 3. **ticket_types → Insert row** for each tier: `event_id`, `name`, `description`,
-   `price_cents` (R350 = `35000`; minimum `500`), `capacity`, optional `sales_end_at`,
-   `sort_order`.
+   `price_cents` (R350 = `35000`; minimum `500`; VAT included), `capacity`, optional
+   `sales_start_at` and `sales_end_at`, optional early-bird `early_bird_price_cents` and
+   `early_bird_ends_at` (both or neither), `sort_order`.
 4. Set the event's `published` to **true**. It appears on the site within about a minute.
 
 **Add photos after an event**
@@ -402,26 +403,34 @@ has passed, the event moves to the Past events gallery automatically.
 **See sales:** `orders` (filter `status = paid`) and `tickets`. For a quick report, use
 SQL Editor:
 ```sql
-select e.title, tt.name, tt.sold, tt.capacity, sum(o.amount_cents)/100.0 as revenue_rand
+select e.title, tt.name, tt.capacity, a.remaining,
+       count(t.id) filter (where t.voided_at is null) as issued,
+       sum(t.gross_cents) filter (where t.voided_at is null) / 100.0 as revenue_rand
 from ticket_types tt join events e on e.id = tt.event_id
-left join orders o on o.ticket_type_id = tt.id and o.status = 'paid'
-group by e.title, tt.name, tt.sold, tt.capacity order by e.title;
+join ticket_availability a on a.ticket_type_id = tt.id
+left join tickets t on t.ticket_type_id = tt.id
+group by e.title, tt.name, tt.capacity, a.remaining order by e.title;
 ```
+(The stored `sold` counter is gone since E02: availability is capacity minus non-void
+tickets minus live seat holds.)
 
 **At the door:** each ticket's QR code holds `AFRILINK-TICKET:<ticket id>`. For now, look the
 ID up in `tickets` and fill in `checked_in_at`. A scanner page for staff phones is a good
 next step (see below).
 
 **Refunds:** refund in the PayFast dashboard, then set the order's `status` to `failed` and
-reduce that ticket type's `sold` by the order quantity. (The `orders` edit appears in the
-audit log as `source = 'sql'`; `ticket_types` has no manual-edit trigger, so the `sold`
-change is not flagged.)
+set `voided_at` on its tickets, which returns the seats to sale. (Both edits appear in the
+audit log as `source = 'sql'` until E04 adds the refund screens.)
 
 ## Behaviour worth knowing
 
-- **Seat holds:** starting checkout reserves seats for 30 minutes. Unpaid orders expire
-  automatically (pg_cron runs `expire_unpaid_orders()` every 10 minutes, which audits each
-  expiry) and the seats return to sale.
+- **Seat holds:** choosing tickets reserves the seats for 30 minutes (`card_hold_minutes`).
+  Unpaid orders expire automatically (pg_cron runs `expire_unpaid_orders()` every 10
+  minutes, which audits each expiry and releases the holds) and the seats return to sale;
+  a lapsed hold stops counting against availability straight away. When a buyer goes back
+  and changes their choice (or chooses again after "sold out"), the new hold replaces their
+  earlier order: that order is expired and its seats released at once, so one buyer never
+  holds two sets of seats.
 - **Late payments:** if someone pays after their hold expired, they still get their tickets,
   because they have paid. In rare cases this can put an event one or two over capacity.
 - **Duplicate notifications:** PayFast retries notifications. The database function ignores
@@ -431,10 +440,95 @@ change is not flagged.)
   it is retried automatically (see Step 4); nothing is lost.
 - **GitHub Pages copy:** the GitHub Pages build has no `/api`, so its Events page shows
   "We couldn't load events" and the home reel stays hidden. The real site is on Cloudflare.
-- **PayFast IP check:** notifications are only accepted from PayFast's servers. If PayFast
-  changes servers and valid payments start being rejected (`unexpected source IP` in the
-  logs), add `"PAYFAST_IP_CHECK": "off"` to that environment's `vars` in `wrangler.jsonc`. The signature and server confirmation
-  checks still protect you.
+- **PayFast IP check:** notifications are only accepted from PayFast's servers. The check
+  cannot be switched off; the accepted ranges are configuration (see "Checkout and PayFast
+  (E02)", IP-range upkeep).
+
+## Checkout and PayFast (E02)
+
+Checkout is a page, `/events/checkout/?event=<slug>`, with four steps: Tickets, Delegates,
+Your details, Review and pay. Choosing tickets holds the seats for 30 minutes (the page
+shows "Seats held for mm:ss"); each ticket names one delegate, who gets their own ticket
+email once PayFast confirms the payment. Prices include VAT and there is no booking fee.
+
+**Settings to replace before sales open.** The E02 migration seeds the `settings` table.
+Every row whose `description` starts with `PLACEHOLDER:` must be replaced (SQL Editor):
+```sql
+select key, value, description from settings where description like 'PLACEHOLDER:%';
+update settings set value = '"finance@afrilinkcorp.co.za"', updated_at = now()
+ where key = 'finance_alert_email';            -- the mailbox for PayFast notice alerts
+update settings set value = '{"legal_name": "...", "vat_number": "...", "address": "..."}', updated_at = now()
+ where key = 'supplier_details';                -- OQ-6; printed on tax invoices (story 3)
+```
+`individual_order_limit` (default 10, OQ-11) and `card_hold_minutes` (default 30) can be
+changed the same way. The VAT rate lives in `tax_rates` (1500 basis points = 15% from
+2018-04-01); a rate change is a new row with its `effective_from`, never an edit.
+
+**Turnstile secret.** The Worker verifies the checkout Turnstile token itself, so each
+environment needs the widget's secret as the Worker secret `TURNSTILE_SECRET_KEY` (GitHub
+environment secret of the same name; CI uploads it on deploy and the deploy fails without
+it). It is the same widget whose site key is `TURNSTILE_SITE_KEY` in `wrangler.jsonc`.
+
+**Sandbox run (staging).** With the PayFast sandbox merchant, passphrase and the Turnstile
+secret set on staging:
+1. Publish a test event with a ticket type that has an early-bird price.
+2. On the staging site press **Book tickets**, choose 2 early-bird tickets, name two people
+   (two inboxes you can read), tick or leave the consent box, and pay with the sandbox card.
+3. Back on the site, the result page shows "You're booked" with one ticket link per person.
+4. Check in SQL Editor:
+```sql
+select status, paid_at, pf_payment_id from orders where id = '<order id>';
+select delegate_id, gross_cents, vat_cents from tickets where order_id = '<order id>';
+select method, amount_cents, fee_cents from payments where order_id = '<order id>';
+select template, recipient, status from email_outbox where order_id = '<order id>';
+select received_at, outcome, checks from payment_notices where order_id = '<order id>' order by received_at;
+```
+   Expect: `paid`; two tickets, each with its delegate and amounts; one payment with
+   PayFast's fee in `fee_cents`; two `delegate-ticket` emails `sent`; one notice `applied`
+   with every check `pass`.
+
+**5× ITN replay check (high-risk release check).** In the PayFast sandbox dashboard, open
+the paid transaction and press **Resend ITN** five times. The replays must come from
+PayFast's own servers: a notice re-sent from your own machine fails the source-IP check
+(`ip_rejected`, 400, plus a finance alert) and proves nothing. Each of the five replies must
+be 200. Then:
+```sql
+select count(*) from payments where order_id = '<order id>';                -- 1
+select count(*) from tickets where order_id = '<order id>';                 -- 2
+select count(*) from email_outbox where order_id = '<order id>'
+   and template = 'delegate-ticket';                                         -- 2
+select outcome, count(*) from payment_notices where order_id = '<order id>'
+ group by outcome;                                                           -- every replay stored
+```
+Expect one payment, two tickets and two emails. Every replay is stored as its own
+`payment_notices` row (with its check results, outcome `applied`) and answered 200;
+`apply_payment` returns the first result and writes nothing new.
+
+**What the notice handler answers.** 200 for a processed or repeated notice (outcomes
+`applied`, `not_applicable`, `failed_order`, `ignored`); 400 for a notice that fails a
+content check (`rejected`: signature, merchant, amount, validate reply) or a bad/unknown
+order id; 400 `ip_rejected` when only the source IP failed (one `finance-alert` email per
+PayFast payment id goes to `finance_alert_email`); 500 `check_error` when a DNS lookup or
+the validate postback could not run, and 500 for internal errors (for example a `COMPLETE`
+notice without a `pf_payment_id`), so PayFast retries. A `CANCELLED`/`FAILED` notice is
+`failed_order` only when it changed a pending order; for an order that is already paid,
+expired or failed it is `ignored`. Logs hold ids and codes only.
+
+**OKR queries.**
+```sql
+select * from checkout_completion_by_event;  -- OKR-1: started, paid, completion per event
+select * from payfast_fee_share;             -- OKR-8: PayFast fees ÷ PayFast takings
+```
+Both views are readable with the secret key (SQL Editor, Worker) only.
+
+**IP-range upkeep.** An ITN from an IP inside `PAYFAST_ITN_SOURCE_RANGES` (comma-separated
+CIDRs in each environment's `vars`; empty = PayFast's published list in
+`worker/payfast.js`) passes without DNS; any other IP passes only if a PayFast host
+(`www`, `sandbox`, `w1w`, `w2w`.payfast.co.za) resolves to it. When PayFast announces new
+ranges, or finance gets a "PayFast notice needs a look (itn_source_ip)" email for an IP
+PayFast confirms is theirs, add the range to `PAYFAST_ITN_SOURCE_RANGES` and deploy:
+PayFast's next retry then applies the payment. Never add a range you have not confirmed
+with PayFast.
 
 ## Emails, the outbox and the audit log
 

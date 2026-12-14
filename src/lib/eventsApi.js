@@ -35,24 +35,61 @@ export async function fetchTicket(id) {
   return res.json();
 }
 
-/**
- * Create the order, then hand the browser to PayFast by submitting the
- * signed form the server returned. Throws with a user-facing message on failure.
- */
-export async function startCheckout({ ticketTypeId, quantity, name, email, phone }) {
-  const res = await fetch(api('/checkout'), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ticketTypeId, quantity, name, email, phone }),
-  });
+/** An API error with the envelope's stable code (e.g. SOLD_OUT, HOLD_EXPIRED). */
+export class CheckoutError extends Error {
+  /** @param {string} code @param {string} message @param {number} status */
+  constructor(code, message, status) {
+    super(message);
+    this.name = 'CheckoutError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+async function postJson(path, body) {
+  let res;
+  try {
+    res = await fetch(api(path), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new CheckoutError('NETWORK', "We couldn't reach the server. Check your connection and try again.", 0);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    // Errors are { error: { code, message } }; a bare string is the pre-envelope shape
-    const message = typeof data.error === 'string' ? data.error : data.error?.message;
-    throw new Error(message || 'Could not start checkout. Please try again.');
+    const err = data?.error ?? {};
+    throw new CheckoutError(err.code || 'INTERNAL', err.message || 'Could not continue. Please try again.', res.status);
   }
+  return data;
+}
 
-  postHiddenForm(data.action, data.fields);
+/**
+ * Step 1 of checkout (E02): hold the seats for 30 minutes. On a re-hold,
+ * `replacesOrderId` names the buyer's earlier order; the server expires it and
+ * releases its seats first, so the buyer never holds two sets of seats.
+ * @param {{ lines: Array<{ ticketTypeId: number, quantity: number }>, turnstileToken: string, replacesOrderId?: string }} body
+ * @returns {Promise<{ orderId: string, holdExpiresAt: string, totalCents: number, vatCents: number, event: { slug: string, title: string }, lines: Array<{ ticketTypeId: number, name: string, quantity: number, unitPriceCents: number, lineTotalCents: number, earlyBird: boolean }> }>}
+ */
+export function holdSeats(body) {
+  return postJson('/checkout', body);
+}
+
+/**
+ * Final step: name the delegates, record consent and get the signed PayFast
+ * form for the order total. Throws CheckoutError.
+ * @param {string} orderId
+ * @param {{ buyer: object, delegates: object[], consent: { given: boolean, wordingVersion: string } }} body
+ * @returns {Promise<{ action: string, fields: Array<[string, string]>, orderId: string }>}
+ */
+export function submitCheckout(orderId, body) {
+  return postJson(`/checkout/${encodeURIComponent(orderId)}/pay`, body);
+}
+
+/** Hand the browser to PayFast with the signed form the server returned. */
+export function goToPayFast({ action, fields }) {
+  postHiddenForm(action, fields);
 }
 
 // ---------------------------------------------------------------------------

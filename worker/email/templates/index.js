@@ -4,6 +4,8 @@
 // `{ subject, html, text? }`. Later epics add their templates here.
 
 import * as ticketConfirmation from './ticket-confirmation.js';
+import * as delegateTicket from './delegate-ticket.js';
+import * as financeAlert from './finance-alert.js';
 
 /**
  * @typedef {object} EmailTemplate
@@ -12,7 +14,10 @@ import * as ticketConfirmation from './ticket-confirmation.js';
 
 /** @type {Readonly<Record<string, EmailTemplate>>} */
 export const templates = Object.freeze({
+  // Kept for outbox rows queued before E02 (complete_order)
   [ticketConfirmation.key]: ticketConfirmation,
+  [delegateTicket.key]: delegateTicket,
+  [financeAlert.key]: financeAlert,
 });
 
 /**

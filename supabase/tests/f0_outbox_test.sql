@@ -20,8 +20,9 @@ select no_plan();
 select has_table('public', 'email_outbox', 'email_outbox table exists');
 select columns_are('public', 'email_outbox', array[
   'id', 'template', 'recipient', 'data', 'order_id', 'status', 'attempts', 'next_attempt_at',
-  'claimed_at', 'sent_at', 'provider_id', 'last_error', 'created_at'
-], 'email_outbox has the planned columns');
+  'claimed_at', 'sent_at', 'provider_id', 'last_error', 'created_at', 'dedupe_key'
+], 'email_outbox has the planned columns (dedupe_key: E02 payments, finance alerts)');
+select col_is_unique('public', 'email_outbox', 'dedupe_key', 'email_outbox.dedupe_key is unique (one alert per kind:ref)');
 select col_type_is('public', 'email_outbox', 'id', 'uuid', 'email_outbox.id is a uuid (the Resend Idempotency-Key)');
 select col_default_is('public', 'email_outbox', 'status', 'pending'::text, 'email_outbox.status defaults to pending');
 select col_default_is('public', 'email_outbox', 'attempts', 0, 'email_outbox.attempts defaults to 0');
@@ -50,8 +51,11 @@ select ok(not has_table_privilege(r, t, p), format('%s holds no %s on %s', r, p,
 -- Functions: security definer, empty search_path, service_role only (AD-27)
 -- ---------------------------------------------------------------------------
 create temp table t_fns (sig regprocedure);
+-- E02 (20261216010000_e02_payments.sql) drops complete_order: apply_payment
+-- enqueues the ticket emails now; raise_finance_alert enqueues alerts.
 insert into t_fns values
-  ('public.complete_order(uuid, text)'),
+  ('public.apply_payment(uuid, text, text, integer, integer, uuid)'),
+  ('public.raise_finance_alert(text, text, uuid, jsonb)'),
   ('public.claim_outbox(integer)'),
   ('public.mark_outbox_sent(uuid, text)'),
   ('public.mark_outbox_failed(uuid, text, boolean)'),
@@ -81,8 +85,11 @@ select throws_ok($$ select public.outbox_status() $$, '42501', null, 'anon canno
 reset role;
 
 -- ---------------------------------------------------------------------------
--- Purchase: create_order -> complete_order enqueues exactly one email
--- (F0-REQ-08, F0-REQ-11) and audits every row it changes (F0-REQ-12)
+-- Purchase: hold -> details -> apply_payment enqueues one email per named
+-- delegate (F0-REQ-08, F0-REQ-11; E02 AD-14) and audits every row it changes
+-- (F0-REQ-12). Before E02, complete_order queued one ticket-confirmation to
+-- the buyer and counted `sold`; apply_payment queues one delegate-ticket per
+-- ticket and has no counter to update.
 -- ---------------------------------------------------------------------------
 -- Start from an empty outbox so counts below are exact (rolled back at the end)
 delete from public.email_outbox;
@@ -93,59 +100,84 @@ insert into public.ticket_types (event_id, name, price_cents, capacity)
 select id, 'pgTAP Outbox General', 35000, 10 from public.events where slug = 'pgtap-outbox-event';
 
 create temp table t_order as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP Outbox General'), 2, 'Outbox Buyer', 'Outbox@Example.com'
+select (public.create_checkout_order(jsonb_build_array(jsonb_build_object(
+          'ticket_type_id', (select id from public.ticket_types where name = 'pgTAP Outbox General'),
+          'quantity', 2))) ->> 'order_id')::uuid as id;
+select lives_ok(
+  $$ select public.submit_checkout_details(
+       (select id from t_order),
+       '{"first_name": "Outbox", "last_name": "Buyer", "email": "Outbox@Example.com"}'::jsonb,
+       jsonb_build_array(
+         jsonb_build_object('ticket_type_id', (select id from public.ticket_types where name = 'pgTAP Outbox General'),
+                            'first_name', 'Ayanda', 'last_name', 'One', 'email', 'Outbox-A@Example.com'),
+         jsonb_build_object('ticket_type_id', (select id from public.ticket_types where name = 'pgTAP Outbox General'),
+                            'first_name', 'Bongani', 'last_name', 'Two', 'email', 'outbox-b@example.com')),
+       '{"given": false, "wording_version": "pgtap-v1"}'::jsonb) $$,
+  'the two seats are named'
 );
-create temp table t_tickets as
-select * from public.complete_order((select id from t_order), 'pf-outbox-1');
+create temp table t_paid as
+select public.apply_payment((select id from t_order), 'payfast', 'pf-outbox-1', 70000, 0) as r;
+create temp table t_tickets as select * from public.tickets where order_id = (select id from t_order);
 
-select is((select count(*)::int from t_tickets), 2, 'complete_order still returns the issued tickets');
-select is((select count(*)::int from public.email_outbox where order_id = (select id from t_order)), 1,
-  'complete_order enqueues exactly one email');
+select is((select count(*)::int from t_tickets), 2, 'apply_payment issues the tickets');
+select is(jsonb_array_length((select r -> 'ticket_ids' from t_paid)), 2, 'apply_payment returns the issued ticket ids');
+select is((select count(*)::int from public.email_outbox where order_id = (select id from t_order)), 2,
+  'apply_payment enqueues exactly one email per named delegate');
 select results_eq(
-  $$ select template, recipient, status, attempts from public.email_outbox where order_id = (select id from t_order) $$,
-  $$ values ('ticket-confirmation'::text, 'outbox@example.com'::text, 'pending'::text, 0) $$,
-  'the row is a pending ticket-confirmation to the buyer email'
+  $$ select template, recipient, status, attempts from public.email_outbox
+      where order_id = (select id from t_order) order by recipient $$,
+  $$ values ('delegate-ticket'::text, 'outbox-a@example.com'::text, 'pending'::text, 0),
+            ('delegate-ticket'::text, 'outbox-b@example.com'::text, 'pending'::text, 0) $$,
+  'the rows are pending delegate-ticket emails to the lower-cased delegate emails'
 );
-select ok((select next_attempt_at <= now() from public.email_outbox where order_id = (select id from t_order)),
-  'the new row is due at once');
-select is(
-  (select data from public.email_outbox where order_id = (select id from t_order)),
-  jsonb_build_object(
-    'order', jsonb_build_object('id', (select id from t_order), 'buyer_name', 'Outbox Buyer', 'quantity', 2, 'amount_cents', 70000),
-    'event', jsonb_build_object('title', 'pgTAP outbox event',
-                                'starts_at', (select starts_at from public.events where slug = 'pgtap-outbox-event'),
-                                'venue', 'Hall A', 'city', 'Johannesburg'),
-    'ticket_type', jsonb_build_object('name', 'pgTAP Outbox General'),
-    'tickets', (select jsonb_agg(jsonb_build_object('id', id)) from t_tickets)
-  ),
-  'the data snapshot holds what the template needs'
+select ok((select bool_and(next_attempt_at <= now()) from public.email_outbox where order_id = (select id from t_order)),
+  'the new rows are due at once');
+select results_eq(
+  $$ select recipient, data from public.email_outbox where order_id = (select id from t_order) order by recipient $$,
+  $$ select d.email,
+            jsonb_build_object(
+              'delegate', jsonb_build_object('first_name', d.first_name, 'last_name', d.last_name),
+              'event', jsonb_build_object('title', 'pgTAP outbox event',
+                                          'starts_at', (select starts_at from public.events where slug = 'pgtap-outbox-event'),
+                                          'venue', 'Hall A', 'city', 'Johannesburg'),
+              'ticket_type', jsonb_build_object('name', 'pgTAP Outbox General'),
+              'ticket', jsonb_build_object('id', t.id),
+              'order', jsonb_build_object('id', t.order_id))
+       from t_tickets t join public.delegates d on d.id = t.delegate_id
+      order by d.email $$,
+  'each data snapshot holds what the template needs, for that delegate''s ticket'
 );
 
 select is(
   (select count(*)::int from public.audit_log
-    where action = 'complete_order' and source = 'function' and job = 'payfast-itn' and actor_kind = 'system'
+    where action = 'apply_payment' and source = 'function' and job = 'payfast-itn' and actor_kind = 'system'
       and ((entity = 'orders' and entity_id = (select id::text from t_order))
-        or (entity = 'ticket_types' and entity_id = (select id::text from public.ticket_types where name = 'pgTAP Outbox General'))
+        or (entity = 'seat_holds' and entity_id in (select h.id::text from public.seat_holds h
+                                                      join public.order_lines l on l.id = h.order_line_id
+                                                     where l.order_id = (select id from t_order)))
         or (entity = 'tickets' and entity_id in (select id::text from t_tickets))
-        or (entity = 'email_outbox' and entity_id in (select id::text from public.email_outbox where order_id = (select id from t_order))))),
-  5, 'complete_order audits the order, the ticket type, each ticket and the outbox row'
+        or (entity = 'email_outbox' and entity_id in (select id::text from public.email_outbox where order_id = (select id from t_order)))
+        or (entity = 'payments' and entity_id = (select r ->> 'payment_id' from t_paid)))),
+  7, 'apply_payment audits the order, the released hold, each ticket, each outbox row and the payment'
 );
 select is(
   (select count(*)::int from public.audit_log
     where source = 'sql'
-      and (entity_id = (select id::text from t_order) or entity_id in (select id::text from t_tickets))),
+      and (entity_id = (select id::text from t_order) or entity_id in (select id::text from t_tickets)
+           or entity_id = (select r ->> 'payment_id' from t_paid))),
   0, 'a purchase writes zero sql rows'
 );
 
 -- Repeat notice: nothing new
-select is((select count(*)::int from public.complete_order((select id from t_order), 'pf-outbox-1')), 0,
-  'a repeated complete_order returns no tickets');
-select is((select count(*)::int from public.email_outbox where order_id = (select id from t_order)), 1,
-  'a repeated complete_order enqueues nothing');
+select is(public.apply_payment((select id from t_order), 'payfast', 'pf-outbox-1', 70000, 0), (select r from t_paid),
+  'a repeated apply_payment returns the stored result');
+select is((select count(*)::int from public.tickets where order_id = (select id from t_order)), 2,
+  'a repeated apply_payment issues no ticket');
+select is((select count(*)::int from public.email_outbox where order_id = (select id from t_order)), 2,
+  'a repeated apply_payment enqueues nothing');
 select is(
-  (select count(*)::int from public.audit_log where action = 'complete_order' and entity_id = (select id::text from t_order)),
-  1, 'a repeated complete_order writes no audit row'
+  (select count(*)::int from public.audit_log where action = 'apply_payment' and entity_id = (select id::text from t_order)),
+  1, 'a repeated apply_payment writes no audit row'
 );
 
 -- ---------------------------------------------------------------------------
@@ -153,16 +185,17 @@ select is(
 -- ---------------------------------------------------------------------------
 select throws_ok($$ select * from public.claim_outbox(0) $$, 'P0001', 'INVALID_BATCH', 'claim_outbox rejects a batch of 0');
 
+-- E02: the purchase queued two rows (one per delegate), so both are due
 create temp table t_claim1 as select * from public.claim_outbox(10);
-select is((select count(*)::int from t_claim1), 1, 'claim_outbox claims the due row');
+select is((select count(*)::int from t_claim1), 2, 'claim_outbox claims the due rows');
 select results_eq(
   $$ select status, attempts, claimed_at = now() from public.email_outbox where order_id = (select id from t_order) $$,
-  $$ values ('sending'::text, 1, true) $$,
+  $$ values ('sending'::text, 1, true), ('sending'::text, 1, true) $$,
   'a claimed row is sending, attempts 1, claimed now'
 );
 select is(
-  (select count(*)::int from public.audit_log where action = 'claim_outbox' and entity_id = (select id::text from t_claim1)),
-  1, 'claim_outbox audits each claimed row'
+  (select count(*)::int from public.audit_log where action = 'claim_outbox' and entity_id in (select id::text from t_claim1)),
+  2, 'claim_outbox audits each claimed row'
 );
 select is((select count(*)::int from public.claim_outbox(10)), 0, 'a leased row is not claimed again');
 
@@ -189,7 +222,9 @@ select is((select count(*)::int from public.claim_outbox(5)), 0, 'a row not yet 
 -- ---------------------------------------------------------------------------
 -- mark_outbox_failed: backoff, then success on the 4th attempt (F0-REQ-09)
 -- ---------------------------------------------------------------------------
-create temp table t_row as select id from t_claim1;
+-- Follow one of the two claimed rows; the other stays leased (claimed now), so
+-- it is never due again in this transaction and the counts below hold.
+create temp table t_row as select id from t_claim1 order by id limit 1;
 
 select is(public.mark_outbox_failed((select id from t_row), 'HTTP 500 internal_server_error', false), 'pending',
   'a retryable failure returns the row to pending');

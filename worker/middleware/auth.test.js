@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPair } from 'jose';
 import worker from '../index.js';
 import { accessToken, bearer, createBackend, env, IDS, userToken, USERS } from '../test/fake-backend.js';
-import { run } from '../test/helpers.js';
+import { run, VALID_CHECKOUT } from '../test/helpers.js';
 import { roleAccess } from '../lib/roles.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -187,7 +187,7 @@ describe('public routes need no sign-in and ignore any token', () => {
       method: 'POST',
       path: '/api/checkout',
       headers: { 'content-type': 'application/json' },
-      body: { ticketTypeId: 10, quantity: 1, name: 'Guest Buyer', email: 'guest@example.com' },
+      body: VALID_CHECKOUT, // E02-REQ-12: no Authorization header
     });
     expect(r.status).toBe(200);
   });

@@ -42,11 +42,20 @@ LINK_SIGNING_SECRET=
 # Sign-in (E01). TURNSTILE_SITE_KEY is a public value in wrangler.jsonc vars:
 # locally Cloudflare's invisible always-pass test key. The browser reads it,
 # the Supabase URL and the publishable key from /api/config. Supabase verifies
-# the Turnstile token itself (supabase/config.jsonc `auth.captcha`), so no
-# Turnstile secret is needed here. Sign-in needs a Supabase project whose auth
+# the sign-in Turnstile token itself (supabase/config.jsonc `auth.captcha`). Sign-in needs a Supabase project whose auth
 # config matches supabase/config.jsonc and that signs tokens with ES256: the
 # Worker refuses HS256 tokens (401). For the local stack (`npx supabase start`,
 # Docker), first run `npx supabase gen signing-key --algorithm ES256` (writes
 # supabase/signing_keys.json, gitignored) and uncomment `signing_keys_path` in
 # your working copy of supabase/config.jsonc; do not commit that change, since
 # CI has no key file. Without it, local Auth signs HS256 and sign-in fails.
+
+# Checkout (E02): the Worker verifies the checkout Turnstile token itself, so
+# it needs the secret. Locally use Cloudflare's always-pass TEST secret, which
+# pairs with the test site key above. Without it, checkout answers 403.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
+# Optional: PayFast ITN source ranges (comma-separated CIDRs). Empty uses the
+# published list in worker/payfast.js. For a local tunnel test you may add the
+# tunnel's egress range; never widen it on staging or production.
+# PAYFAST_ITN_SOURCE_RANGES=

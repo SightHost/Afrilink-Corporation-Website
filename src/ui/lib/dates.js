@@ -86,3 +86,23 @@ export function formatSastDate(iso) {
 export function formatSastTime(iso) {
   return new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: SAST }).format(new Date(iso));
 }
+
+/**
+ * Date and time with the zone label, for deadlines: "31 Jan 2027, 23:59 SAST".
+ * Built from parts so the output does not depend on the ICU version's literals.
+ * @param {string} iso any ISO instant
+ */
+export function formatSastDateTime(iso) {
+  const parts = new Intl.DateTimeFormat(LOCALE, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: SAST,
+  }).formatToParts(new Date(iso));
+  /** @param {string} type */
+  const get = (type) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('day')} ${get('month')} ${get('year')}, ${get('hour')}:${get('minute')} ${SAST_LABEL}`;
+}

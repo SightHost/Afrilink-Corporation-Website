@@ -1,8 +1,10 @@
 -- pgTAP: E01 delegates and My Tickets (INV-7, INV-9, AD-16, AD-20, AD-27;
 -- E01-REQ-15, 16, 17, 19, 20; OKR-3).
 --
--- Structure; the email key; the paid-order trigger creating and linking the
--- buyer's delegate; the confirm-email link and its audit row; an unconfirmed
+-- Structure; the email key; the pay step creating and linking the buyer's
+-- delegate (E02 replaced the paid-order trigger with find_or_create_delegate,
+-- called by submit_checkout_details); the confirm-email link and its audit
+-- row; an unconfirmed
 -- account is not linked; an email change unlinks and relinks; the
 -- can_see_ticket truth table; my_tickets hides void tickets in the list and
 -- returns one by id; record_portal_action; update_my_details.
@@ -50,7 +52,12 @@ select policies_are('public', 'tickets', array['finance and event team read tick
   'tickets has the staff policy and the can_see_ticket policy');
 
 select has_trigger('public', 'delegates', 'delegates_audit_manual_edit', 'delegates has the manual-edit trigger');
-select has_trigger('public', 'orders', 'orders_sync_buyer_delegate', 'orders has the paid-order delegate trigger');
+-- E02 (20261216000000_e02_orders.sql) drops the paid-order trigger and its
+-- function: the buyer's delegate is created at the pay step instead
+select hasnt_trigger('public', 'orders', 'orders_sync_buyer_delegate', 'the paid-order delegate trigger is dropped by E02');
+select ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                       where n.nspname = 'public' and p.proname = 'sync_buyer_delegate'),
+  'sync_buyer_delegate is dropped by E02');
 select has_trigger('auth', 'users', 'auth_users_sync_delegate_link', 'auth.users has the delegate link trigger');
 
 create temp table t_fns (sig regprocedure, writes boolean, granted boolean);
@@ -61,7 +68,7 @@ insert into t_fns values
   ('public.update_my_details(text, text, text, text, text)', true, true),
   ('public.split_buyer_name(text)', false, false),
   ('public.sync_delegate_link()', true, false),
-  ('public.sync_buyer_delegate()', true, false);
+  ('public.find_or_create_delegate(text, text, text, text, text)', true, false);
 
 select ok((select prosecdef from pg_proc where oid = sig), format('%s is security definer', sig)) from t_fns;
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = sig), format('%s sets search_path to empty', sig)) from t_fns;
@@ -109,6 +116,33 @@ create function pgtap_e01_del.id(p_k text) returns uuid
 language sql stable as $f$ select v from pgtap_e01_del.ids where k = p_k $f$;
 grant execute on function pgtap_e01_del.id(text) to authenticated;
 
+-- Checkout helpers (E02): hold seats of the pass, name them, pay
+create function pgtap_e01_del.hold(p_qty int) returns uuid
+language sql volatile as $f$
+  select (public.create_checkout_order(jsonb_build_array(jsonb_build_object(
+            'ticket_type_id', (select id from public.ticket_types where name = 'pgTAP Delegate Pass'),
+            'quantity', p_qty))) ->> 'order_id')::uuid
+$f$;
+-- Seat n is named "Seat <n>" with the n-th email; an existing delegate keeps
+-- their own name (find_or_create_delegate never changes a row)
+create function pgtap_e01_del.details(p_order uuid, p_first text, p_last text, p_email text, p_phone text, p_seats text[])
+returns void language plpgsql volatile as $f$
+begin
+  perform public.submit_checkout_details(
+    p_order,
+    jsonb_build_object('first_name', p_first, 'last_name', p_last, 'email', p_email, 'phone', p_phone),
+    (select jsonb_agg(jsonb_build_object(
+              'ticket_type_id', (select id from public.ticket_types where name = 'pgTAP Delegate Pass'),
+              'first_name', 'Seat', 'last_name', s.n::text, 'email', s.email) order by s.n)
+       from unnest(p_seats) with ordinality as s(email, n)),
+    '{"given": false, "wording_version": "pgtap-v1"}'::jsonb);
+end $f$;
+create function pgtap_e01_del.pay(p_order uuid, p_ref text) returns void
+language plpgsql volatile as $f$
+begin
+  perform public.apply_payment(p_order, 'payfast', p_ref, (select amount_cents from public.orders where id = p_order), 0);
+end $f$;
+
 -- Users: Thandi (account created unconfirmed, confirmed later), Sipho
 -- (confirmed before paying), a plain signed-in user with no delegate.
 insert into pgtap_e01_del.ids values
@@ -117,42 +151,59 @@ insert into pgtap_e01_del.ids values
   ('u_plain',  '00000000-0000-4000-8000-00000000d103');
 
 -- ---------------------------------------------------------------------------
--- Paid order → buyer delegate (E01-REQ-17)
+-- Pay step → buyer delegate (E01-REQ-17). Before E02 the delegate was made
+-- when the order became paid (sync_buyer_delegate); since E02 the pay step
+-- (submit_checkout_details → find_or_create_delegate) makes it, with the
+-- first and last name as entered (no name split), job guest-checkout.
+-- Thandi names herself on her first order's seat.
 -- ---------------------------------------------------------------------------
-create temp table t_thandi_order as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 1, 'Thandi Mokoena Dube', ' Thandi@Example.com ', ' 082 000 0001 ');
-insert into pgtap_e01_del.ids select 'o_thandi', id from t_thandi_order;
+insert into pgtap_e01_del.ids select 'o_thandi', pgtap_e01_del.hold(1);
 
 select is((select count(*)::int from public.delegates where email = 'thandi@example.com'), 0,
-  'a pending order creates no delegate');
+  'holding seats creates no delegate');
 
-create temp table t_thandi_tickets as select * from public.complete_order((select id from t_thandi_order), 'pf-del-1');
-insert into pgtap_e01_del.ids select 't_bought', id from t_thandi_tickets;
-
+select lives_ok(
+  $$ select pgtap_e01_del.details(pgtap_e01_del.id('o_thandi'), 'Thandi', 'Mokoena Dube', ' Thandi@Example.com ',
+                                  ' 082 000 0001 ', array['thandi@example.com']) $$,
+  'Thandi submits her details and names herself');
 select results_eq(
   $$ select email, first_name, last_name, phone, user_id from public.delegates where email = 'thandi@example.com' $$,
   $$ values ('thandi@example.com'::text, 'Thandi'::text, 'Mokoena Dube'::text, '082 000 0001'::text, null::uuid) $$,
-  'paying creates the buyer''s delegate from the lower-cased email, split name and phone; no account, so not linked'
+  'the pay step creates the buyer''s delegate from the lower-cased email, name and phone; no account, so not linked'
 );
 insert into pgtap_e01_del.ids select 'd_thandi', id from public.delegates where email = 'thandi@example.com';
 select results_eq(
   $$ select action, actor_kind, job, source from public.audit_log
       where entity = 'delegates' and entity_id = (select v::text from pgtap_e01_del.ids where k = 'd_thandi') $$,
-  $$ values ('create_delegate'::text, 'system'::text, 'delegate-link'::text, 'function'::text) $$,
+  $$ values ('create_delegate'::text, 'system'::text, 'guest-checkout'::text, 'function'::text) $$,
   'creating the buyer delegate writes one create_delegate audit row and no sql row'
 );
+select is((select buyer_delegate_id from public.orders where id = pgtap_e01_del.id('o_thandi')), pgtap_e01_del.id('d_thandi'),
+  'the order points at the buyer''s delegate');
 
--- A second paid order for the same email adds no delegate
-create temp table t_thandi_order2 as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 1, 'T. Mokoena', 'thandi@example.com');
-create temp table t_thandi_tickets2 as select * from public.complete_order((select id from t_thandi_order2), 'pf-del-2');
-insert into pgtap_e01_del.ids select 't_bought2', id from t_thandi_tickets2;
+select lives_ok($$ select pgtap_e01_del.pay(pgtap_e01_del.id('o_thandi'), 'pf-del-1') $$, 'Thandi pays');
+insert into pgtap_e01_del.ids select 't_bought', id from public.tickets where order_id = pgtap_e01_del.id('o_thandi');
+
+-- A second order for the same email adds no delegate. Its seat is named to a
+-- guest, so Thandi sees it only as the buyer.
+insert into pgtap_e01_del.ids select 'o_thandi2', pgtap_e01_del.hold(1);
+select lives_ok(
+  $$ select pgtap_e01_del.details(pgtap_e01_del.id('o_thandi2'), 'T.', 'Mokoena', 'thandi@example.com', null,
+                                  array['guest@example.com']) $$,
+  'a second order for the same email');
+select lives_ok($$ select pgtap_e01_del.pay(pgtap_e01_del.id('o_thandi2'), 'pf-del-2') $$, 'the second order is paid');
+insert into pgtap_e01_del.ids select 't_bought2', id from public.tickets where order_id = pgtap_e01_del.id('o_thandi2');
 select is((select count(*)::int from public.delegates where email = 'thandi@example.com'), 1,
   'a second paid order for the same email keeps one delegate');
 select is((select first_name from public.delegates where email = 'thandi@example.com'), 'Thandi',
   'and does not overwrite the delegate''s details');
+
+-- A pre-E02 ticket on that order: no delegate, no order line (as the E02
+-- backfill leaves legacy tickets). Its holder is the order's buyer.
+insert into public.tickets (order_id, ticket_type_id, gross_cents, vat_cents)
+values (pgtap_e01_del.id('o_thandi2'), (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 10000, 1304);
+insert into pgtap_e01_del.ids
+select 't_legacy', id from public.tickets where order_id = pgtap_e01_del.id('o_thandi2') and delegate_id is null;
 
 -- ---------------------------------------------------------------------------
 -- Confirm-email link (E01-REQ-17)
@@ -180,41 +231,58 @@ select is((select count(*)::int from public.audit_log
   'an update that changes neither email nor confirmation writes no link row');
 
 -- ---------------------------------------------------------------------------
--- Confirmed account before paying (E01-REQ-17)
+-- Confirmed account before paying (E01-REQ-17). E02 asks for first and last
+-- name separately, so the old one-word-name case (no last name) is gone.
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at) values (pgtap_e01_del.id('u_sipho'), 'sipho@example.com', now());
-create temp table t_sipho_order as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 1, 'Sipho', 'sipho@example.com');
-create temp table t_sipho_tickets as select * from public.complete_order((select id from t_sipho_order), 'pf-del-3');
-insert into pgtap_e01_del.ids select 't_sipho', id from t_sipho_tickets;
+insert into pgtap_e01_del.ids select 'o_sipho', pgtap_e01_del.hold(1);
+select lives_ok(
+  $$ select pgtap_e01_del.details(pgtap_e01_del.id('o_sipho'), 'Sipho', 'Dlamini', 'sipho@example.com', null,
+                                  array['sipho@example.com']) $$,
+  'Sipho submits his details');
+select lives_ok($$ select pgtap_e01_del.pay(pgtap_e01_del.id('o_sipho'), 'pf-del-3') $$, 'Sipho pays');
+insert into pgtap_e01_del.ids select 't_sipho', id from public.tickets where order_id = pgtap_e01_del.id('o_sipho');
 insert into pgtap_e01_del.ids select 'd_sipho', id from public.delegates where email = 'sipho@example.com';
 
 select results_eq(
   $$ select first_name, last_name, user_id from public.delegates where email = 'sipho@example.com' $$,
-  $$ values ('Sipho'::text, null::text, '00000000-0000-4000-8000-00000000d102'::uuid) $$,
-  'paying with a confirmed account''s email creates and links the delegate (one-word name: no last name)'
+  $$ values ('Sipho'::text, 'Dlamini'::text, '00000000-0000-4000-8000-00000000d102'::uuid) $$,
+  'buying with a confirmed account''s email creates and links the delegate'
+);
+select results_eq(
+  $$ select actor_kind, job, changed_fields from public.audit_log
+      where action = 'link_delegate' and entity_id = (select v::text from pgtap_e01_del.ids where k = 'd_sipho') $$,
+  $$ values ('system'::text, 'guest-checkout'::text, array['user_id', 'linked_at']::text[]) $$,
+  'the pay-step link writes one link_delegate audit row'
 );
 
 -- ---------------------------------------------------------------------------
 -- Tickets for the truth table (E01-REQ-15): another buyer's order with two
--- tickets, both named to Thandi, one of them void.
+-- seats, both named to Thandi (E02 names seats at checkout; E01 set
+-- delegate_id by hand), one of them then voided.
 -- ---------------------------------------------------------------------------
-create temp table t_other_order as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 2, 'Office Manager', 'office@example.com');
-create temp table t_other_tickets as select * from public.complete_order((select id from t_other_order), 'pf-del-4');
-insert into pgtap_e01_del.ids select 't_named', id from t_other_tickets order by id limit 1;
-insert into pgtap_e01_del.ids select 't_void', id from t_other_tickets order by id desc limit 1;
-update public.tickets set delegate_id = pgtap_e01_del.id('d_thandi')
- where id in (pgtap_e01_del.id('t_named'), pgtap_e01_del.id('t_void'));
+insert into pgtap_e01_del.ids select 'o_other', pgtap_e01_del.hold(2);
+select lives_ok(
+  $$ select pgtap_e01_del.details(pgtap_e01_del.id('o_other'), 'Office', 'Manager', 'office@example.com', null,
+                                  array['thandi@example.com', 'Thandi@Example.com']) $$,
+  'an office manager names Thandi on both seats');
+select lives_ok($$ select pgtap_e01_del.pay(pgtap_e01_del.id('o_other'), 'pf-del-4') $$, 'the office order is paid');
+insert into pgtap_e01_del.ids
+select 't_named', id from public.tickets where order_id = pgtap_e01_del.id('o_other') order by id limit 1;
+insert into pgtap_e01_del.ids
+select 't_void', id from public.tickets where order_id = pgtap_e01_del.id('o_other') order by id desc limit 1;
+select is((select count(*)::int from public.tickets where order_id = pgtap_e01_del.id('o_other')
+            and delegate_id = pgtap_e01_del.id('d_thandi')), 2, 'both office tickets name Thandi''s delegate');
 update public.tickets set voided_at = now() where id = pgtap_e01_del.id('t_void');
--- An unpaid order bought by Thandi
-create temp table t_pending as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 1, 'Thandi', 'thandi@example.com');
-insert into public.tickets (order_id) select id from t_pending;
-insert into pgtap_e01_del.ids select 't_unpaid', t.id from public.tickets t where t.order_id = (select id from t_pending);
+-- An unpaid order bought by Thandi, with a ticket row added by hand
+insert into pgtap_e01_del.ids select 'o_pending', pgtap_e01_del.hold(1);
+select lives_ok(
+  $$ select pgtap_e01_del.details(pgtap_e01_del.id('o_pending'), 'Thandi', 'Mokoena', 'thandi@example.com', null,
+                                  array['pending-seat@example.com']) $$,
+  'Thandi starts an order she does not pay');
+insert into public.tickets (order_id, ticket_type_id, gross_cents, vat_cents)
+values (pgtap_e01_del.id('o_pending'), (select id from public.ticket_types where name = 'pgTAP Delegate Pass'), 10000, 1304);
+insert into pgtap_e01_del.ids select 't_unpaid', t.id from public.tickets t where t.order_id = pgtap_e01_del.id('o_pending');
 
 insert into auth.users (id, email, email_confirmed_at) values (pgtap_e01_del.id('u_plain'), 'plain-del@example.com', now());
 
@@ -224,7 +292,9 @@ insert into auth.users (id, email, email_confirmed_at) values (pgtap_e01_del.id(
 set local role authenticated;
 
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-00000000d101","role":"authenticated"}';
-select is(public.can_see_ticket(pgtap_e01_del.id('t_bought')), true, 'the buyer sees a legacy ticket on their order');
+select is(public.can_see_ticket(pgtap_e01_del.id('t_bought')), true, 'the buyer sees a ticket on their order named to herself');
+select is(public.can_see_ticket(pgtap_e01_del.id('t_bought2')), true, 'the buyer sees a ticket on their order named to someone else');
+select is(public.can_see_ticket(pgtap_e01_del.id('t_legacy')), true, 'the buyer sees a legacy (unnamed) ticket on their order');
 select is(public.can_see_ticket(pgtap_e01_del.id('t_named')), true, 'the named delegate sees a ticket on someone else''s order');
 select is(public.can_see_ticket(pgtap_e01_del.id('t_void')), true, 'the named delegate can still see their void ticket');
 select is(public.can_see_ticket(pgtap_e01_del.id('t_sipho')), false, 'a delegate cannot see a stranger''s ticket');
@@ -235,13 +305,15 @@ select results_eq(
   $$ select * from (values
        (pgtap_e01_del.id('t_bought'), 'active'::text, 'Thandi Mokoena Dube'::text, 'pgTAP Delegate Pass'::text,
         'pgTAP Delegates Summit'::text, 'Hall A'::text, 'Johannesburg'::text),
-       (pgtap_e01_del.id('t_bought2'), 'active'::text, 'T. Mokoena'::text, 'pgTAP Delegate Pass'::text,
+       (pgtap_e01_del.id('t_bought2'), 'active'::text, 'Seat 1'::text, 'pgTAP Delegate Pass'::text,
+        'pgTAP Delegates Summit'::text, 'Hall A'::text, 'Johannesburg'::text),
+       (pgtap_e01_del.id('t_legacy'), 'active'::text, 'T. Mokoena'::text, 'pgTAP Delegate Pass'::text,
         'pgTAP Delegates Summit'::text, 'Hall A'::text, 'Johannesburg'::text),
        (pgtap_e01_del.id('t_named'), 'active'::text, 'Thandi Mokoena Dube'::text, 'pgTAP Delegate Pass'::text,
         'pgTAP Delegates Summit'::text, 'Hall A'::text, 'Johannesburg'::text)
      ) v(id, state, holder, tt, title, venue, city)
      order by (select created_at from public.tickets t where t.id = v.id), v.id $$,
-  'my_tickets lists the live named ticket and the bought ones (legacy holder: the buyer name); not the void one, nor the unpaid order''s'
+  'my_tickets lists the live named tickets and the bought ones (holder: the named delegate, else the buyer name); not the void one, nor the unpaid order''s'
 );
 select results_eq(
   $$ select id, state from public.my_tickets(pgtap_e01_del.id('t_void')) $$,
@@ -253,8 +325,8 @@ select is_empty($$ select * from public.my_tickets(pgtap_e01_del.id('t_unpaid'))
 select is_empty($$ select * from public.my_tickets(gen_random_uuid()) $$, 'my_tickets(unknown id) → no row');
 
 -- RLS on tickets and delegates for a linked delegate
-select is((select count(*)::int from public.tickets), 5,
-  'Thandi selects exactly the tickets can_see_ticket allows (bought x2, named, void, unpaid)');
+select is((select count(*)::int from public.tickets), 6,
+  'Thandi selects exactly the tickets can_see_ticket allows (bought x2, legacy, named, void, unpaid)');
 select is((select count(*)::int from public.delegates), 1, 'Thandi selects only her own delegate row');
 select is((select count(*)::int from public.portal_actions), 0, 'a delegate cannot read portal_actions');
 
@@ -343,7 +415,7 @@ select is((select count(*)::int from public.portal_actions where action = 'detai
   'each save writes one details_saved action');
 select results_eq(
   $$ select first_name, last_name, phone from public.delegates where email = 'sipho@example.com' $$,
-  $$ values ('Sipho'::text, null::text, null::text) $$,
+  $$ values ('Sipho'::text, 'Dlamini'::text, null::text) $$,
   'another delegate''s row is untouched'
 );
 

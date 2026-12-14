@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, XCircle, Loader2, Ticket } from 'lucide-react';
-import CTAButton from '../components/CTAButton';
+import { CheckCircle2, Clock, XCircle, Ticket } from 'lucide-react';
 import { fetchOrder, formatEventDate, formatZAR } from '../lib/eventsApi';
 import { withBase } from '../lib/paths';
-import { Card } from '../ui/index.js';
+import { Button, Card, Spinner } from '../ui/index.js';
+import { clearCart } from './checkout/cart.js';
+
+export const CANCELLED_TEXT = "Payment not completed. You weren't charged.";
+
+/** Name the link after its delegate: "Thandi Mokoena's ticket" (EXPERIENCE.md voice). */
+export const ticketLabel = (/** @type {string | null} */ name, /** @type {number} */ i) => (name ? `${name}'s ticket` : `Ticket ${i + 1}`);
 
 // PayFast sends the buyer back here. The page never trusts the redirect itself:
 // it asks the server, which only marks an order paid after PayFast's ITN.
-export default function EventCheckoutResultPage({ variant, onNavigate }) {
+export default function EventCheckoutResultPage({ variant, onNavigate, now = Date.now, pollMs = 2500 }) {
   const [order, setOrder] = useState(null);
   const [phase, setPhase] = useState('loading'); // loading | paid | waiting | cancelled | unknown
 
@@ -19,93 +24,123 @@ export default function EventCheckoutResultPage({ variant, onNavigate }) {
     }
     let attempts = 0;
     let timer;
+    let stopped = false;
     const poll = async () => {
       attempts += 1;
       try {
         const o = await fetchOrder(id);
+        if (stopped) return;
         setOrder(o);
-        if (o.status === 'paid') return setPhase('paid');
+        if (o.status === 'paid') {
+          if (o.eventSlug) clearCart(o.eventSlug); // the cart is done with (E02-REQ-27)
+          return setPhase('paid');
+        }
         if (variant === 'cancelled' || o.status === 'failed' || o.status === 'expired') return setPhase('cancelled');
         // PayFast's notification can arrive a few seconds after the redirect
-        if (attempts < 12) {
-          setPhase('waiting');
-          timer = setTimeout(poll, 2500);
-        } else setPhase('waiting');
+        setPhase('waiting');
+        if (attempts < 12) timer = setTimeout(poll, pollMs);
       } catch {
-        setPhase(variant === 'cancelled' ? 'cancelled' : 'unknown');
+        if (!stopped) setPhase(variant === 'cancelled' ? 'cancelled' : 'unknown');
       }
     };
     poll();
-    return () => clearTimeout(timer);
-  }, [variant]);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [variant, pollMs]);
 
-  const card = 'max-w-xl w-full bg-afrilink-surface rounded-2xl border border-afrilink-grey-light shadow-card p-8 sm:p-10 text-center';
+  const card = 'max-w-xl w-full p-8 sm:p-10 text-center';
+  const holdLive = Boolean(order && order.status === 'pending' && order.holdExpiresAt && Date.parse(order.holdExpiresAt) > now() && order.eventSlug);
+  const delegateTickets = order?.delegateTickets ?? (order?.tickets ?? []).map((id) => ({ id, holderName: null }));
 
   return (
-    <div className="min-h-screen bg-afrilink-cream/50 pt-36 lg:pt-44 pb-24 px-4 flex justify-center">
+    <div className="min-h-screen bg-surface-muted pt-36 lg:pt-44 pb-24 px-4 flex justify-center">
       {phase === 'loading' && (
         <Card className={card}>
-          <Loader2 className="w-10 h-10 text-afrilink-orange-strong animate-spin mx-auto mb-4" />
-          <p className="text-afrilink-fg-60">Checking your order…</p>
+          <Spinner size="lg" label="Checking your order" />
+          <p className="mt-4 text-body-app text-text-muted">Checking your order…</p>
         </Card>
       )}
 
       {phase === 'paid' && order && (
         <Card className={card}>
-          <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto mb-4" />
-          <h1 className="font-heading text-3xl font-semibold text-afrilink-fg mb-2">You're booked!</h1>
-          <p className="text-afrilink-fg-80 mb-6">
-            Payment received for <strong>{order.quantity} × {order.ticketType}</strong> ({formatZAR(order.amountCents)}). We've emailed your tickets too.
+          <CheckCircle2 aria-hidden="true" className="w-14 h-14 text-status-success-fg mx-auto mb-4" />
+          <h1 className="text-title-lg text-text mb-2">You're booked</h1>
+          <p className="text-body-app text-text-secondary mb-6">
+            Payment received for <strong>{order.quantity} × {order.ticketType}</strong> ({formatZAR(order.amountCents)}). Each person gets their own ticket by email too.
           </p>
           {order.event && (
-            <div className="rounded-lg bg-afrilink-cream/60 p-4 mb-6 text-left">
-              <div className="font-semibold text-afrilink-fg">{order.event.title}</div>
-              <div className="text-sm text-afrilink-fg-60">{formatEventDate(order.event.starts_at)}</div>
+            <div className="rounded-md bg-surface-muted p-4 mb-6 text-left">
+              <div className="font-semibold text-text">{order.event.title}</div>
+              <div className="text-body-sm text-text-muted">{formatEventDate(order.event.starts_at)}</div>
             </div>
           )}
-          <div className="space-y-2 mb-8">
-            {order.tickets.map((id, i) => (
-              <a
-                key={id}
-                href={withBase(`/events/ticket/?id=${id}`)}
-                className="flex items-center justify-between gap-3 rounded-lg border border-afrilink-grey px-4 py-3 hover:border-afrilink-orange transition-colors"
-              >
-                <span className="inline-flex items-center gap-2 font-semibold text-afrilink-fg"><Ticket className="w-4 h-4 text-afrilink-orange" /> Ticket {i + 1}</span>
-                <span className="text-sm text-afrilink-orange-strong font-semibold">View QR code →</span>
-              </a>
+          <ul className="space-y-2 mb-8 text-left">
+            {delegateTickets.map((t, i) => (
+              <li key={t.id}>
+                <Button
+                  variant="outline"
+                  fullWidth
+                  href={withBase(`/events/ticket/?id=${t.id}`)}
+                  leadingIcon={<Ticket aria-hidden="true" className="w-4 h-4" />}
+                  className="justify-between"
+                >
+                  {ticketLabel(t.holderName, i)}
+                </Button>
+              </li>
             ))}
-          </div>
-          <CTAButton variant="outline" size="md" onClick={() => onNavigate('events')}>Back to events</CTAButton>
+          </ul>
+          <Button variant="outline" onPress={() => onNavigate?.('events')}>
+            Back to events
+          </Button>
         </Card>
       )}
 
       {phase === 'waiting' && (
         <Card className={card}>
-          <Clock className="w-14 h-14 text-afrilink-orange-strong mx-auto mb-4" />
-          <h1 className="font-heading text-3xl font-semibold text-afrilink-fg mb-2">Confirming your payment</h1>
-          <p className="text-afrilink-fg-80 mb-2">We're waiting for PayFast to confirm your payment. This usually takes a few seconds.</p>
-          <p className="text-afrilink-fg-60 text-sm mb-8">
-            You can close this page. Your tickets will be emailed as soon as payment is confirmed. If they haven't arrived within an hour, please contact us with reference <span className="font-mono">{order?.id}</span>.
+          <Clock aria-hidden="true" className="w-14 h-14 text-text-link mx-auto mb-4" />
+          <h1 className="text-title-lg text-text mb-2">Confirming your payment</h1>
+          <p className="text-body-app text-text-secondary mb-2">We're waiting for PayFast to confirm your payment. This usually takes a few seconds.</p>
+          <p className="text-body-sm text-text-muted mb-8">
+            You can close this page. Tickets are emailed as soon as payment is confirmed. If they haven't arrived within an hour, contact us with reference <span className="font-mono">{order?.id}</span>.
           </p>
-          <CTAButton variant="outline" size="md" onClick={() => window.location.reload()}>Check again</CTAButton>
+          <Button variant="outline" onPress={() => window.location.reload()}>
+            Check again
+          </Button>
         </Card>
       )}
 
       {phase === 'cancelled' && (
         <Card className={card}>
-          <XCircle className="w-14 h-14 text-afrilink-fg-60 mx-auto mb-4" />
-          <h1 className="font-heading text-3xl font-semibold text-afrilink-fg mb-2">Payment not completed</h1>
-          <p className="text-afrilink-fg-80 mb-8">Your payment was cancelled, so you have not been charged. Your seats have been released.</p>
-          <CTAButton variant="orange" size="md" onClick={() => onNavigate('events')}>Back to events</CTAButton>
+          <XCircle aria-hidden="true" className="w-14 h-14 text-text-muted mx-auto mb-4" />
+          <h1 className="text-title-lg text-text mb-2">{CANCELLED_TEXT}</h1>
+          {holdLive ? (
+            <>
+              <p className="text-body-app text-text-secondary mb-8">Your seats are still held, and your details are saved. You can go back and pay.</p>
+              <Button variant="primary" href={withBase(`/events/checkout/?event=${encodeURIComponent(order.eventSlug)}&resume=review`)}>
+                Back to your tickets choice
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-body-app text-text-secondary mb-8">Your seats have been released.</p>
+              <Button variant="primary" onPress={() => onNavigate?.('events')}>
+                Back to events
+              </Button>
+            </>
+          )}
         </Card>
       )}
 
       {phase === 'unknown' && (
         <Card className={card}>
-          <XCircle className="w-14 h-14 text-afrilink-fg-60 mx-auto mb-4" />
-          <h1 className="font-heading text-3xl font-semibold text-afrilink-fg mb-2">Order not found</h1>
-          <p className="text-afrilink-fg-80 mb-8">We couldn't find this order. If you were charged, please contact us and we'll sort it out.</p>
-          <CTAButton variant="orange" size="md" onClick={() => onNavigate('contact')}>Contact Us</CTAButton>
+          <XCircle aria-hidden="true" className="w-14 h-14 text-text-muted mx-auto mb-4" />
+          <h1 className="text-title-lg text-text mb-2">Order not found</h1>
+          <p className="text-body-app text-text-secondary mb-8">We couldn't find this order. If you were charged, contact us and we'll sort it out.</p>
+          <Button variant="primary" onPress={() => onNavigate?.('contact')}>
+            Contact us
+          </Button>
         </Card>
       )}
     </div>

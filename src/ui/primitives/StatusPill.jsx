@@ -2,7 +2,7 @@
 // StatusPill (EXPERIENCE.md "Badge / StatusPill"): the one place a domain
 // state gets its words and tone. The words are always shown, with a dot, so
 // state is never colour alone (INV-14). Kinds arrive with their epics; E01
-// brings `ticket`.
+// brings `ticket`; E02 brings `ticketType` and `order`.
 import React from 'react';
 import { Badge } from './Badge.jsx';
 
@@ -13,6 +13,20 @@ export const STATUS_PILL_STATES = {
     checked_in: ['info', 'Checked in'],
     void: ['neutral', 'Void'],
     unassigned: ['warning', 'Needs a name'],
+  },
+  ticketType: {
+    on_sale: ['success', 'On sale'],
+    early_bird: ['brand', 'Early-bird'],
+    few_left: ['warning', 'Few left'],
+    sold_out: ['neutral', 'Sold out'],
+    sales_closed: ['neutral', 'Sales closed'],
+    not_yet: ['info', 'Not yet on sale'],
+  },
+  order: {
+    pending: ['warning', 'Pending'],
+    paid: ['success', 'Paid'],
+    expired: ['neutral', 'Expired'],
+    failed: ['neutral', 'Not completed'],
   },
 };
 

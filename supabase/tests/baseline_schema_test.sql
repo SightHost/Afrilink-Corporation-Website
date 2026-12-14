@@ -28,16 +28,24 @@ select columns_are('public', 'events', array[
   'id', 'slug', 'title', 'summary', 'description', 'venue', 'city', 'starts_at', 'ends_at',
   'cover_image_url', 'published', 'featured', 'created_at'
 ], 'events has the baseline columns');
+-- E02 (20261216000000_e02_orders.sql) drops the stored `sold` counter (AD-19)
+-- and adds the sales start and early-bird window.
 select columns_are('public', 'ticket_types', array[
-  'id', 'event_id', 'name', 'description', 'price_cents', 'capacity', 'sold', 'sales_end_at', 'sort_order'
-], 'ticket_types has the baseline columns');
+  'id', 'event_id', 'name', 'description', 'price_cents', 'capacity', 'sales_end_at', 'sort_order',
+  'sales_start_at', 'early_bird_price_cents', 'early_bird_ends_at'
+], 'ticket_types has the baseline columns (less sold) plus the E02 sales window');
+select hasnt_column('public', 'ticket_types', 'sold', 'ticket_types.sold is dropped by E02 (availability is derived)');
+-- E02 adds hold_expires_at and buyer_delegate_id to orders
 select columns_are('public', 'orders', array[
   'id', 'ticket_type_id', 'quantity', 'amount_cents', 'buyer_name', 'buyer_email', 'buyer_phone',
-  'status', 'pf_payment_id', 'created_at', 'paid_at'
-], 'orders has the baseline columns');
--- E01 story 2 (20261215010000_e01_delegates.sql) adds delegate_id and voided_at
-select columns_are('public', 'tickets', array['id', 'order_id', 'checked_in_at', 'created_at', 'delegate_id', 'voided_at'],
-  'tickets has the baseline columns plus the E01 delegate and void columns');
+  'status', 'pf_payment_id', 'created_at', 'paid_at', 'hold_expires_at', 'buyer_delegate_id'
+], 'orders has the baseline columns plus the E02 hold and buyer delegate columns');
+-- E01 story 2 (20261215010000_e01_delegates.sql) adds delegate_id and voided_at;
+-- E02 adds order_line_id, ticket_type_id and the ticket's own gross and VAT cents
+select columns_are('public', 'tickets', array[
+  'id', 'order_id', 'checked_in_at', 'created_at', 'delegate_id', 'voided_at',
+  'order_line_id', 'ticket_type_id', 'gross_cents', 'vat_cents'
+], 'tickets has the baseline columns plus the E01 and E02 columns');
 select columns_are('public', 'event_media', array['id', 'event_id', 'url', 'caption', 'sort_order'],
   'event_media has the baseline columns');
 
@@ -65,32 +73,44 @@ select ok(
   (select coalesce('security_invoker=true' = any(reloptions), false) from pg_class where oid = 'public.ticket_availability'::regclass),
   'ticket_availability is security_invoker'
 );
+-- E02 (20261216000000_e02_orders.sql) redefines remaining as
+-- available_seats(type) = capacity - non-void tickets - live seat holds, and
+-- makes the view server-only (it calls a service_role-only function).
+select ok(has_table_privilege('service_role', 'public.ticket_availability', 'select'), 'service_role can read ticket_availability');
+select ok(not has_table_privilege(r, 'public.ticket_availability', 'select'), format('%s cannot read ticket_availability', r))
+  from unnest(array['anon', 'authenticated']) as r;
 
 -- ---------------------------------------------------------------------------
 -- Functions and their revoked grants
 -- ---------------------------------------------------------------------------
-select has_function('public', 'create_order', array['bigint', 'integer', 'text', 'text', 'text'], 'create_order exists');
-select has_function('public', 'complete_order', array['uuid', 'text'], 'complete_order exists');
-select is_definer('public', 'create_order', array['bigint', 'integer', 'text', 'text', 'text'], 'create_order is security definer');
-select is_definer('public', 'complete_order', array['uuid', 'text'], 'complete_order is security definer');
+-- E02 drops the baseline create_order (20261216000000_e02_orders.sql) and
+-- complete_order (20261216010000_e02_payments.sql). Their successors are
+-- create_checkout_order (hold seats) and apply_payment (pay, issue tickets);
+-- submit_checkout_details names the delegates in between.
+select ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                       where n.nspname = 'public' and p.proname in ('create_order', 'complete_order')),
+  'create_order and complete_order are dropped by E02');
+select has_function('public', 'create_checkout_order', array['jsonb', 'uuid'], 'create_checkout_order exists');
+select has_function('public', 'submit_checkout_details', array['uuid', 'jsonb', 'jsonb', 'jsonb'], 'submit_checkout_details exists');
+select has_function('public', 'apply_payment', array['uuid', 'text', 'text', 'integer', 'integer', 'uuid'], 'apply_payment exists');
 
-select ok(not has_function_privilege('anon', 'public.create_order(bigint, integer, text, text, text)', 'execute'),
-  'anon cannot execute create_order');
-select ok(not has_function_privilege('authenticated', 'public.create_order(bigint, integer, text, text, text)', 'execute'),
-  'authenticated cannot execute create_order');
-select ok(not has_function_privilege('anon', 'public.complete_order(uuid, text)', 'execute'),
-  'anon cannot execute complete_order');
-select ok(not has_function_privilege('authenticated', 'public.complete_order(uuid, text)', 'execute'),
-  'authenticated cannot execute complete_order');
+create temp table t_booking_fns (sig regprocedure);
+insert into t_booking_fns values
+  ('public.create_checkout_order(jsonb, uuid)'),
+  ('public.submit_checkout_details(uuid, jsonb, jsonb, jsonb)'),
+  ('public.apply_payment(uuid, text, text, integer, integer, uuid)');
+
+select ok((select prosecdef from pg_proc where oid = sig), format('%s is security definer', sig)) from t_booking_fns;
+select ok(not has_function_privilege(r, sig, 'execute'), format('%s cannot execute %s', r, sig))
+  from t_booking_fns, unnest(array['anon', 'authenticated']) as r;
 select ok(
   not exists (
     select 1
       from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-     where p.oid in ('public.create_order(bigint, integer, text, text, text)'::regprocedure,
-                     'public.complete_order(uuid, text)'::regprocedure)
+     where p.oid in (select sig from t_booking_fns)
        and a.grantee = 0 and a.privilege_type = 'EXECUTE'
   ),
-  'PUBLIC holds no execute grant on create_order or complete_order'
+  'PUBLIC holds no execute grant on the booking functions'
 );
 
 -- ---------------------------------------------------------------------------
@@ -139,7 +159,10 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------
--- Behaviour: create_order -> complete_order, SOLD_OUT, idempotent repeat
+-- Behaviour: hold -> details -> pay, SOLD_OUT, idempotent repeat.
+-- E02 replaced create_order -> complete_order with create_checkout_order ->
+-- submit_checkout_details -> apply_payment; the same rules are checked on
+-- the new path (e02_checkout_test.sql and e02_payments_test.sql go deeper).
 -- ---------------------------------------------------------------------------
 insert into public.events (slug, title, starts_at, published)
 values ('pgtap-event', 'pgTAP event', now() + interval '30 days', true);
@@ -150,60 +173,93 @@ values ('pgtap-draft', 'pgTAP draft', now() + interval '30 days', false);
 insert into public.ticket_types (event_id, name, price_cents, capacity)
 select id, 'pgTAP Draft', 10000, 2 from public.events where slug = 'pgtap-draft';
 
-create temp table t_order as
-select * from public.create_order(
-  (select id from public.ticket_types where name = 'pgTAP General'),
-  2, '  Test Buyer ', ' Buyer@Example.COM ', '  '
-);
+create schema pgtap_base;
+-- p_lines for one ticket type
+create function pgtap_base.line(p_type text, p_qty int) returns jsonb
+language sql stable as $f$
+  select jsonb_build_array(jsonb_build_object(
+    'ticket_type_id', (select id from public.ticket_types where name = p_type), 'quantity', p_qty))
+$f$;
 
-select is((select count(*)::int from t_order), 1, 'create_order returns one order');
-select is((select status from t_order), 'pending', 'the new order is pending');
-select is((select amount_cents from t_order), 20000, 'amount is price x quantity');
-select is((select buyer_name from t_order), 'Test Buyer', 'buyer name is trimmed');
-select is((select buyer_email from t_order), 'buyer@example.com', 'buyer email is trimmed and lower-cased');
-select is((select buyer_phone from t_order), null, 'a blank phone is stored as null');
+create temp table t_order as
+select (r ->> 'order_id')::uuid as id, r
+  from (select public.create_checkout_order(pgtap_base.line('pgTAP General', 2)) as r) s;
+
+select is((select count(*)::int from public.orders where id = (select id from t_order)), 1, 'create_checkout_order opens one order');
+select is((select status from public.orders where id = (select id from t_order)), 'pending', 'the new order is pending');
+select is((select amount_cents from public.orders where id = (select id from t_order)), 20000, 'amount is price x quantity');
+select is((select (r ->> 'amount_cents')::int from t_order), 20000, 'the returned amount is price x quantity');
 select is(
   (select remaining from public.ticket_availability where ticket_type_id = (select id from public.ticket_types where name = 'pgTAP General')),
   0, 'the pending order holds both seats'
 );
 
 select throws_ok(
-  $$ select public.create_order((select id from public.ticket_types where name = 'pgTAP General'), 1, 'Late Buyer', 'late@example.com') $$,
-  'P0001', 'SOLD_OUT', 'create_order raises SOLD_OUT while seats are held'
+  $$ select public.create_checkout_order(pgtap_base.line('pgTAP General', 1)) $$,
+  'P0001', 'SOLD_OUT', 'create_checkout_order raises SOLD_OUT while seats are held'
 );
 select throws_ok(
-  $$ select public.create_order(-1, 1, 'Some Buyer', 'some@example.com') $$,
-  'P0001', 'TICKET_TYPE_NOT_FOUND', 'create_order raises TICKET_TYPE_NOT_FOUND'
+  $$ select public.create_checkout_order(jsonb_build_array(jsonb_build_object(
+       'ticket_type_id', (select coalesce(max(id), 0) + 1000 from public.ticket_types), 'quantity', 1))) $$,
+  'P0001', 'TICKET_TYPE_NOT_FOUND', 'create_checkout_order raises TICKET_TYPE_NOT_FOUND'
 );
 select throws_ok(
-  $$ select public.create_order((select id from public.ticket_types where name = 'pgTAP Draft'), 1, 'Some Buyer', 'some@example.com') $$,
-  'P0001', 'EVENT_NOT_AVAILABLE', 'create_order raises EVENT_NOT_AVAILABLE for an unpublished event'
+  $$ select public.create_checkout_order(pgtap_base.line('pgTAP Draft', 1)) $$,
+  'P0001', 'EVENT_NOT_AVAILABLE', 'create_checkout_order raises EVENT_NOT_AVAILABLE for an unpublished event'
 );
+-- The old INVALID_QUANTITY (> 10) is now ORDER_LIMIT, read from the
+-- individual_order_limit setting (default 10)
 select throws_ok(
-  $$ select public.create_order((select id from public.ticket_types where name = 'pgTAP General'), 11, 'Some Buyer', 'some@example.com') $$,
-  'P0001', 'INVALID_QUANTITY', 'create_order raises INVALID_QUANTITY above 10'
+  $$ select public.create_checkout_order(pgtap_base.line('pgTAP General', 11)) $$,
+  'P0001', 'ORDER_LIMIT', 'create_checkout_order raises ORDER_LIMIT above 10'
 );
 
-select is(
-  (select count(*)::int from public.complete_order((select id from t_order), 'pf-pgtap-1')),
-  2, 'complete_order issues one ticket per seat'
+-- The buyer is captured at the pay step (buyer fields were create_order's)
+select lives_ok(
+  $$ select public.submit_checkout_details(
+       (select id from t_order),
+       '{"first_name": "  Test ", "last_name": " Buyer ", "email": " Buyer@Example.COM ", "phone": "  "}'::jsonb,
+       jsonb_build_array(
+         jsonb_build_object('ticket_type_id', (select id from public.ticket_types where name = 'pgTAP General'),
+                            'first_name', 'Seat', 'last_name', 'One', 'email', 'seat1@example.com'),
+         jsonb_build_object('ticket_type_id', (select id from public.ticket_types where name = 'pgTAP General'),
+                            'first_name', 'Seat', 'last_name', 'Two', 'email', 'seat2@example.com')),
+       '{"given": false, "wording_version": "pgtap-v1"}'::jsonb) $$,
+  'submit_checkout_details names the two seats'
 );
+select is((select buyer_name from public.orders where id = (select id from t_order)), 'Test Buyer', 'buyer name is trimmed');
+select is((select buyer_email from public.orders where id = (select id from t_order)), 'buyer@example.com',
+  'buyer email is trimmed and lower-cased');
+select is((select buyer_phone from public.orders where id = (select id from t_order)), null, 'a blank phone is stored as null');
+
+create temp table t_paid as
+select public.apply_payment((select id from t_order), 'payfast', 'pf-pgtap-1', 20000, 0) as r;
+select is(jsonb_array_length((select r -> 'ticket_ids' from t_paid)), 2, 'apply_payment issues one ticket per seat');
+select is((select count(*)::int from public.tickets where order_id = (select id from t_order)), 2, 'the order has two tickets');
 select is((select status from public.orders where id = (select id from t_order)), 'paid', 'the order is paid');
 select is((select pf_payment_id from public.orders where id = (select id from t_order)), 'pf-pgtap-1', 'the PayFast id is stored');
 select isnt((select paid_at from public.orders where id = (select id from t_order)), null, 'paid_at is set');
-select is((select sold from public.ticket_types where name = 'pgTAP General'), 2, 'sold counts the paid seats');
-
+-- Was "sold counts the paid seats": the holds are released and the two
+-- non-void tickets now take the seats
+select is((select count(*)::int from public.seat_holds h join public.order_lines l on l.id = h.order_line_id
+            where l.order_id = (select id from t_order) and h.released_at is null), 0, 'paying releases the holds');
 select is(
-  (select count(*)::int from public.complete_order((select id from t_order), 'pf-pgtap-1')),
-  0, 'a repeated complete_order issues nothing'
+  (select remaining from public.ticket_availability where ticket_type_id = (select id from public.ticket_types where name = 'pgTAP General')),
+  0, 'the paid tickets take the seats'
 );
+
+select is(public.apply_payment((select id from t_order), 'payfast', 'pf-pgtap-1', 20000, 0), (select r from t_paid),
+  'a repeated apply_payment returns the first result');
 select is((select count(*)::int from public.tickets where order_id = (select id from t_order)), 2,
   'the order still has exactly two tickets');
-select is((select sold from public.ticket_types where name = 'pgTAP General'), 2, 'sold is not counted twice');
+select is(
+  (select remaining from public.ticket_availability where ticket_type_id = (select id from public.ticket_types where name = 'pgTAP General')),
+  0, 'seats are not counted twice'
+);
 
 select throws_ok(
-  $$ select public.create_order((select id from public.ticket_types where name = 'pgTAP General'), 1, 'Late Buyer', 'late@example.com') $$,
-  'P0001', 'SOLD_OUT', 'create_order raises SOLD_OUT once the seats are sold'
+  $$ select public.create_checkout_order(pgtap_base.line('pgTAP General', 1)) $$,
+  'P0001', 'SOLD_OUT', 'create_checkout_order raises SOLD_OUT once the seats are sold'
 );
 
 select * from finish();

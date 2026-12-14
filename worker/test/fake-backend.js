@@ -3,7 +3,8 @@
 // Supabase PostgREST (tables, embeds, filters, single(), RPCs), PayFast's
 // validate postback, Cloudflare DNS-over-HTTPS, Resend, the Cloudflare
 // Access certs endpoint and the Supabase Auth JWKS endpoint. RPCs mirror the SQL functions in supabase/migrations
-// (complete_order enqueues the outbox row; claim_outbox leases with the same
+// (apply_payment issues tickets and enqueues one delegate-ticket row each;
+// claim_outbox leases with the same
 // 5-minute / 8-attempt rules; mark_outbox_failed uses the same backoff). Each backend is a
 // fresh copy of the seed, so the legacy router and the Hono app can be run
 // against identical state. UUIDs are deterministic per backend for the same
@@ -15,8 +16,12 @@
 // through can_see_ticket), has_role() / admin_ops_status() / my_tickets() /
 // record_portal_action() / update_my_details() follow the SQL, and
 // server-only RPCs and tables answer 42501. Calls made with the secret key
-// (systemClient) see everything, as before. complete_order also creates the
-// buyer's delegate, as the orders_sync_buyer_delegate trigger does.
+// (systemClient) see everything, as before. E02: create_checkout_order,
+// submit_checkout_details, apply_payment, record_payment_notice,
+// record_notice_result, raise_finance_alert and fail_order follow the E02
+// migrations; ticket_availability is capacity - non-void tickets - live
+// seat holds. Turnstile siteverify answers success unless the token is
+// 'bad-token' (or options.turnstile says otherwise).
 
 import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from 'jose';
 
@@ -128,6 +133,7 @@ export const env = {
   ACCESS_TEAM_DOMAIN,
   ACCESS_AUD,
   TURNSTILE_SITE_KEY: '1x00000000000000000000BB',
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
   ASSETS: { fetch: async () => new Response('static asset', { status: 200, headers: { 'content-type': 'text/html' } }) },
 };
 
@@ -147,7 +153,18 @@ export const IDS = {
   NAMED_TICKET: 'eeeeeeee-0000-4000-8000-000000000001',
   VOID_TICKET: 'eeeeeeee-0000-4000-8000-000000000002',
   OTHER_TICKET: 'eeeeeeee-0000-4000-8000-000000000003',
+  // E02: one order line per seed order (the migration's backfill)
+  LINE_PENDING: 'ffffffff-0000-4000-8000-000000000001',
+  LINE_PAID: 'ffffffff-0000-4000-8000-000000000002',
+  LINE_CANCEL: 'ffffffff-0000-4000-8000-000000000003',
+  LINE_OFFICE: 'ffffffff-0000-4000-8000-000000000004',
 };
+
+/** A Turnstile token the fake siteverify accepts. */
+export const TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
+/** VAT inside a VAT-inclusive amount (vat_of in the E02 migration). */
+export const vatOf = (/** @type {number} */ gross, bp = 1500) => Math.round((gross * bp) / (10000 + bp));
 
 /** Seed rows. Embedded arrays are deliberately out of sort order. */
 export function seed() {
@@ -159,29 +176,58 @@ export function seed() {
       { id: 4, slug: 'older-past', title: 'Older Past', summary: null, description: null, venue: null, city: 'Cape Town', starts_at: iso(-400 * DAY), ends_at: null, cover_image_url: null, published: true, featured: false, created_at: iso(-500 * DAY) },
     ],
     ticket_types: [
-      { id: 11, event_id: 1, name: 'VIP', description: 'Front row', price_cents: 150000, capacity: 5, sold: 0, sales_end_at: null, sort_order: 2 },
-      { id: 10, event_id: 1, name: 'General', description: null, price_cents: 35000, capacity: 100, sold: 3, sales_end_at: null, sort_order: 1 },
-      { id: 12, event_id: 1, name: 'Early bird', description: null, price_cents: 25000, capacity: 50, sold: 0, sales_end_at: iso(-1 * DAY), sort_order: 0 },
-      { id: 20, event_id: 2, name: 'General', description: null, price_cents: 10000, capacity: 10, sold: 10, sales_end_at: null, sort_order: 0 },
-      { id: 30, event_id: 3, name: 'General', description: null, price_cents: 10000, capacity: 10, sold: 0, sales_end_at: null, sort_order: 0 },
+      { id: 11, event_id: 1, name: 'VIP', description: 'Front row', price_cents: 150000, capacity: 5, sales_end_at: null, sort_order: 2, sales_start_at: null, early_bird_price_cents: null, early_bird_ends_at: null },
+      { id: 10, event_id: 1, name: 'General', description: null, price_cents: 35000, capacity: 100, sales_end_at: null, sort_order: 1, sales_start_at: null, early_bird_price_cents: null, early_bird_ends_at: null },
+      { id: 12, event_id: 1, name: 'Early bird', description: null, price_cents: 25000, capacity: 50, sales_end_at: iso(-1 * DAY), sort_order: 0, sales_start_at: null, early_bird_price_cents: null, early_bird_ends_at: null },
+      { id: 20, event_id: 2, name: 'General', description: null, price_cents: 10000, capacity: 10, sales_end_at: null, sort_order: 0, sales_start_at: null, early_bird_price_cents: null, early_bird_ends_at: null },
+      { id: 30, event_id: 3, name: 'General', description: null, price_cents: 10000, capacity: 10, sales_end_at: null, sort_order: 0, sales_start_at: null, early_bird_price_cents: null, early_bird_ends_at: null },
+      // E02: early-bird R 2 500,00 until 20 days out, then R 3 500,00
+      { id: 13, event_id: 1, name: 'Delegate', description: null, price_cents: 350000, capacity: 10, sales_end_at: null, sort_order: 3, sales_start_at: null, early_bird_price_cents: 250000, early_bird_ends_at: iso(20 * DAY) },
+      // E02: not on sale yet
+      { id: 14, event_id: 1, name: 'Late release', description: null, price_cents: 50000, capacity: 10, sales_end_at: null, sort_order: 4, sales_start_at: iso(5 * DAY), early_bird_price_cents: null, early_bird_ends_at: null },
     ],
     event_media: [
       { id: 2, event_id: 2, url: 'https://cdn.test/b.jpg', caption: 'Second', sort_order: 2 },
       { id: 1, event_id: 2, url: 'https://cdn.test/a.jpg', caption: 'First', sort_order: 1 },
     ],
     orders: [
-      { id: IDS.PENDING_ORDER, ticket_type_id: 10, quantity: 2, amount_cents: 70000, buyer_name: 'Thandi Nkosi', buyer_email: 'thandi@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-5 * 60 * 1000), paid_at: null },
-      { id: IDS.PAID_ORDER, ticket_type_id: 10, quantity: 1, amount_cents: 35000, buyer_name: 'Sipho Dlamini', buyer_email: 'sipho@example.com', buyer_phone: '0820000000', status: 'paid', pf_payment_id: 'pf-1', created_at: iso(-DAY), paid_at: iso(-DAY) },
-      { id: IDS.CANCEL_ORDER, ticket_type_id: 11, quantity: 1, amount_cents: 150000, buyer_name: 'Lerato Molefe', buyer_email: 'lerato@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-60 * 1000), paid_at: null },
-      { id: IDS.OFFICE_ORDER, ticket_type_id: 11, quantity: 3, amount_cents: 450000, buyer_name: 'Office Manager', buyer_email: 'office@example.com', buyer_phone: null, status: 'paid', pf_payment_id: 'pf-office', created_at: iso(-2 * DAY), paid_at: iso(-2 * DAY) },
+      { id: IDS.PENDING_ORDER, ticket_type_id: 10, quantity: 2, amount_cents: 70000, buyer_name: 'Thandi Nkosi', buyer_email: 'thandi@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-5 * 60 * 1000), paid_at: null, hold_expires_at: iso(25 * 60 * 1000), buyer_delegate_id: null },
+      { id: IDS.PAID_ORDER, ticket_type_id: 10, quantity: 1, amount_cents: 35000, buyer_name: 'Sipho Dlamini', buyer_email: 'sipho@example.com', buyer_phone: '0820000000', status: 'paid', pf_payment_id: 'pf-1', created_at: iso(-DAY), paid_at: iso(-DAY), hold_expires_at: iso(-DAY + 30 * 60 * 1000), buyer_delegate_id: IDS.DELEGATE_RECORD },
+      { id: IDS.CANCEL_ORDER, ticket_type_id: 11, quantity: 1, amount_cents: 150000, buyer_name: 'Lerato Molefe', buyer_email: 'lerato@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-60 * 1000), paid_at: null, hold_expires_at: iso(29 * 60 * 1000), buyer_delegate_id: null },
+      { id: IDS.OFFICE_ORDER, ticket_type_id: 11, quantity: 3, amount_cents: 450000, buyer_name: 'Office Manager', buyer_email: 'office@example.com', buyer_phone: null, status: 'paid', pf_payment_id: 'pf-office', created_at: iso(-2 * DAY), paid_at: iso(-2 * DAY), hold_expires_at: iso(-2 * DAY + 30 * 60 * 1000), buyer_delegate_id: IDS.OFFICE_DELEGATE },
     ],
-    /** @type {Array<{ id: string, order_id: string, checked_in_at: string | null, created_at: string, delegate_id: string | null, voided_at: string | null }>} */
+    /** @type {Array<{ id: string, order_id: string, checked_in_at: string | null, created_at: string, delegate_id: string | null, voided_at: string | null, order_line_id: string | null, ticket_type_id: number, gross_cents: number, vat_cents: number }>} */
     tickets: [
-      { id: IDS.PAID_TICKET, order_id: IDS.PAID_ORDER, checked_in_at: null, created_at: iso(-DAY), delegate_id: null, voided_at: null },
-      { id: IDS.UNPAID_ORDER_TICKET, order_id: IDS.PENDING_ORDER, checked_in_at: null, created_at: iso(-DAY), delegate_id: null, voided_at: null },
-      { id: IDS.NAMED_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: iso(-60 * 60 * 1000), created_at: iso(-2 * DAY), delegate_id: IDS.DELEGATE_RECORD, voided_at: null },
-      { id: IDS.VOID_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: null, created_at: iso(-2 * DAY), delegate_id: IDS.DELEGATE_RECORD, voided_at: iso(-DAY) },
-      { id: IDS.OTHER_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: null, created_at: iso(-2 * DAY), delegate_id: null, voided_at: null },
+      { id: IDS.PAID_TICKET, order_id: IDS.PAID_ORDER, checked_in_at: null, created_at: iso(-DAY), delegate_id: null, voided_at: null, order_line_id: IDS.LINE_PAID, ticket_type_id: 10, gross_cents: 35000, vat_cents: vatOf(35000) },
+      { id: IDS.UNPAID_ORDER_TICKET, order_id: IDS.PENDING_ORDER, checked_in_at: null, created_at: iso(-DAY), delegate_id: null, voided_at: null, order_line_id: IDS.LINE_PENDING, ticket_type_id: 10, gross_cents: 35000, vat_cents: vatOf(35000) },
+      { id: IDS.NAMED_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: iso(-60 * 60 * 1000), created_at: iso(-2 * DAY), delegate_id: IDS.DELEGATE_RECORD, voided_at: null, order_line_id: IDS.LINE_OFFICE, ticket_type_id: 11, gross_cents: 150000, vat_cents: vatOf(150000) },
+      { id: IDS.VOID_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: null, created_at: iso(-2 * DAY), delegate_id: IDS.DELEGATE_RECORD, voided_at: iso(-DAY), order_line_id: IDS.LINE_OFFICE, ticket_type_id: 11, gross_cents: 150000, vat_cents: vatOf(150000) },
+      { id: IDS.OTHER_TICKET, order_id: IDS.OFFICE_ORDER, checked_in_at: null, created_at: iso(-2 * DAY), delegate_id: null, voided_at: null, order_line_id: IDS.LINE_OFFICE, ticket_type_id: 11, gross_cents: 150000, vat_cents: vatOf(150000) },
+    ],
+    // E02 backfill: one line per order; live holds for the pending orders
+    order_lines: [
+      { id: IDS.LINE_PENDING, order_id: IDS.PENDING_ORDER, ticket_type_id: 10, quantity: 2, unit_price_cents: 35000, line_total_cents: 70000, early_bird: false, created_at: iso(-5 * 60 * 1000) },
+      { id: IDS.LINE_PAID, order_id: IDS.PAID_ORDER, ticket_type_id: 10, quantity: 1, unit_price_cents: 35000, line_total_cents: 35000, early_bird: false, created_at: iso(-DAY) },
+      { id: IDS.LINE_CANCEL, order_id: IDS.CANCEL_ORDER, ticket_type_id: 11, quantity: 1, unit_price_cents: 150000, line_total_cents: 150000, early_bird: false, created_at: iso(-60 * 1000) },
+      { id: IDS.LINE_OFFICE, order_id: IDS.OFFICE_ORDER, ticket_type_id: 11, quantity: 3, unit_price_cents: 150000, line_total_cents: 450000, early_bird: false, created_at: iso(-2 * DAY) },
+    ],
+    /** @type {Array<{ id: string, order_line_id: string, ticket_type_id: number, quantity: number, expires_at: string, released_at: string | null, created_at: string }>} */
+    seat_holds: [
+      { id: 'ffffffff-1111-4000-8000-000000000001', order_line_id: IDS.LINE_PENDING, ticket_type_id: 10, quantity: 2, expires_at: iso(25 * 60 * 1000), released_at: null, created_at: iso(-5 * 60 * 1000) },
+      { id: 'ffffffff-1111-4000-8000-000000000003', order_line_id: IDS.LINE_CANCEL, ticket_type_id: 11, quantity: 1, expires_at: iso(29 * 60 * 1000), released_at: null, created_at: iso(-60 * 1000) },
+    ],
+    /** @type {Array<{ order_line_id: string, seat_no: number, delegate_id: string }>} */
+    order_delegates: [],
+    /** @type {any[]} */
+    payments: [],
+    /** @type {any[]} */
+    payment_notices: [],
+    /** @type {any[]} */
+    consents: [],
+    settings: [
+      { key: 'individual_order_limit', value: 10, description: 'Most tickets one individual order may hold (OQ-11).', updated_at: iso(-DAY) },
+      { key: 'card_hold_minutes', value: 30, description: 'Minutes a card checkout holds its seats.', updated_at: iso(-DAY) },
+      { key: 'finance_alert_email', value: 'finance-alerts@example.invalid', description: 'PLACEHOLDER: finance mailbox.', updated_at: iso(-DAY) },
     ],
     /** @type {Array<{ id: string, email: string, first_name: string | null, last_name: string | null, phone: string | null, job_title: string | null, company: string | null, user_id: string | null, linked_at: string | null, created_at: string, updated_at: string }>} */
     delegates: [
@@ -234,8 +280,9 @@ export function fakeHasRole(db, uid, role, eventId = null) {
 const RELATIONS = {
   events: { ticket_types: ['many', 'ticket_types', 'event_id'], event_media: ['many', 'event_media', 'event_id'] },
   ticket_types: { events: ['one', 'events', 'event_id'] },
-  orders: { ticket_types: ['one', 'ticket_types', 'ticket_type_id'], tickets: ['many', 'tickets', 'order_id'] },
-  tickets: { orders: ['one', 'orders', 'order_id'], delegates: ['one', 'delegates', 'delegate_id'] },
+  orders: { ticket_types: ['one', 'ticket_types', 'ticket_type_id'], tickets: ['many', 'tickets', 'order_id'], order_lines: ['many', 'order_lines', 'order_id'] },
+  order_lines: { ticket_types: ['one', 'ticket_types', 'ticket_type_id'] },
+  tickets: { orders: ['one', 'orders', 'order_id'], delegates: ['one', 'delegates', 'delegate_id'], ticket_types: ['one', 'ticket_types', 'ticket_type_id'] },
 };
 
 /**
@@ -267,7 +314,7 @@ export function fakeMyTickets(db, uid, ticketId) {
     if (!o || o.status !== 'paid') continue;
     if (ticketId == null ? t.voided_at != null : t.id !== ticketId) continue;
     if (!fakeCanSeeTicket(db, uid, t.id)) continue;
-    const tt = db.ticket_types.find((r) => r.id === o.ticket_type_id);
+    const tt = db.ticket_types.find((r) => r.id === t.ticket_type_id);
     const e = db.events.find((r) => r.id === tt?.event_id);
     const hd = db.delegates.find((r) => r.id === t.delegate_id);
     const named = hd ? [hd.first_name, hd.last_name].filter(Boolean).join(' ').trim() : '';
@@ -314,7 +361,7 @@ function parseSelect(s) {
       if (s[i] === ')' || i >= s.length) break;
       let name = '';
       while (i < s.length && !'(),'.includes(s[i])) name += s[i++];
-      name = name.trim();
+      name = name.trim().replace(/!.*$/, ''); // FK hint: rel!constraint_name
       if (s[i] === '(') {
         i++;
         const children = list();
@@ -365,7 +412,11 @@ const jsonRes = (/** @type {unknown} */ body, status = 200) =>
  * @param {object} [options]
  * @param {string} [options.validateReply] PayFast validate postback answer
  * @param {Record<string, true>} [options.failTables] tables whose reads fail with a 500
- * @param {{ status: number, message: string }} [options.rpcError] force create_order to fail
+ * @param {{ status: number, message: string }} [options.rpcError] force create_checkout_order to fail
+ * @param {'fail' | 'down'} [options.turnstile] siteverify says no / is unavailable
+ * @param {boolean} [options.dnsDown] DNS-over-HTTPS answers 502
+ * @param {boolean} [options.validateDown] the validate postback fails at the network
+ * @param {boolean} [options.failNoticeCapture] record_payment_notice fails
  * @param {{ count: number, status: number, name?: string } | { network: true, count: number }} [options.resendFailures]
  *   the first `count` Resend sends fail with `status` (or a network error)
  * @param {string} [options.failRpcOnce] the next call of this RPC fails once with a 500
@@ -388,6 +439,8 @@ export function createBackend(options = {}) {
   const calls = [];
   /** @type {any[]} */
   const emails = [];
+  /** @type {Array<Record<string, string>>} */
+  const turnstileRequests = [];
 
   /** outbox_status() as the SQL computes it (default 15-minute staleness). */
   function outboxStatus() {
@@ -404,6 +457,195 @@ export function createBackend(options = {}) {
   }
 
   const denied = (/** @type {string} */ what) => pgError(403, `permission denied for ${what}`, '42501');
+
+  // ---- E02 helpers (mirror supabase/migrations/20261216*_e02_*.sql) ----
+  const setting = (/** @type {string} */ key) => db.settings.find((r) => r.key === key)?.value;
+
+  /** available_seats(): capacity - non-void tickets - live holds, floor 0 */
+  function availableSeats(/** @type {number} */ ttId) {
+    const tt = db.ticket_types.find((t) => t.id === ttId);
+    if (!tt) return 0;
+    const issued = db.tickets.filter((t) => t.ticket_type_id === ttId && !t.voided_at).length;
+    const held = db.seat_holds
+      .filter((h) => h.ticket_type_id === ttId && !h.released_at && Date.parse(h.expires_at) > Date.now())
+      .reduce((n, h) => n + h.quantity, 0);
+    return Math.max(tt.capacity - issued - held, 0);
+  }
+
+  /** release_order_holds() */
+  function releaseHolds(/** @type {string} */ orderId) {
+    const lineIds = db.order_lines.filter((l) => l.order_id === orderId).map((l) => l.id);
+    for (const h of db.seat_holds) if (lineIds.includes(h.order_line_id) && !h.released_at) h.released_at = nowIso();
+  }
+
+  /** find_or_create_delegate() */
+  function findOrCreateDelegate(/** @type {string} */ email, /** @type {string} */ first, /** @type {string} */ last, /** @type {string | null} */ phone) {
+    const key = email.trim().toLowerCase();
+    const hit = db.delegates.find((d) => d.email === key);
+    if (hit) return hit.id;
+    const row = {
+      id: uuid(), email: key, first_name: blankToNull(first), last_name: blankToNull(last), phone: blankToNull(phone),
+      job_title: null, company: null, user_id: null, linked_at: null, created_at: nowIso(), updated_at: nowIso(),
+    };
+    db.delegates.push(row);
+    return row.id;
+  }
+
+  const CHECKOUT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const nameOk = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= 100;
+  const emailOk = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim().length <= 200 && CHECKOUT_EMAIL_RE.test(v.trim().toLowerCase());
+  const isIntText = (/** @type {unknown} */ v, digits = 18) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && String(v).length <= digits;
+
+  /** create_checkout_order(p_lines, p_replaces_order_id) */
+  function createCheckoutOrder(/** @type {any} */ lines, /** @type {string | null | undefined} */ replacesOrderId) {
+    if (!Array.isArray(lines) || lines.length === 0) throw new Error('INVALID_LINES');
+    const seen = new Set();
+    let total = 0;
+    for (const l of lines) {
+      if (!l || typeof l !== 'object' || !isIntText(l.ticket_type_id) || !isIntText(l.quantity, 6) || l.quantity < 1 || seen.has(l.ticket_type_id)) {
+        throw new Error('INVALID_LINES');
+      }
+      seen.add(l.ticket_type_id);
+      total += l.quantity;
+    }
+    if (total > Number(setting('individual_order_limit'))) throw new Error('ORDER_LIMIT');
+    // Review loop 1 (A): the buyer's replaced pending order is expired and its seats released first
+    const replaced = replacesOrderId ? db.orders.find((r) => r.id === replacesOrderId && r.status === 'pending') : undefined;
+    if (replaced) {
+      replaced.status = 'expired';
+      releaseHolds(replaced.id);
+    }
+    const types = [...seen].sort((a, b) => a - b).map((id) => db.ticket_types.find((t) => t.id === id));
+    if (types.some((t) => !t)) throw new Error('TICKET_TYPE_NOT_FOUND');
+    let eventId = null;
+    for (const tt of types) {
+      const ev = db.events.find((e) => e.id === tt.event_id);
+      if (!ev?.published) throw new Error('EVENT_NOT_AVAILABLE');
+      if (eventId === null) eventId = ev.id;
+      else if (eventId !== ev.id) throw new Error('MIXED_EVENTS');
+    }
+    const now = Date.now();
+    for (const tt of types) {
+      const ev = db.events.find((e) => e.id === tt.event_id);
+      if (tt.sales_start_at && now < Date.parse(tt.sales_start_at)) throw new Error('SALES_NOT_OPEN');
+      if (now >= Date.parse(tt.sales_end_at || ev.starts_at)) throw new Error('SALES_CLOSED');
+    }
+    for (const tt of types) {
+      if (availableSeats(tt.id) < lines.find((/** @type {any} */ l) => l.ticket_type_id === tt.id).quantity) throw new Error('SOLD_OUT');
+    }
+    const holdExpiresAt = new Date(now + Number(setting('card_hold_minutes')) * MIN).toISOString();
+    const order = {
+      id: uuid(), ticket_type_id: lines.length === 1 ? lines[0].ticket_type_id : null, quantity: total, amount_cents: 0,
+      buyer_name: null, buyer_email: null, buyer_phone: null, status: 'pending', pf_payment_id: null,
+      created_at: nowIso(), paid_at: null, hold_expires_at: holdExpiresAt, buyer_delegate_id: null,
+    };
+    db.orders.push(order);
+    let vat = 0;
+    const outLines = [];
+    for (const l of lines) {
+      const tt = db.ticket_types.find((t) => t.id === l.ticket_type_id);
+      const earlyBird = tt.early_bird_price_cents != null && now < Date.parse(tt.early_bird_ends_at);
+      const unit = earlyBird ? tt.early_bird_price_cents : tt.price_cents;
+      const line = { id: uuid(), order_id: order.id, ticket_type_id: tt.id, quantity: l.quantity, unit_price_cents: unit, line_total_cents: unit * l.quantity, early_bird: earlyBird, created_at: nowIso() };
+      db.order_lines.push(line);
+      db.seat_holds.push({ id: uuid(), order_line_id: line.id, ticket_type_id: tt.id, quantity: l.quantity, expires_at: holdExpiresAt, released_at: null, created_at: nowIso() });
+      order.amount_cents += line.line_total_cents;
+      vat += l.quantity * vatOf(unit);
+      outLines.push({ ticket_type_id: tt.id, name: tt.name, quantity: l.quantity, unit_price_cents: unit, line_total_cents: line.line_total_cents, early_bird: earlyBird });
+    }
+    const ev = db.events.find((e) => e.id === eventId);
+    return { order_id: order.id, hold_expires_at: holdExpiresAt, amount_cents: order.amount_cents, vat_cents: vat, event: { slug: ev.slug, title: ev.title }, lines: outLines };
+  }
+
+  /** submit_checkout_details(order, buyer, delegates, consent) */
+  function submitCheckoutDetails(/** @type {any} */ a) {
+    const o = db.orders.find((r) => r.id === a.p_order_id);
+    if (!o) throw new Error('ORDER_NOT_FOUND');
+    if (o.status !== 'pending') throw new Error('ORDER_NOT_PENDING');
+    if (!o.hold_expires_at || Date.parse(o.hold_expires_at) <= Date.now()) throw new Error('HOLD_EXPIRED');
+    const b = a.p_buyer;
+    const phone = blankToNull(b?.phone);
+    if (!b || typeof b !== 'object' || !nameOk(b.first_name) || !nameOk(b.last_name) || !emailOk(b.email) || (phone !== null && !PHONE_RE.test(phone))) {
+      throw new Error('INVALID_CHECKOUT_DETAILS');
+    }
+    const c = a.p_consent;
+    if (!c || typeof c.given !== 'boolean' || !/^[a-z0-9._-]{1,60}$/.test(c.wording_version ?? '')) throw new Error('INVALID_CHECKOUT_DETAILS');
+    const ds = a.p_delegates;
+    if (!Array.isArray(ds) || ds.length === 0) throw new Error('INVALID_CHECKOUT_DETAILS');
+    for (const d of ds) {
+      if (!d || !isIntText(d.ticket_type_id) || !nameOk(d.first_name) || !nameOk(d.last_name) || !emailOk(d.email)) throw new Error('INVALID_CHECKOUT_DETAILS');
+    }
+    const lines = db.order_lines.filter((l) => l.order_id === o.id);
+    const types = new Set([...lines.map((l) => l.ticket_type_id), ...ds.map((/** @type {any} */ d) => d.ticket_type_id)]);
+    for (const t of types) {
+      const want = lines.find((l) => l.ticket_type_id === t)?.quantity;
+      if (want !== ds.filter((/** @type {any} */ d) => d.ticket_type_id === t).length) throw new Error('DELEGATE_COUNT');
+    }
+    const buyerId = findOrCreateDelegate(b.email, b.first_name, b.last_name, phone);
+    Object.assign(o, { buyer_name: `${b.first_name.trim()} ${b.last_name.trim()}`, buyer_email: b.email.trim().toLowerCase(), buyer_phone: phone, buyer_delegate_id: buyerId });
+    const lineIds = lines.map((l) => l.id);
+    db.order_delegates = db.order_delegates.filter((od) => !lineIds.includes(od.order_line_id));
+    for (const l of lines) {
+      ds.filter((/** @type {any} */ d) => d.ticket_type_id === l.ticket_type_id).forEach((/** @type {any} */ d, i) => {
+        db.order_delegates.push({ order_line_id: l.id, seat_no: i + 1, delegate_id: findOrCreateDelegate(d.email, d.first_name, d.last_name, null) });
+      });
+    }
+    db.consents.push({ id: uuid(), delegate_id: buyerId, purpose: 'event_invitations', status: c.given ? 'given' : 'not_given', wording_version: c.wording_version, order_id: o.id, source: 'checkout', recorded_at: nowIso() });
+    const first = db.ticket_types.find((t) => t.id === lines[0]?.ticket_type_id);
+    return {
+      order_id: o.id, amount_cents: o.amount_cents,
+      buyer: { first_name: b.first_name.trim(), last_name: b.last_name.trim(), email: b.email.trim().toLowerCase() },
+      event_title: db.events.find((e) => e.id === first?.event_id)?.title ?? null,
+      lines: lines.map((l) => ({ name: db.ticket_types.find((t) => t.id === l.ticket_type_id)?.name, quantity: l.quantity })),
+    };
+  }
+
+  /** apply_payment(order, method, source_ref, amount, fee, notice) */
+  function applyPayment(/** @type {any} */ a) {
+    const ref = String(a.p_source_ref ?? '').trim();
+    if (!['payfast', 'eft'].includes(a.p_method) || !ref || !Number.isInteger(a.p_amount_cents) || a.p_amount_cents < 0 || (a.p_fee_cents ?? 0) < 0) {
+      throw new Error('INVALID_PAYMENT');
+    }
+    const existing = db.payments.find((p) => p.method === a.p_method && p.source_ref === ref);
+    if (existing) return existing.result;
+    const o = db.orders.find((r) => r.id === a.p_order_id);
+    if (!o) throw new Error('ORDER_NOT_FOUND');
+    if (!['pending', 'expired'].includes(o.status)) throw new Error('ORDER_NOT_PAYABLE');
+    if (a.p_amount_cents !== o.amount_cents) throw new Error('AMOUNT_MISMATCH');
+    if (!o.buyer_email) throw new Error('ORDER_NOT_PAYABLE');
+    const payment = { id: uuid(), order_id: o.id, method: a.p_method, source_ref: ref, amount_cents: a.p_amount_cents, fee_cents: a.p_fee_cents ?? 0, notice_id: a.p_notice_id ?? null, result: {}, confirmed_at: nowIso() };
+    db.payments.push(payment);
+    Object.assign(o, { status: 'paid', paid_at: nowIso(), pf_payment_id: a.p_method === 'payfast' ? ref : o.pf_payment_id });
+    releaseHolds(o.id);
+    const ticketIds = [];
+    for (const l of db.order_lines.filter((x) => x.order_id === o.id)) {
+      const tt = db.ticket_types.find((t) => t.id === l.ticket_type_id);
+      const ev = db.events.find((e) => e.id === tt?.event_id);
+      for (let seat = 1; seat <= l.quantity; seat++) {
+        const od = db.order_delegates.find((x) => x.order_line_id === l.id && x.seat_no === seat);
+        const d = od ? db.delegates.find((x) => x.id === od.delegate_id) : null;
+        const t = { id: uuid(), order_id: o.id, checked_in_at: null, created_at: nowIso(), delegate_id: d?.id ?? null, voided_at: null, order_line_id: l.id, ticket_type_id: l.ticket_type_id, gross_cents: l.unit_price_cents, vat_cents: vatOf(l.unit_price_cents) };
+        db.tickets.push(t);
+        ticketIds.push(t.id);
+        // A seat nobody was named for (pre-E02 order) emails the buyer
+        const recipient = d?.email ?? o.buyer_email;
+        if (recipient) {
+          db.email_outbox.push({
+            id: uuid(), template: 'delegate-ticket', recipient,
+            data: {
+              delegate: { first_name: d?.first_name ?? null, last_name: d?.last_name ?? null },
+              event: { title: ev?.title, starts_at: ev?.starts_at, venue: ev?.venue, city: ev?.city },
+              ticket_type: { name: tt?.name }, ticket: { id: t.id }, order: { id: o.id },
+            },
+            order_id: o.id, status: 'pending', attempts: 0, next_attempt_at: nowIso(), claimed_at: null,
+            sent_at: null, provider_id: null, last_error: null, created_at: nowIso(), dedupe_key: null,
+          });
+        }
+      }
+    }
+    payment.result = { order_id: o.id, payment_id: payment.id, status: 'paid', ticket_ids: ticketIds, invoice_id: null };
+    return payment.result;
+  }
 
   /**
    * Who the request runs as: the secret key is the system (no RLS); the
@@ -438,6 +680,8 @@ export function createBackend(options = {}) {
     if (table === 'delegates') return fakeHasRole(db, uid, 'event_team') ? rows : rows.filter((r) => uid && r.user_id === uid);
     if (table === 'portal_actions') return fakeHasRole(db, uid, 'event_team') ? rows : [];
     if (table === 'audit_log') return fakeHasRole(db, uid, 'admin') ? rows : [];
+    if (['order_lines', 'seat_holds', 'order_delegates', 'payments'].includes(table)) return uid && staff ? rows : [];
+    if (table === 'consents') return fakeHasRole(db, uid, 'event_team') ? rows : [];
     if (table === 'events') return rows.filter((r) => r.published);
     if (table === 'ticket_types' || table === 'event_media') {
       return rows.filter((r) => db.events.find((e) => e.id === r.event_id)?.published);
@@ -512,62 +756,47 @@ export function createBackend(options = {}) {
         }
         return denied(`function ${fn}`);
       }
-      if (fn === 'create_order') {
-        if (options.rpcError) return pgError(options.rpcError.status, options.rpcError.message, 'XX000');
-        const tt = db.ticket_types.find((t) => t.id === args.p_ticket_type_id);
-        if (!tt) return pgError(400, 'TICKET_TYPE_NOT_FOUND');
-        const ev = db.events.find((e) => e.id === tt.event_id);
-        if (!ev?.published) return pgError(400, 'EVENT_NOT_AVAILABLE');
-        if (Date.now() >= Date.parse(tt.sales_end_at || ev.starts_at)) return pgError(400, 'SALES_CLOSED');
-        if (args.p_quantity < 1 || args.p_quantity > 10) return pgError(400, 'INVALID_QUANTITY');
-        const reserved = db.orders
-          .filter((o) => o.ticket_type_id === tt.id && o.status === 'pending' && Date.parse(o.created_at) > Date.now() - 30 * 60 * 1000)
-          .reduce((n, o) => n + o.quantity, 0);
-        if (tt.sold + reserved + args.p_quantity > tt.capacity) return pgError(400, 'SOLD_OUT');
-        const order = {
-          id: uuid(), ticket_type_id: tt.id, quantity: args.p_quantity, amount_cents: tt.price_cents * args.p_quantity,
-          buyer_name: args.p_name.trim(), buyer_email: args.p_email.trim().toLowerCase(), buyer_phone: args.p_phone?.trim() || null,
-          status: 'pending', pf_payment_id: null, created_at: new Date().toISOString(), paid_at: null,
-        };
-        db.orders.push(order);
-        return jsonRes(order);
-      }
-      if (fn === 'complete_order') {
-        const o = db.orders.find((r) => r.id === args.p_order_id && ['pending', 'expired'].includes(r.status));
-        if (!o) return jsonRes([]);
-        Object.assign(o, { status: 'paid', pf_payment_id: args.p_pf_payment_id, paid_at: new Date().toISOString() });
-        const tt = db.ticket_types.find((t) => t.id === o.ticket_type_id);
-        if (tt) tt.sold += o.quantity;
-        const issued = Array.from({ length: o.quantity }, () => ({ id: uuid(), order_id: o.id, checked_in_at: null, created_at: new Date().toISOString(), delegate_id: null, voided_at: null }));
-        db.tickets.push(...issued);
-        // Same transaction: enqueue the ticket email with its data snapshot (AD-14)
-        const ev = db.events.find((e) => e.id === tt?.event_id);
-        db.email_outbox.push({
-          id: uuid(), template: 'ticket-confirmation', recipient: o.buyer_email,
-          data: {
-            order: { id: o.id, buyer_name: o.buyer_name, quantity: o.quantity, amount_cents: o.amount_cents },
-            event: { title: ev?.title, starts_at: ev?.starts_at, venue: ev?.venue, city: ev?.city },
-            ticket_type: { name: tt?.name },
-            tickets: issued.map((t) => ({ id: t.id })),
-          },
-          order_id: o.id, status: 'pending', attempts: 0, next_attempt_at: nowIso(), claimed_at: null,
-          sent_at: null, provider_id: null, last_error: null, created_at: nowIso(),
-        });
-        // orders_sync_buyer_delegate: the buyer's delegate exists once paid (after the
-        // outbox row, so the seeded uuid sequence of earlier tests is unchanged)
-        if (!db.delegates.some((d) => d.email === o.buyer_email)) {
-          const [first, ...rest] = o.buyer_name.trim().split(/\s+/);
-          db.delegates.push({
-            id: uuid(), email: o.buyer_email, first_name: first || null, last_name: rest.join(' ') || null,
-            phone: o.buyer_phone, job_title: null, company: null, user_id: null, linked_at: null, created_at: nowIso(), updated_at: nowIso(),
-          });
+      try {
+        if (fn === 'create_checkout_order') {
+          if (options.rpcError) return pgError(options.rpcError.status, options.rpcError.message, 'XX000');
+          return jsonRes(createCheckoutOrder(args.p_lines, args.p_replaces_order_id));
         }
-        return jsonRes(issued);
+        if (fn === 'submit_checkout_details') return jsonRes(submitCheckoutDetails(args));
+        if (fn === 'apply_payment') return jsonRes(applyPayment(args));
+      } catch (err) {
+        return pgError(400, /** @type {Error} */ (err).message);
+      }
+      if (fn === 'record_payment_notice') {
+        if (options.failNoticeCapture) return pgError(500, 'could not write notice', 'XX000');
+        const id = uuid();
+        db.payment_notices.push({ id, provider: 'payfast', received_at: nowIso(), source_ip: blankToNull(args.p_source_ip), raw_body: args.p_raw_body ?? '', order_id: null, pf_payment_id: null, payment_status: null, checks: null, outcome: null, processed_at: null, payment_id: null });
+        return jsonRes(id);
+      }
+      if (fn === 'record_notice_result') {
+        const n = db.payment_notices.find((r) => r.id === args.p_notice_id);
+        if (!n) return pgError(400, 'NOTICE_NOT_FOUND');
+        Object.assign(n, {
+          order_id: args.p_order_id ?? null, pf_payment_id: blankToNull(args.p_pf_payment_id), payment_status: blankToNull(args.p_payment_status),
+          checks: args.p_checks ?? null, outcome: args.p_outcome, processed_at: nowIso(), payment_id: args.p_payment_id ?? null,
+        });
+        return new Response(null, { status: 204 });
+      }
+      if (fn === 'raise_finance_alert') {
+        const key = `${args.p_kind}:${args.p_ref ?? ''}`;
+        if (db.email_outbox.some((r) => r.dedupe_key === key)) return jsonRes(false);
+        db.email_outbox.push({
+          id: uuid(), template: 'finance-alert', recipient: setting('finance_alert_email'),
+          data: { kind: args.p_kind, order_id: args.p_order_id ?? null, ...(args.p_data ?? {}) },
+          order_id: args.p_order_id ?? null, status: 'pending', attempts: 0, next_attempt_at: nowIso(), claimed_at: null,
+          sent_at: null, provider_id: null, last_error: null, created_at: nowIso(), dedupe_key: key,
+        });
+        return jsonRes(true);
       }
       if (fn === 'fail_order') {
         const o = db.orders.find((r) => r.id === args.p_order_id && r.status === 'pending');
         if (!o) return jsonRes(false);
         o.status = 'failed';
+        releaseHolds(o.id);
         return jsonRes(true);
       }
       if (fn === 'claim_outbox') {
@@ -616,12 +845,8 @@ export function createBackend(options = {}) {
 
     let rows;
     if (path === 'ticket_availability') {
-      rows = db.ticket_types.map((tt) => {
-        const held = db.orders
-          .filter((o) => o.ticket_type_id === tt.id && o.status === 'pending' && Date.parse(o.created_at) > Date.now() - 30 * 60 * 1000)
-          .reduce((n, o) => n + o.quantity, 0);
-        return { ticket_type_id: tt.id, remaining: Math.max(tt.capacity - tt.sold - held, 0) };
-      });
+      if (who.kind !== 'system') return denied('table ticket_availability');
+      rows = db.ticket_types.map((tt) => ({ ticket_type_id: tt.id, remaining: availableSeats(tt.id) }));
     } else if (db[path]) rows = db[path];
     else return pgError(404, `relation ${path} does not exist`, '42P01');
 
@@ -683,10 +908,19 @@ export function createBackend(options = {}) {
 
     if (url.origin === SUPABASE_URL && url.pathname === '/auth/v1/.well-known/jwks.json') return jsonRes(supabaseJwks);
     if (url.origin === SUPABASE_URL) return postgrest(req, body);
+    if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/siteverify') {
+      const form = new URLSearchParams(body);
+      turnstileRequests.push(Object.fromEntries(form));
+      if (options.turnstile === 'down') return new Response('unavailable', { status: 503 });
+      const ok = options.turnstile !== 'fail' && form.get('secret') === env.TURNSTILE_SECRET_KEY && form.get('response') !== 'bad-token';
+      return jsonRes({ success: ok, 'error-codes': ok ? [] : ['invalid-input-response'] });
+    }
     if (url.hostname === 'cloudflare-dns.com') {
+      if (options.dnsDown) return new Response('down', { status: 502 });
       return jsonRes({ Answer: [{ type: 1, data: url.searchParams.get('name') === 'www.payfast.co.za' ? PAYFAST_IP : '10.0.0.1' }] });
     }
     if (url.hostname.endsWith('payfast.co.za') && url.pathname === '/eng/query/validate') {
+      if (options.validateDown) throw new TypeError('fetch failed (injected)');
       return new Response(options.validateReply ?? 'VALID');
     }
     if (url.hostname === 'api.resend.com') {
@@ -711,5 +945,5 @@ export function createBackend(options = {}) {
     throw new Error(`fake backend: unexpected fetch ${req.method} ${req.url}`);
   }
 
-  return { db, calls, emails, resendRequests, fetch: fetchImpl };
+  return { db, calls, emails, resendRequests, turnstileRequests, fetch: fetchImpl };
 }

@@ -3,7 +3,7 @@
 
 import { vi } from 'vitest';
 import { signCheckoutFields } from '../payfast.js';
-import { env, IDS, PAYFAST_IP } from './fake-backend.js';
+import { env, IDS, PAYFAST_IP, TURNSTILE_TOKEN } from './fake-backend.js';
 
 /**
  * @typedef {object} Call
@@ -113,8 +113,9 @@ export async function runScheduled(handler, backend, envOverrides = {}) {
  * @param {string} [o.pfPaymentId]
  * @param {boolean} [o.badSignature]
  * @param {string} [o.merchantId] merchant_id in the (correctly signed) notice
+ * @param {string} [o.fee] amount_fee in rand (PayFast sends it negative)
  */
-export async function itnBody({ orderId = IDS.PENDING_ORDER, status = 'COMPLETE', amount = '700.00', pfPaymentId = 'pf-900', badSignature = false, merchantId = env.PAYFAST_MERCHANT_ID } = {}) {
+export async function itnBody({ orderId = IDS.PENDING_ORDER, status = 'COMPLETE', amount = '700.00', pfPaymentId = 'pf-900', badSignature = false, merchantId = env.PAYFAST_MERCHANT_ID, fee = '-16.10' } = {}) {
   /** @type {Array<[string, string]>} */
   const fields = [
     ['m_payment_id', orderId],
@@ -122,8 +123,8 @@ export async function itnBody({ orderId = IDS.PENDING_ORDER, status = 'COMPLETE'
     ['payment_status', status],
     ['item_name', 'Tech Summit 2 x General'],
     ['amount_gross', amount],
-    ['amount_fee', '-16.10'],
-    ['amount_net', String((Number(amount) - 16.1).toFixed(2))],
+    ['amount_fee', fee],
+    ['amount_net', String((Number(amount) + Number(fee)).toFixed(2))],
     ['merchant_id', merchantId],
   ];
   const signature = badSignature ? '0'.repeat(32) : await signCheckoutFields(fields, env.PAYFAST_PASSPHRASE);
@@ -133,4 +134,20 @@ export async function itnBody({ orderId = IDS.PENDING_ORDER, status = 'COMPLETE'
 /** Headers PayFast's servers send with an ITN. */
 export const ITN_HEADERS = { 'content-type': 'application/x-www-form-urlencoded', 'CF-Connecting-IP': PAYFAST_IP };
 
-export const VALID_CHECKOUT = { ticketTypeId: 10, quantity: 2, name: '  Naledi  van der Merwe ', email: ' Naledi@Example.com ', phone: ' 082 555 0000 ' };
+/** E02 hold step: 2 × General (R 350,00) with a passing Turnstile token. */
+export const VALID_CHECKOUT = { lines: [{ ticketTypeId: 10, quantity: 2 }], turnstileToken: TURNSTILE_TOKEN };
+
+/**
+ * E02 pay step for an order holding `quantity` seats of `ticketTypeId`.
+ * @param {object} [o]
+ * @param {number} [o.ticketTypeId]
+ * @param {string[]} [o.emails] one delegate per email
+ * @param {boolean} [o.consent]
+ */
+export function payBody({ ticketTypeId = 10, emails = ['naledi@example.com', 'sipho.k@example.com'], consent = false } = {}) {
+  return {
+    buyer: { firstName: ' Naledi ', lastName: 'van der Merwe', email: ' Naledi@Example.com ', phone: '082 555 0000' },
+    delegates: emails.map((email, i) => ({ ticketTypeId, firstName: `Delegate${i + 1}`, lastName: 'Mokoena', email })),
+    consent: { given: consent, wordingVersion: 'event-invitations-2026-12' },
+  };
+}

@@ -28,6 +28,7 @@ import { withBase } from './lib/paths';
 
 import ContactPage from './views/ContactPage';
 import EventsPage from './views/EventsPage';
+import EventCheckoutPage from './views/EventCheckoutPage';
 import EventCheckoutResultPage from './views/EventCheckoutResultPage';
 import TicketPage from './views/TicketPage';
 
@@ -63,6 +64,7 @@ function parseRoute(route) {
 
   // Events
   if (route === 'events') return { page: 'events', sub: null };
+  if (route === 'events/checkout') return { page: 'events-checkout', sub: null };
   if (route === 'events/success') return { page: 'events-result', sub: 'success' };
   if (route === 'events/cancelled') return { page: 'events-result', sub: 'cancelled' };
   if (route === 'events/ticket') return { page: 'events-ticket', sub: null };
@@ -147,6 +149,7 @@ export default function App({ route = 'home' }) {
 
         {/* Events */}
         {page === 'events' && <EventsPage onNavigate={navigate} onOpenLegal={setLegalModal} />}
+        {page === 'events-checkout' && <EventCheckoutPage onOpenLegal={setLegalModal} />}
         {page === 'events-result' && <EventCheckoutResultPage variant={sub} onNavigate={navigate} />}
         {page === 'events-ticket' && <TicketPage onNavigate={navigate} />}
 

@@ -4,7 +4,6 @@ import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 import { upcomingPlaceholders } from '../data/eventsPlaceholders';
 import EventDateBadge from '../components/EventDateBadge';
-import BookingModal from '../components/BookingModal';
 import EventGalleryModal from '../components/EventGalleryModal';
 import {
   fetchEvents,
@@ -16,6 +15,10 @@ import {
   placeLabel,
 } from '../lib/eventsApi';
 import { Button, Card } from '../ui/index.js';
+import { withBase } from '../lib/paths';
+
+/** Checkout is its own page (E02-REQ-01): /events/checkout/?event=<slug>. */
+export const checkoutPath = (slug) => withBase(`/events/checkout/?event=${encodeURIComponent(slug)}`);
 
 function setQueryParam(key, value) {
   const url = new URL(window.location.href);
@@ -128,9 +131,8 @@ function PastCard({ event, onOpen }) {
   );
 }
 
-export default function EventsPage({ onNavigate, onOpenLegal }) {
+export default function EventsPage({ onNavigate }) {
   const [state, setState] = useState({ loading: true, error: null, upcoming: [], past: [] });
-  const [booking, setBooking] = useState(null);
   const [gallery, setGallery] = useState(null);
 
   const load = () => {
@@ -143,8 +145,9 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
         const bookSlug = params.get('event');
         const gallerySlug = params.get('gallery');
         if (bookSlug) {
+          // Old deep link (?event=<slug>): checkout is a page now
           const e = upcoming.find((x) => x.slug === bookSlug);
-          if (e?.ticket_types.length) setBooking(e);
+          if (e?.ticket_types.length) window.location.replace(checkoutPath(e.slug));
           else document.getElementById('upcoming')?.scrollIntoView();
         } else if (gallerySlug) {
           const e = past.find((x) => x.slug === gallerySlug);
@@ -156,8 +159,7 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
 
   useEffect(load, []);
 
-  const openBooking = (e) => { setBooking(e); setQueryParam('event', e.slug); };
-  const closeBooking = () => { setBooking(null); setQueryParam(); };
+  const openBooking = (e) => window.location.assign(checkoutPath(e.slug));
   const openGallery = (e) => { setGallery(e); setQueryParam('gallery', e.slug); };
   const closeGallery = () => { setGallery(null); setQueryParam(); };
 
@@ -230,7 +232,6 @@ export default function EventsPage({ onNavigate, onOpenLegal }) {
         </>
       )}
 
-      {booking && <BookingModal event={booking} onClose={closeBooking} onOpenLegal={onOpenLegal} />}
       {gallery && <EventGalleryModal event={gallery} onClose={closeGallery} />}
     </div>
   );

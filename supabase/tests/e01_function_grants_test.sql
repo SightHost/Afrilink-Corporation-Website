@@ -9,6 +9,11 @@
 --
 -- A new function granted to authenticated makes the set check fail until a
 -- FORBIDDEN check for it is added here (and its grant is deliberate).
+-- E02 (20261216000000_e02_orders.sql, 20261216010000_e02_payments.sql,
+-- 20261216020000_e02_consent.sql) adds no function for authenticated: its
+-- callables are service_role-only and its helpers are granted to nobody
+-- (available_seats: service_role, for the ticket_availability view). The set
+-- below is unchanged; the E02 functions are checked as out of reach.
 -- Run with `npx supabase test db` against the local stack (Docker).
 
 begin;
@@ -50,16 +55,33 @@ grant usage on schema pgtap_e01_grants to authenticated;
 create table pgtap_e01_grants.ev as select id from public.events where slug = 'pgtap-grants-event';
 grant select on pgtap_e01_grants.ev to authenticated;
 
--- A paid ticket bought with the plain user's email: still invisible, since
--- the plain user's account is unconfirmed and so has no linked delegate.
+-- A paid ticket bought with, and named to, the plain user's email: still
+-- invisible, since the plain user's account is unconfirmed and so has no
+-- linked delegate. E02: hold -> details -> apply_payment (was create_order ->
+-- complete_order).
 insert into public.ticket_types (event_id, name, price_cents, capacity)
 select id, 'pgTAP grants General', 10000, 10 from pgtap_e01_grants.ev;
+create table pgtap_e01_grants.ord as
+select (public.create_checkout_order(jsonb_build_array(jsonb_build_object(
+          'ticket_type_id', (select id from public.ticket_types where name = 'pgTAP grants General'),
+          'quantity', 1))) ->> 'order_id')::uuid as id;
+grant select on pgtap_e01_grants.ord to authenticated;
+select lives_ok(
+  $$ select public.submit_checkout_details(
+       (select id from pgtap_e01_grants.ord),
+       '{"first_name": "Grants", "last_name": "Plain", "email": "grants-plain@example.com"}'::jsonb,
+       jsonb_build_array(jsonb_build_object(
+         'ticket_type_id', (select id from public.ticket_types where name = 'pgTAP grants General'),
+         'first_name', 'Grants', 'last_name', 'Plain', 'email', 'grants-plain@example.com')),
+       '{"given": false, "wording_version": "pgtap-v1"}'::jsonb) $$,
+  'fixture: the plain user''s email buys and is named on a ticket');
+select lives_ok(
+  $$ select public.apply_payment((select id from pgtap_e01_grants.ord), 'payfast', 'pf-grants-1', 10000, 0) $$,
+  'fixture: the order is paid');
 create table pgtap_e01_grants.tk as
-select * from public.complete_order(
-  (select id from public.create_order((select id from public.ticket_types where name = 'pgTAP grants General'),
-    1, 'Grants Plain', 'grants-plain@example.com')),
-  'pf-grants-1');
+select id from public.tickets where order_id = (select id from pgtap_e01_grants.ord);
 grant select on pgtap_e01_grants.tk to authenticated;
+select is((select count(*)::int from pgtap_e01_grants.tk), 1, 'fixture: one paid ticket');
 
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"00000000-0000-4000-8000-00000000e3b1","role":"authenticated"}';
@@ -117,7 +139,56 @@ select throws_ok($$ select public.write_audit('x', 'x', 'x', '{}', 'x') $$, '425
   'authenticated cannot forge audit rows');
 select throws_ok($$ select public.split_buyer_name('x') $$, '42501', null,
   'authenticated cannot call the internal name helper');
+-- E02 server-only callables: refused at the grant, before the body runs
+select throws_ok($$ select public.create_checkout_order('[]'::jsonb) $$, '42501', null,
+  'authenticated cannot call create_checkout_order');
+select throws_ok($$ select public.submit_checkout_details(gen_random_uuid(), '{}'::jsonb, '[]'::jsonb, '{}'::jsonb) $$, '42501', null,
+  'authenticated cannot call submit_checkout_details');
+select throws_ok($$ select public.apply_payment((select id from pgtap_e01_grants.ord), 'payfast', 'pf-forged', 10000, 0) $$, '42501', null,
+  'authenticated cannot call apply_payment');
+select throws_ok($$ select public.record_payment_notice('x', '127.0.0.1') $$, '42501', null,
+  'authenticated cannot call record_payment_notice');
+select throws_ok($$ select public.raise_finance_alert('x', 'y', null, null) $$, '42501', null,
+  'authenticated cannot call raise_finance_alert');
+select throws_ok($$ select public.find_or_create_delegate('x@example.com', 'X', 'Y', null, 'x') $$, '42501', null,
+  'authenticated cannot call the internal delegate helper');
+select throws_ok($$ select public.available_seats(1) $$, '42501', null,
+  'authenticated cannot call available_seats');
 reset role;
+
+-- E02 functions: none executable by anon or authenticated, none by PUBLIC
+create temp table t_e02_fns (sig regprocedure);
+insert into t_e02_fns values
+  ('public.create_checkout_order(jsonb, uuid)'),
+  ('public.submit_checkout_details(uuid, jsonb, jsonb, jsonb)'),
+  ('public.apply_payment(uuid, text, text, integer, integer, uuid)'),
+  ('public.record_payment_notice(text, text)'),
+  ('public.record_notice_result(uuid, uuid, text, text, jsonb, text, uuid)'),
+  ('public.raise_finance_alert(text, text, uuid, jsonb)'),
+  ('public.fail_order(uuid)'),
+  ('public.expire_unpaid_orders()'),
+  ('public.available_seats(bigint)'),
+  ('public.setting(text)'),
+  ('public.vat_rate_bp(timestamptz)'),
+  ('public.vat_of(integer, integer)'),
+  ('public.price_now(public.ticket_types, timestamptz)'),
+  ('public.find_or_create_delegate(text, text, text, text, text)'),
+  ('public.release_order_holds(uuid, text, text)'),
+  ('public.consents_append_only()');
+select ok(not has_function_privilege(r, sig, 'execute'), format('%s cannot execute %s', r, sig))
+  from t_e02_fns, unnest(array['anon', 'authenticated']) as r;
+select ok(
+  not exists (
+    select 1
+      from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+     where p.oid in (select sig from t_e02_fns) and a.grantee = 0 and a.privilege_type = 'EXECUTE'
+  ),
+  'PUBLIC holds no execute grant on the E02 functions'
+);
+-- The orders and tickets stayed as they were
+select is((select status from public.orders where id = (select id from pgtap_e01_grants.ord)), 'paid', 'the order is still paid');
+select is((select count(*)::int from public.payments where order_id = (select id from pgtap_e01_grants.ord)), 1,
+  'no forged payment was recorded');
 
 select * from finish();
 rollback;

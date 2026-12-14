@@ -77,3 +77,4 @@ Verify: The gate 6 ITN tests pass on staging, a late payment for a sold-out type
 - Open question: what does the buyer see and receive while an order is on hold (`INV-3`)?
 - Open question: is the credit note for a refunded on-hold order automatic (AD-9) or manual (SightHost)? Settled before E04.
 - High-risk extra check: before production sales open, send a sandbox notice from outside PayFast's ranges to staging and confirm the finance alert email arrives.
+- From story 1: apply_payment still issues tickets for an expired order without a capacity check; REVERSED/other statuses are recorded as 'ignored'; an INVALID_PAYMENT 500 leaves the notice without an outcome; raise_finance_alert + email_outbox.dedupe_key exist for reuse.

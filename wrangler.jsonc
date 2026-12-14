@@ -39,6 +39,11 @@
   "vars": {
     "SITE_URL": "http://localhost:8787",
     "PAYFAST_MODE": "sandbox",
+    // PayFast ITN source ranges (comma-separated IPv4 CIDRs). An ITN from an IP
+    // inside one passes the source check without DNS; otherwise the PayFast
+    // hosts' DNS decides. Empty = the published list in worker/payfast.js.
+    // Update when PayFast announces new ranges (docs/EVENTS_SETUP.md, E02).
+    "PAYFAST_ITN_SOURCE_RANGES": "",
     // Your development Supabase project → Project Settings → API
     "SUPABASE_URL": "https://YOUR-DEV-PROJECT-REF.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR-DEV-PUBLISHABLE-KEY",
@@ -48,7 +53,7 @@
     // Empty means /api/admin/* answers 401 (fail closed).
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
-    // Turnstile site key for the sign-in form (E01, public; sent by /api/config).
+    // Turnstile site key for the sign-in and checkout forms (public; sent by /api/config).
     // Locally: Cloudflare's invisible always-pass TEST key, which pairs with the
     // always-pass test secret in supabase/config.jsonc.
     "TURNSTILE_SITE_KEY": "1x00000000000000000000BB"
@@ -57,7 +62,7 @@
   // environments get them from CI (GitHub environment secrets) or
   // `npx wrangler secret put <NAME> --env <env>`. A deploy fails when one is missing.
   "secrets": {
-    "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
+    "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET", "TURNSTILE_SECRET_KEY"]
   },
   // Show Worker logs (e.g. rejected PayFast notifications) in the dashboard
   "observability": { "enabled": true },
@@ -75,6 +80,11 @@
         "SITE_URL": "https://afrilink-corporation-staging.YOUR-WORKERS-SUBDOMAIN.workers.dev",
         // Staging always uses the PayFast sandbox
         "PAYFAST_MODE": "sandbox",
+        // PayFast ITN source ranges (comma-separated IPv4 CIDRs). An ITN from an IP
+        // inside one passes the source check without DNS; otherwise the PayFast
+        // hosts' DNS decides. Empty = the published list in worker/payfast.js.
+        // Update when PayFast announces new ranges (docs/EVENTS_SETUP.md, E02).
+        "PAYFAST_ITN_SOURCE_RANGES": "",
         // Staging Supabase project → Project Settings → API
         "SUPABASE_URL": "https://YOUR-STAGING-PROJECT-REF.supabase.co",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR-STAGING-PUBLISHABLE-KEY",
@@ -85,12 +95,12 @@
         "ACCESS_TEAM_DOMAIN": "",
         "ACCESS_AUD": "",
         // Cloudflare → Turnstile → the staging widget (invisible) → Site Key (public).
-        // Its secret key goes to Supabase Auth, not here (docs/EVENTS_SETUP.md,
-        // "Sign-in, roles and the first admin").
+        // Its secret key goes to Supabase Auth (sign-in) and to the Worker secret
+        // TURNSTILE_SECRET_KEY (checkout, E02); never here (docs/EVENTS_SETUP.md).
         "TURNSTILE_SITE_KEY": "YOUR-STAGING-TURNSTILE-SITE-KEY"
       },
       "secrets": {
-        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
+        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET", "TURNSTILE_SECRET_KEY"]
       },
       "observability": { "enabled": true },
       "triggers": { "crons": ["* * * * *"] }
@@ -102,6 +112,11 @@
         "SITE_URL": "https://afrilinkcorp.co.za",
         // "sandbox" for testing, "live" to take real payments (docs/EVENTS_SETUP.md, Go live)
         "PAYFAST_MODE": "sandbox",
+        // PayFast ITN source ranges (comma-separated IPv4 CIDRs). An ITN from an IP
+        // inside one passes the source check without DNS; otherwise the PayFast
+        // hosts' DNS decides. Empty = the published list in worker/payfast.js.
+        // Update when PayFast announces new ranges (docs/EVENTS_SETUP.md, E02).
+        "PAYFAST_ITN_SOURCE_RANGES": "",
         // Production Supabase project → Project Settings → API
         "SUPABASE_URL": "https://YOUR-PRODUCTION-PROJECT-REF.supabase.co",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR-PRODUCTION-PUBLISHABLE-KEY",
@@ -113,12 +128,12 @@
         "ACCESS_TEAM_DOMAIN": "",
         "ACCESS_AUD": "",
         // Cloudflare → Turnstile → the production widget (invisible) → Site Key (public).
-        // Its secret key goes to Supabase Auth, not here (docs/EVENTS_SETUP.md,
-        // "Sign-in, roles and the first admin").
+        // Its secret key goes to Supabase Auth (sign-in) and to the Worker secret
+        // TURNSTILE_SECRET_KEY (checkout, E02); never here (docs/EVENTS_SETUP.md).
         "TURNSTILE_SITE_KEY": "YOUR-PRODUCTION-TURNSTILE-SITE-KEY"
       },
       "secrets": {
-        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
+        "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET", "TURNSTILE_SECRET_KEY"]
       },
       "observability": { "enabled": true },
       "triggers": { "crons": ["* * * * *"] },
