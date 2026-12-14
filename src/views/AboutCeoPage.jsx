@@ -4,6 +4,24 @@ import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
 import { ceoProfile } from '../data/corporateData';
 
+// Splits a biography section into paragraphs and bullet lists: lines that
+// start with "- " become list items, consecutive ones grouped into one list.
+function toBlocks(content) {
+  const blocks = [];
+  for (const raw of content.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('- ')) {
+      const last = blocks[blocks.length - 1];
+      if (last?.type === 'list') last.items.push(line.slice(2));
+      else blocks.push({ type: 'list', items: [line.slice(2)] });
+    } else {
+      blocks.push({ type: 'text', text: line });
+    }
+  }
+  return blocks;
+}
+
 const ABOUT_PAGES = [
   { label: 'Company Overview & Values', route: 'about/overview' },
   { label: 'Founder & CEO Profile', route: 'about/ceo' },
@@ -127,8 +145,21 @@ export default function AboutCeoPage({ onNavigate }) {
                     </span>
                     {section.title}
                   </h3>
-                  <div className="text-afrilink-fg-80 text-sm sm:text-base leading-relaxed space-y-2 whitespace-pre-line">
-                    {section.content}
+                  <div className="text-afrilink-fg-80 text-sm sm:text-base leading-relaxed space-y-3">
+                    {toBlocks(section.content).map((block, bIdx) =>
+                      block.type === 'list' ? (
+                        <ul key={bIdx} className="space-y-2">
+                          {block.items.map((item, iIdx) => (
+                            <li key={iIdx} className="flex items-start gap-3">
+                              <span className="mt-[0.6em] w-2 h-2 rounded-full bg-afrilink-orange shrink-0" aria-hidden="true" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p key={bIdx}>{block.text}</p>
+                      )
+                    )}
                   </div>
                 </div>
               ))}
