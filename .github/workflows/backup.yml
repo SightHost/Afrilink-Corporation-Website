@@ -1,0 +1,117 @@
+# Encrypted backups of production to Cloudflare R2, and the restore drill
+# (AD-28; F0-REQ-23, F0-REQ-24, F0-REQ-25, F0-REQ-28, INV-16).
+# Runbook: docs/BACKUPS.md.
+#
+# - Every night: `backup` job, kind `nightly` (kept 30 days by the R2 lifecycle).
+# - Actions → Backups → Run workflow:
+#     action=backup,  kind=post-event   copy kept 5 years (post-event/ never expires)
+#     action=restore, key=<optional>    restore drill on the newest nightly backup
+# - Before every production migration, ci.yml `deploy-production` runs the
+#   same scripts/backup.sh (kind `pre-migration`) as a step.
+# - workflow_call lets another workflow run a backup (call it with `secrets: inherit`).
+#
+# Any failed step fails the run, and GitHub emails the owner (F0-REQ-24).
+#
+# Settings (exact names in docs/BACKUPS.md):
+#   environment `backup`  (deployment branch main): secrets SUPABASE_DB_URL,
+#                         SUPABASE_SECRET_KEY; variable SUPABASE_URL (production)
+#   environment `restore`  (deployment branch main, required reviewers):
+#                         secret BACKUP_AGE_IDENTITY
+#   environments `backup`, `restore` and `production`: secrets R2_ACCESS_KEY_ID,
+#                         R2_SECRET_ACCESS_KEY (environment secrets, not repository ones)
+#   repository: variables R2_ACCOUNT_ID, BACKUP_AGE_RECIPIENT
+
+name: Backups
+
+on:
+  schedule:
+    # 00:30 UTC = 02:30 in Johannesburg
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: backup or restore (restore drill)
+        type: choice
+        options: [backup, restore]
+        default: backup
+      kind:
+        description: Backup kind (backup only)
+        type: choice
+        options: [nightly, post-event]
+        default: nightly
+      key:
+        description: Object key to restore (restore only; default is the newest under nightly/)
+        type: string
+        required: false
+        default: ''
+  workflow_call:
+    inputs:
+      kind:
+        description: nightly, pre-migration or post-event
+        type: string
+        required: false
+        default: nightly
+
+permissions:
+  contents: read
+
+# One backup and one restore at a time; a running one is never cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.action || 'backup' }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Schedule and workflow_call have no `action` input, so this also covers them
+    if: inputs.action != 'restore'
+    runs-on: ubuntu-latest
+    environment: backup
+    timeout-minutes: 60
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      BACKUP_KIND: ${{ inputs.kind || 'nightly' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Back up production to R2
+        run: bash scripts/backup.sh "$BACKUP_KIND"
+      - name: Remove plaintext backup files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/afrilink-backup"
+
+  restore:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'restore'
+    runs-on: ubuntu-latest
+    environment: restore
+    timeout-minutes: 60
+    env:
+      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      RESTORE_KEY: ${{ inputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Restore the backup into a local stack and check it
+        run: bash scripts/restore-drill.sh "$RESTORE_KEY"
+      - name: Stop the local Supabase stack
+        if: always()
+        run: npx supabase stop --no-backup
+      - name: Remove plaintext restore files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/afrilink-restore"
