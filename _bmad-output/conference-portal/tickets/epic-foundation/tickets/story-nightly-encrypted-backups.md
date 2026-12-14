@@ -52,3 +52,4 @@ Verify: The restore job restores last night's backup into a fresh local stack an
 - Open question: Who holds the age private key, and where is it kept offline? Owner: Afrilink.
 - Assumption: Backups connect over the IPv4 session pooler, since GitHub runners lack IPv6.
 - High-risk extra check: decrypt one backup with the offline key on a second machine.
+- Story 5's ci.yml deploy-production job runs 'supabase db push' before the Worker deploy; hook the pre-migration backup (AD-28) in ahead of that step.

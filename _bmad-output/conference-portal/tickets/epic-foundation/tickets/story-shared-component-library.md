@@ -57,3 +57,4 @@ Verify: Every corporate page renders with `src/ui` components, a raw `<button>` 
 
 - Assumption: Winston's 12 core components are the F0 minimum; Sally's full inventory lands with the epics that need each component.
 - Open question: Money display format (R 4 500,00 or R4,500.00) is Afrilink finance's call; F0 uses en-ZA until answered.
+- Story 5 left a 'guards' npm script run by .github/workflows/ci.yml (job guards); add the src/ui raw-element guard (scripts/check-ui-guard.mjs) to that script.
