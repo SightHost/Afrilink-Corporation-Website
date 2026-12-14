@@ -1,11 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Menu, X, ArrowRight, Search, Shield, Building2, Users, FileCheck, Phone, Landmark } from 'lucide-react';
+import { ChevronDown, Menu, X, ArrowRight, Search, Shield, Building2, Users, FileCheck, Phone, Landmark, UserRound } from 'lucide-react';
+import { AUTH_STORAGE_KEY } from '../lib/auth/client.js';
+
+// The portal (delegates, company bookers, Afrilink staff) lives at /account/.
+// A stored Supabase session only changes the label; /account/ itself checks
+// the session and sends signed-out visitors to /account/sign-in.
+const PORTAL_HREF = '/account/';
+function hasPortalSession() {
+  try {
+    return Boolean(window.localStorage.getItem(AUTH_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
 import AfrilinkLogo from './AfrilinkLogo';
 import CTAButton from './CTAButton';
 import { Button, Card } from '../ui/index.js';
 
 export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const portalLabel = signedIn ? 'My account' : 'Sign in';
+
+  useEffect(() => {
+    setSignedIn(hasPortalSession());
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null); // 'about' | 'governance' | 'investments' | null
   const [mobileAccordions, setMobileAccordions] = useState({
@@ -182,14 +201,17 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
               <kbd className="hidden lg:inline bg-afrilink-cream px-1.5 py-0.5 rounded text-[10px] text-afrilink-fg-60">⌘K</kbd>
             </Button>
 
-            {/* Pinned Primary Header CTA: Contact Us */}
+            {/* Pinned Primary Header CTA: the portal (Contact Us stays in the nav) */}
             <CTAButton
               variant="orange"
               size="sm"
-              onClick={() => handleNavClick('contact')}
+              href={PORTAL_HREF}
+              icon={false}
               className="whitespace-nowrap"
+              data-testid="portal-cta"
             >
-              Contact Us
+              <UserRound aria-hidden="true" className="w-4 h-4 mr-1.5" />
+              {portalLabel}
             </CTAButton>
 
             {/* Mobile Hamburger Button */}
@@ -285,9 +307,11 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
               variant="orange"
               size="lg"
               className="w-full justify-center"
-              onClick={() => handleNavClick('contact')}
+              href={PORTAL_HREF}
+              icon={false}
             >
-              Contact Us
+              <UserRound aria-hidden="true" className="w-4 h-4 mr-1.5" />
+              {portalLabel}
             </CTAButton>
             <div className="text-center text-xs text-afrilink-fg-60">
               Johannesburg · Gaborone · London · Diaspora Conduits
