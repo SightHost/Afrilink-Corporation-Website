@@ -1,0 +1,177 @@
+# CI and deploys for the Cloudflare Worker and the Supabase schema
+# (F0-REQ-19, F0-REQ-20, F0-REQ-21; arch spine "Deploy and CI").
+#
+# Every pull request and every push to main: lint, Worker tests, import
+# guards and pgTAP. A push to main then migrates and deploys staging, and
+# afterwards production, which waits for the `production` environment's
+# required reviewers (set in GitHub → Settings → Environments).
+#
+# The GitHub Pages preview (deploy.yml) is separate and unchanged.
+#
+# Secrets, per GitHub environment (`staging` and `production`):
+#   CLOUDFLARE_API_TOKEN   token with "Edit Cloudflare Workers" on the account
+#   SUPABASE_DB_URL        Postgres connection string of that environment's
+#                          Supabase project (session pooler, IPv4)
+#   SUPABASE_SECRET_KEY, PAYFAST_MERCHANT_ID, PAYFAST_MERCHANT_KEY,
+#   PAYFAST_PASSPHRASE, RESEND_API_KEY
+#                          uploaded to the Worker on each deploy; they must
+#                          match wrangler.jsonc `secrets.required`
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Pull requests: a new push cancels the older run. Pushes to main each get
+# their own group, so a run waiting for production approval never queues (and
+# so drops) later main runs; the per-job deploy groups serialise deploys.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: No secret names in the built site (INV-8)
+        run: |
+          if grep -rlE 'SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|PAYFAST_PASSPHRASE|PAYFAST_MERCHANT_KEY|RESEND_API_KEY' dist; then
+            echo "::error::dist/ mentions a secret name"
+            exit 1
+          fi
+      - run: npm test
+
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The guards use Node built-ins only, so no npm ci.
+      # Story 1.6 adds the src/ui raw-element guard to `npm run guards`.
+      - run: npm run guards
+      - run: npm run test:guards
+
+  pgtap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Local Supabase stack in Docker (AD-28: never a hosted project).
+      # Only the services the schema and tests need are started.
+      - name: Start the local Supabase stack
+        run: npx supabase start -x realtime,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Reset the database from the migrations
+        run: npx supabase db reset
+      - name: Run the pgTAP tests
+        run: npx supabase test db
+      - name: Stop the local Supabase stack
+        if: always()
+        run: npx supabase stop --no-backup
+
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, test, guards, pgtap]
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      PAYFAST_MERCHANT_ID: ${{ secrets.PAYFAST_MERCHANT_ID }}
+      PAYFAST_MERCHANT_KEY: ${{ secrets.PAYFAST_MERCHANT_KEY }}
+      PAYFAST_PASSPHRASE: ${{ secrets.PAYFAST_PASSPHRASE }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse to deploy placeholder settings
+        run: |
+          if grep -nE 'YOUR-STAGING|YOUR-WORKERS-SUBDOMAIN' wrangler.jsonc; then
+            echo "::error::wrangler.jsonc env.staging still has placeholder vars (lines above). Fill in the staging Supabase URL, publishable key and SITE_URL first."
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Write the Worker secrets file
+        run: node scripts/write-secrets-file.mjs "$RUNNER_TEMP/worker-secrets.json"
+      # Migrations go first, so the new Worker never runs against an old schema
+      - name: Apply migrations to staging
+        run: npx supabase db push --remote="$SUPABASE_DB_URL" --yes
+      - name: Deploy the staging Worker
+        run: npx wrangler deploy --env staging --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+      - name: Remove the secrets file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/worker-secrets.json"
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment gate the production deploy (F0-REQ-21)
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      PAYFAST_MERCHANT_ID: ${{ secrets.PAYFAST_MERCHANT_ID }}
+      PAYFAST_MERCHANT_KEY: ${{ secrets.PAYFAST_MERCHANT_KEY }}
+      PAYFAST_PASSPHRASE: ${{ secrets.PAYFAST_PASSPHRASE }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse to deploy placeholder settings
+        run: |
+          if grep -n 'YOUR-PRODUCTION' wrangler.jsonc; then
+            echo "::error::wrangler.jsonc env.production still has placeholder vars (lines above). Fill in the production Supabase URL and publishable key first."
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Write the Worker secrets file
+        run: node scripts/write-secrets-file.mjs "$RUNNER_TEMP/worker-secrets.json"
+      - name: Apply migrations to production
+        run: npx supabase db push --remote="$SUPABASE_DB_URL" --yes
+      - name: Deploy the production Worker
+        run: npx wrangler deploy --env production --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+      - name: Remove the secrets file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/worker-secrets.json"

@@ -1,10 +1,16 @@
 # Copy this file to .dev.vars (never commit .dev.vars) and fill in values
 # from your DEVELOPMENT Supabase project and PayFast SANDBOX account.
-# Used only by `npm run dev:api` (wrangler dev). Production values are set
-# with `npx wrangler secret put <NAME>`; see docs/EVENTS_SETUP.md.
+# Used only by `npm run dev:api` (wrangler dev). Staging and production get
+# their secrets from CI (GitHub environment secrets); see docs/EVENTS_SETUP.md.
+#
+# wrangler.jsonc lists the required secrets (`secrets.required`); wrangler dev
+# warns about any that are missing here.
 
+# Supabase → Project Settings → API Keys (new keys, not the legacy anon/service_role)
 SUPABASE_URL=https://YOUR-DEV-PROJECT-REF.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+# Secret key: bypasses Row Level Security. Server-side only, never in front-end code.
+SUPABASE_SECRET_KEY=sb_secret_...
 
 # PayFast sandbox: https://sandbox.payfast.co.za → Settings
 PAYFAST_MODE=sandbox
@@ -16,6 +22,7 @@ PAYFAST_PASSPHRASE=
 # Cloudflare Tunnel URL (see the guide), e.g. https://abc-123.trycloudflare.com
 SITE_URL=http://localhost:8787
 
-# Optional locally: without it, ticket emails are skipped (logged instead)
+# Optional locally: without it, ticket emails are skipped (logged instead).
+# wrangler dev warns that it is missing; that warning is harmless locally.
 RESEND_API_KEY=
 EVENTS_FROM_EMAIL=Afrilink Events <events@afrilinkcorp.co.za>

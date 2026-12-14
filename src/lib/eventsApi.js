@@ -45,7 +45,11 @@ export async function startCheckout({ ticketTypeId, quantity, name, email, phone
     body: JSON.stringify({ ticketTypeId, quantity, name, email, phone }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Could not start checkout. Please try again.');
+  if (!res.ok) {
+    // Errors are { error: { code, message } }; a bare string is the pre-envelope shape
+    const message = typeof data.error === 'string' ? data.error : data.error?.message;
+    throw new Error(message || 'Could not start checkout. Please try again.');
+  }
 
   const form = document.createElement('form');
   form.method = 'POST';

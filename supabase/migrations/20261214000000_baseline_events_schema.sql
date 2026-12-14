@@ -1,7 +1,11 @@
 -- ============================================================================
--- Afrilink Events — Supabase schema
--- Run once in Supabase → SQL Editor (safe to re-run: uses IF NOT EXISTS / OR REPLACE).
--- See docs/EVENTS_SETUP.md for the full setup guide.
+-- Afrilink Events — baseline migration (AD-24)
+-- This is the former hand-run supabase/events-schema.sql, unchanged apart from
+-- this header. It stays re-runnable (IF NOT EXISTS / OR REPLACE / ON CONFLICT),
+-- so it applies cleanly to a fresh database and to one where the old file was
+-- already run by hand. Later schema changes go in new timestamped migrations
+-- (`npx supabase migration new <name>`); never edit this file.
+-- Checked by supabase/tests/baseline_schema_test.sql (pgTAP).
 -- ============================================================================
 
 create extension if not exists pgcrypto;

@@ -20,7 +20,9 @@ browser submits form  ───────────────────�
 /events/ticket   ──GET─▶          /api/tickets/:id (QR code page)
 ```
 
-- Pages stay static (fast, cheap). Only `/api/*` runs server code (`worker/index.js`).
+- Pages stay static (fast, cheap). Only `/api/*` runs server code: a Hono app in
+  `worker/index.js` with route modules in `worker/routes/`.
+- API errors are JSON `{ "error": { "code": "SOLD_OUT", "message": "…" } }`.
 - An order only becomes **paid** when PayFast's server notification passes all security
   checks. The "success" page alone proves nothing, because anyone can open that URL.
 - The home page shows a scrolling **events reel** under the hero. It hides itself
@@ -28,14 +30,16 @@ browser submits form  ───────────────────�
 
 | File | Purpose |
 |---|---|
-| `supabase/events-schema.sql` | Tables, security rules, booking functions, image bucket, expiry job |
+| `supabase/migrations/` | Database schema as Supabase CLI migrations. The first one (`…_baseline_events_schema.sql`) holds the tables, security rules, booking functions, image bucket and expiry job |
+| `supabase/tests/` | pgTAP tests for the schema, run in CI |
 | `supabase/events-seed-sample.sql` | Optional test events |
-| `worker/` | API: events list, checkout, PayFast notifications, orders, tickets, email |
+| `worker/` | API: events list, checkout, PayFast notifications, orders, tickets, email. `worker/lib/supabase.js` is the only file that reads the Supabase secret key |
 | `src/views/EventsPage.jsx` | Upcoming events and past-event gallery |
 | `src/components/BookingModal.jsx` | Ticket picker and buyer form |
 | `src/components/EventsReel.jsx` | Home-page reel |
 | `src/views/EventCheckoutResultPage.jsx`, `TicketPage.jsx` | After-payment pages, ticket with QR code |
-| `wrangler.jsonc` | Cloudflare config (Worker, settings) |
+| `wrangler.jsonc` | Cloudflare config: local dev at the top, `env.staging` and `env.production` |
+| `.github/workflows/ci.yml` | Checks on every pull request; migrates and deploys staging, then production |
 
 ---
 
@@ -53,23 +57,33 @@ browser submits form  ───────────────────�
 
 ## Step 2: Create the Supabase projects
 
-Create **two** projects: one for development/testing and one for production. Sandbox
-orders then never mix with real ones.
+Create **two** projects: **staging** (also used for local development and sandbox testing)
+and **production**. Sandbox orders then never mix with real ones. (If you want a separate
+project for local work, the Supabase CLI can also run one in Docker: `npx supabase start`.)
 
 1. supabase.com → New project. Region: **London (eu-west-2)** or **Frankfurt
    (eu-central-1)**. There is no South African region. Save the database password.
 2. **Production project → upgrade to Pro (~$25/month).** Free projects pause after a week
    without traffic, which would break ticket sales between events. Pro also adds daily backups.
 3. In each project: **Database → Extensions → enable `pg_cron`**.
-4. **SQL Editor → New query** → paste all of `supabase/events-schema.sql` → **Run**.
-   It should finish with "Success".
-5. (Dev project only, optional) Run `supabase/events-seed-sample.sql` to get one sample
-   upcoming event with tickets and one past event with photos.
-6. **Project Settings → API**. Copy:
+4. **Do not paste SQL into the SQL Editor.** The schema lives in `supabase/migrations/` and CI
+   applies it (Step 7). To apply it by hand once, for example before CI is set up:
+   ```powershell
+   npx supabase db push --remote="<connection string from step 6>"
+   ```
+   A project where the old `events-schema.sql` was already run by hand is fine: the baseline
+   migration is safe to re-run.
+5. (Staging only, optional) Run `supabase/events-seed-sample.sql` in the SQL Editor to get one
+   sample upcoming event with tickets and one past event with photos.
+6. **Project Settings → API Keys.** Use the new keys, not the legacy `anon` / `service_role`
+   keys (the site no longer reads those). Copy:
    - **Project URL**, e.g. `https://abcd1234.supabase.co`
-   - **service_role key** (under "Project API keys"; click Reveal).
-     ⚠️ This key bypasses all security. Only ever put it in Cloudflare secrets or `.dev.vars`,
-     never in front-end code, git, email or chat.
+   - **Publishable key** (`sb_publishable_…`): safe to show; it goes in `wrangler.jsonc` vars.
+   - **Secret key** (`sb_secret_…`, create one if none exists).
+     ⚠️ This key bypasses all security. Only ever put it in GitHub environment secrets, Cloudflare
+     secrets or `.dev.vars`, never in front-end code, git, email or chat.
+   - **Connect → Session pooler** connection string (with the database password). CI uses it to
+     apply migrations.
 7. **Advisors → Security Advisor:** it should show no RLS warnings for the events tables.
 
 ## Step 3: PayFast settings
@@ -112,8 +126,8 @@ setx CLOUDFLARE_API_TOKEN "your-token"     # then open a new terminal
 
 ## Step 6: Test locally with the PayFast sandbox
 
-1. Copy `.dev.vars.example` to `.dev.vars`. Fill in your **dev** Supabase URL and
-   service_role key, and your **sandbox** PayFast merchant ID, key and passphrase.
+1. Copy `.dev.vars.example` to `.dev.vars`. Fill in your **staging** Supabase URL,
+   publishable key and secret key, and your **sandbox** PayFast merchant ID, key and passphrase.
 2. PayFast must reach your computer to send the payment notification. Start a free
    Cloudflare Tunnel in a second terminal:
    ```powershell
@@ -139,28 +153,59 @@ setx CLOUDFLARE_API_TOKEN "your-token"     # then open a new terminal
 For working on page design only, `npm run dev` runs the normal hot-reload server.
 It forwards `/api` calls to `npm run dev:api` if that is running in another terminal.
 
-## Step 7: Production settings and first deploy
+## Step 7: Environments, CI and the first deploys
 
-1. Edit `wrangler.jsonc` → `vars`:
-   - `SUPABASE_URL`: your **production** project URL.
-   - Leave `PAYFAST_MODE` as `"sandbox"` for the first deploy.
-2. Set the secrets (each command asks you to paste the value):
+Deploys run from GitHub Actions (`.github/workflows/ci.yml`). Every pull request runs lint,
+the Worker tests, the import guard and the pgTAP database tests. Every push to `main` then
+applies the migrations to **staging** and deploys the staging Worker; **production** follows
+only after someone approves it in GitHub.
+
+1. Edit `wrangler.jsonc`:
+   - `env.staging.vars`: staging `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+   - `env.production.vars`: production `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+     Leave `PAYFAST_MODE` as `"sandbox"` for now.
+   - After the first staging deploy, set `env.staging.vars.SITE_URL` to the workers.dev address
+     wrangler prints (`https://afrilink-corporation-staging.<your-subdomain>.workers.dev`).
+2. Cloudflare → My Profile → API Tokens → Create Token → **Edit Cloudflare Workers** template,
+   scoped to your account and the `afrilinkcorp.co.za` zone.
+3. GitHub → repository **Settings → Environments**: create `staging` and `production`.
+   On `production`, tick **Required reviewers** and add the people who approve releases.
+4. In **each** environment add these secrets, with that environment's values:
+
+   | Secret | Value |
+   |---|---|
+   | `CLOUDFLARE_API_TOKEN` | the token from item 2 |
+   | `SUPABASE_DB_URL` | session pooler connection string of that environment's Supabase project |
+   | `SUPABASE_SECRET_KEY` | that project's secret key |
+   | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` | sandbox values (production too, until Step 8) |
+   | `RESEND_API_KEY` | the Resend key |
+
+   The deploy fails, naming the secret, if any of the Worker secrets is missing
+   (`secrets.required` in `wrangler.jsonc`).
+   The deploy jobs also refuse to run while `wrangler.jsonc` still holds that environment's
+   `YOUR-…` placeholders (item 1).
+5. Merge to `main`. Watch **Actions → CI**: staging deploys, then production waits for approval.
+6. Do one sandbox purchase on staging, then (after approving production) on
+   https://afrilinkcorp.co.za/events/. Watch the logs live with
+   `npx wrangler tail --env production`. Then delete the test order and tickets in Supabase.
+
+7. If the production Worker was deployed before with the legacy key, remove that secret once
+   the new deploy is live (skip this if it was never set):
    ```powershell
-   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY   # production project
-   npx wrangler secret put PAYFAST_MERCHANT_ID         # sandbox values for now
-   npx wrangler secret put PAYFAST_MERCHANT_KEY
-   npx wrangler secret put PAYFAST_PASSPHRASE
-   npx wrangler secret put RESEND_API_KEY
+   npx wrangler secret delete SUPABASE_SERVICE_ROLE_KEY --env production
    ```
-3. Deploy: `npm run deploy`.
-4. Do one sandbox purchase on https://afrilinkcorp.co.za/events/. Watch the logs live with
-   `npx wrangler tail`. Then delete the test order and tickets in Supabase.
+
+Emergency deploy from your machine (after `npx wrangler login`, Step 5):
+`npm run deploy:staging` or `npm run deploy:production`. Secrets for a manual deploy are set
+with `npx wrangler secret put <NAME> --env production`. A bare `npx wrangler deploy` is
+refused on purpose.
 
 ## Step 8: Go live
 
-1. Re-run `wrangler secret put` for the three PAYFAST_* secrets with your **live**
-   merchant ID, key and passphrase.
-2. In `wrangler.jsonc` set `"PAYFAST_MODE": "live"`, then `npm run deploy`.
+1. Replace the three `PAYFAST_*` secrets in the GitHub `production` environment with your
+   **live** merchant ID, key and passphrase.
+2. In `wrangler.jsonc` set `env.production.vars.PAYFAST_MODE` to `"live"`, merge to `main`
+   and approve the production deploy. Staging stays on the sandbox.
 3. Buy one real R5–R10 ticket (create a cheap hidden test ticket type), check the money,
    ticket and email, then refund it from the PayFast dashboard.
 4. Remove any sample data: `delete from events where slug like 'sample-%';`
@@ -211,7 +256,7 @@ reduce that ticket type's `sold` by the order quantity.
   "We couldn't load events" and the home reel stays hidden. The real site is on Cloudflare.
 - **PayFast IP check:** notifications are only accepted from PayFast's servers. If PayFast
   changes servers and valid payments start being rejected (`unexpected source IP` in the
-  logs), add `"PAYFAST_IP_CHECK": "off"` to `vars`. The signature and server confirmation
+  logs), add `"PAYFAST_IP_CHECK": "off"` to that environment's `vars` in `wrangler.jsonc`. The signature and server confirmation
   checks still protect you.
 
 ## Suggested next steps
