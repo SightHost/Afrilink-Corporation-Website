@@ -1,0 +1,17 @@
+# E08 Event archive — build order. One story: console archive tab and the public archive page.
+
+[[entry]]
+id = 1
+type = "story"
+title = "The event team publishes a past event's archive entry and visitors see it on the main website"
+description = "On a past event's archive tab in /admin, an event team user writes the summary and highlights, uploads and orders compressed photos with descriptions, and publishes; visitors then see it at /events/past/{slug} and from the past-events section, while drafts stay hidden."
+verify = "On staging an event team user publishes an archive entry with three photos for a past event; /events/past/{slug} shows its summary, highlights and gallery, each photo is 300 KB or less with a one-year cache header, and an older ?gallery= link still opens."
+covers = ["E08-REQ-01", "E08-REQ-02", "E08-REQ-03", "E08-REQ-04", "E08-REQ-05", "E08-REQ-06", "E08-REQ-07", "E08-REQ-08", "E08-REQ-09", "E08-REQ-10", "E08-REQ-11", "E08-REQ-12", "E08-REQ-13", "E08-REQ-14", "E08-REQ-15", "E08-REQ-16"]
+okrs = []
+invariants = ["INV-7", "INV-11", "INV-13", "INV-14", "INV-15"]
+after = ["4.1"]
+hitl = false
+risk = "low"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 7)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/events/past/{slug}, /admin/events/{id} archive tab, Navigation chrome: AdminShell sidebar)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-library (FileDrop, Modal, EventCard)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#accessibility-floor", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-20, AD-23, AD-28), section Contract index (Public events API, archive fields)"]

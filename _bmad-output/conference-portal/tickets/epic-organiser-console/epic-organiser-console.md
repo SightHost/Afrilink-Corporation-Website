@@ -3,7 +3,7 @@ type: epic
 title: "Organiser console"
 parent: conference-portal
 covers: ["CAP-8"]
-okrs: ["OKR-4"]
+okrs: ["OKR-2", "OKR-4"]
 invariants: ["INV-3", "INV-7", "INV-11", "INV-13", "INV-14", "INV-15"]
 sources:
   - _bmad-output/conference-portal/prd-conference-portal/prd-conference-portal.md
@@ -31,7 +31,8 @@ Afrilink's event team runs an event with no direct database edits in event seaso
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-4 | Direct edits outside the portal, per event | All manual | ≤ 10 | 0 in event season | 0, no developer needed | Audit log plus logged manual SQL changes, after the event | 1, 3 (slice A) |
+| OKR-4 | Direct edits outside the portal, per event | All manual | ≤ 10 | 0 in event season | 0, no developer needed | Audit log plus logged manual SQL changes, after the event | 1, 3 (slice A), 4 (slice C) |
+| OKR-2 | Median seconds from QR scan to admit decision (read only; moved by E05) | Manual lookup | ≤ 10 s | ≤ 3 s | ≤ 1 s, also offline | `check_ins.decode_to_decision_ms` shown on the overview, event day | 5 (slice C) |
 
 ## Invariants
 
@@ -44,7 +45,7 @@ Afrilink's event team runs an event with no direct database edits in event seaso
 
 ## Requirements
 
-Slice A (events, ticket types with early-bird windows, promo codes, orders list) only. Slices B–D add `E06-REQ-xx` lines when E03, E05 and E04 are refined.
+Slice A (events, ticket types with early-bird windows, promo codes, orders list) is E06-REQ-01..17; slice C (check-in staff assignment, live attendance) is E06-REQ-18..27. Slices B and D add `E06-REQ-xx` lines when E03 and E04 are refined.
 
 - **E06-REQ-01 — Draft event:** WHEN an event team user saves a new event, the console shall store it as a draft.
 - **E06-REQ-02 — Cover image:** WHEN an event team user uploads a cover image, the portal shall store it compressed to 300 KB or less.
@@ -63,6 +64,16 @@ Slice A (events, ticket types with early-bird windows, promo codes, orders list)
 - **E06-REQ-15 — Accept on-hold order:** WHEN an event team user accepts an on-hold order with a reason, the database shall set the order paid.
 - **E06-REQ-16 — Tickets on acceptance:** WHEN an on-hold order is accepted, the database shall issue one ticket per named delegate.
 - **E06-REQ-17 — Reason required:** IF an event team user accepts an on-hold order without a reason, THEN the console shall refuse the action.
+- **E06-REQ-18 — Check-in staff list:** WHEN an event team user opens an event's check-in staff tab, the console shall list the people assigned to that event.
+- **E06-REQ-19 — Assign check-in staff:** WHEN an event team user assigns a person by email, the database shall grant that person `checkin_staff` for that event.
+- **E06-REQ-20 — No account yet:** IF the email belongs to no portal account, THEN the console shall refuse the assignment and say the person must sign in once.
+- **E06-REQ-21 — Remove check-in staff:** WHEN an event team user removes a person, the database shall revoke that person's `checkin_staff` for that event.
+- **E06-REQ-22 (OKR-4) — Assignment audited:** WHEN check-in staff are assigned or removed, the database shall write an audit row.
+- **E06-REQ-23 — Check-in role only:** IF an event team user grants or revokes a role other than `checkin_staff`, THEN the database shall raise `FORBIDDEN`.
+- **E06-REQ-24 — Removal takes effect:** WHEN a person's assignment is removed, `has_role()` shall deny that person check-in rights for the event on the next request.
+- **E06-REQ-25 — Live attendance:** WHEN an event team user opens the console overview, the console shall show the event's admitted count against its non-void tickets.
+- **E06-REQ-26 — Attendance refresh:** WHILE the overview is open, the console shall refresh the attendance figures without a page reload.
+- **E06-REQ-27 (OKR-2) — Door speed:** The console overview shall show the median decode-to-decision time of the event's scans.
 
 ## Story Coverage Matrix
 
@@ -71,18 +82,23 @@ Slice A (events, ticket types with early-bird windows, promo codes, orders list)
 | **1** | Slice A: the event team sets up an event with ticket types and early-bird prices, and publishes it | E06-REQ-01..08 | INV-7, INV-11, INV-13, INV-14, INV-15 | OKR-4 |
 | **2** | Slice A: the event team creates promo codes for ticket types | E06-REQ-09..10 | INV-7, INV-13, INV-14, INV-15 | — |
 | **3** | Slice A: the event team finds any order, sees its payments and invoice, and decides on-hold orders | E06-REQ-11..17 | INV-3, INV-7, INV-11, INV-13, INV-14, INV-15 | OKR-4 |
+| **4** | Slice C: the event team assigns and removes check-in staff for an event | E06-REQ-18..24 | INV-7, INV-11, INV-13, INV-14 | OKR-4 |
+| **5** | Slice C: on the day, the event team sees attendance and door speed as check-in happens | E06-REQ-25..27 | INV-7, INV-13, INV-14, INV-15 | OKR-2 (read) |
 
 ## Done when
 
 - The event team sets up, publishes and runs an event with no direct database edits.
 - Every console change writes an audit row (`INV-11`).
 - A delegate cannot reach any console screen or `/api/admin/*` route.
+- The event team assigns check-in staff from the console with no `grant_role` SQL, and the overview shows live attendance on event day.
 
 ## Boundaries
 
 - Non-goal: a console for other organisers.
 - Touch point: each slice waits on the records it manages — slice A on E02, B on E03, C on E05, D on E04.
 - Touch point: promo code and order records and their transition rules are owned by epic-individual-registration; slice A adds admin functions and screens only.
+- Touch point: `user_roles`, `has_role()`, `grant_role` and `revoke_role` are owned by epic-accounts-roles-my-tickets; slice C adds an event-team path for `checkin_staff` only.
+- Touch point: check-in records and `admit_ticket` are owned by epic-check-in-attendance; slice C reads them for the overview.
 
 ## References
 
@@ -90,6 +106,9 @@ Slice A (events, ticket types with early-bird windows, promo codes, orders list)
 - prd — _bmad-output/conference-portal/prd-conference-portal/prd-conference-portal.md, section Epic map
 - architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md, sections Capability map, Delivery sequence (step 2, slice A) (AD-7, AD-8, AD-20, AD-26, AD-28)
 - design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 4)
+- design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (event tabs incl. check-in staff, Navigation chrome: AdminShell sidebar)
+- prd — _bmad-output/conference-portal/prd-conference-portal/prd-conference-portal.md, section Journeys (UJ-4 steps 4–5)
+- architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-6, AD-18), section Delivery sequence (step 4, slice C)
 
 ## Notes
 
@@ -98,4 +117,8 @@ Slice A (events, ticket types with early-bird windows, promo codes, orders list)
 - Decision (2026-12-14): Accepting an on-hold order is a slice A console action (`INV-3`: "until the event team decides"); refunding an on-hold order stays with E04.
 - Assumption: Missing supplier invoice details (`OQ-6`) count as a blocking problem for publishing an event, so no paid order can wait on an invoice that cannot be issued.
 - Assumption: The console overview with sales `StatCard`s (UX Flow 4, step 5) ships with a later slice; slice A gives the per-status order counts.
+- Decision (2026-12-14): Slice C is two entries: check-in staff assignment (entry 4, after entry 1 for the event pages) and live attendance (entry 5, after E05 story 1, which creates the check-in records). E05 story 1 waits on entry 4, so the epics interleave at entry level with no cycle.
+- Assumption: The event team may grant and revoke `checkin_staff` for one event through its own audited function; every other role change stays admin-only through `grant_role` (PRD UJ-4 step 4 against the PRD role table, where admin manages roles).
+- Assumption: A person signs in once at `/account/sign-in` to create their account before the event team assigns them; inviting new accounts from the console is out of slice C.
+- Assumption: The overview refreshes attendance every 30 seconds while open; slice C ships the overview with the attendance panel only, and the sales `StatCard`s stay with a later slice.
 - Open question: what counts as a blocking problem for publishing besides an invalid early-bird window and missing supplier details (for example, no ticket type on sale, or no cover image)?

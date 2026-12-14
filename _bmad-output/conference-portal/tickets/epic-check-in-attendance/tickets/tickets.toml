@@ -1,0 +1,38 @@
+# E05 Check-in and attendance — build order.
+# One shared code lane: admit_ticket, /api/checkin and the check-in app, so the stories run in table order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Check-in staff scan tickets at the door and each ticket is admitted or refused, once"
+description = "On a phone at /checkin, assigned check-in staff scan a ticket QR or search for a ticket, and one admit_ticket call admits it or refuses it as already in, void, wrong event, not found or unnamed, with the decision time stored for OKR-2."
+verify = "On staging, check-in staff assigned to an event scan an existing ticket QR on an Android phone and see Admit with the delegate's name; a second scan shows Refused with the first check-in time, and a void ticket is refused."
+covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04", "E05-REQ-05", "E05-REQ-06", "E05-REQ-07", "E05-REQ-08", "E05-REQ-09", "E05-REQ-10", "E05-REQ-11", "E05-REQ-12", "E05-REQ-13", "E05-REQ-14", "E05-REQ-15", "E05-REQ-16", "E05-REQ-17", "E05-REQ-18", "E05-REQ-19", "E05-REQ-20", "E05-REQ-21", "E05-REQ-22", "E05-REQ-23", "E05-REQ-24", "E05-REQ-25"]
+okrs = ["OKR-2"]
+invariants = ["INV-5", "INV-6", "INV-7", "INV-9", "INV-13", "INV-14", "INV-15"]
+after = ["1.4", "3.1", "4.4"]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+unknown = "Does a ticket admit once per day or once per event (OQ-14)? The story follows INV-5 as written (once per ticket) until the event team answers."
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/tickets/epic-foundation/tickets/spike-qr-scanning-on-staff-phones.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 6)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (Check-in app, Navigation chrome: CheckinShell)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#interaction-primitives (Scanning)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns (Offline /checkin)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#responsive--platform", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md (Check-in verdict, StatCard)", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-6, AD-7, AD-17, AD-18, AD-22, AD-23), section Contract index (admit_ticket)", "spike — _bmad-output/conference-portal/tickets/epic-foundation/tickets/spike-qr-scanning-on-staff-phones.md"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Check-in staff name an unnamed ticket at the door and admit it, and a venue rehearsal passes"
+description = "When a ticket refuses as needing a name, check-in staff record its delegate in a 64px-target form and admit it, with the naming audited. A person runs the check-in rehearsal on the venue network with staff phones before the event (gate 7)."
+verify = "On staging an unnamed company ticket shows Needs a name; staff record the delegate and it is admitted with an audit row; the venue rehearsal record shows a median under 3 seconds and no double admission."
+covers = ["E05-REQ-26", "E05-REQ-27", "E05-REQ-28", "E05-REQ-29", "E05-REQ-30"]
+okrs = []
+invariants = ["INV-4", "INV-7", "INV-11", "INV-13", "INV-14"]
+after = [1, "epic-company-bulk-booking"]
+hitl = true
+risk = "medium"
+refine = true
+unknown = "When check-in staff name an unnamed ticket at the door, must they record the delegate's email as well as the name (AD-16 keys delegates by email; UX Flow 6 shows a name only)?"
+context = ["_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md", "_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 6, step 5)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (Navigation chrome: CheckinShell)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#accessibility-floor (64px targets)", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-16, AD-17, AD-18, AD-20), section Structural seed and operations (gate 7)"]
+notes = ["Repoint `epic-company-bulk-booking` to the exact E03 entry that ships assign_delegate when E03 is sliced."]

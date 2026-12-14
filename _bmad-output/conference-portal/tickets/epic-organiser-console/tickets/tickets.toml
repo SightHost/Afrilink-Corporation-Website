@@ -1,4 +1,4 @@
-# E06 Organiser console — build order. Slice A (beside E02) first; slices B–D are added when E03, E05 and E04 are refined.
+# E06 Organiser console — build order. Slice A (beside E02) first, then slice C (beside E05); slices B and D are added when E03 and E04 are refined.
 
 [[entry]]
 id = 1
@@ -48,3 +48,35 @@ risk = "high"
 refine = true
 context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
 references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-8, AD-9, AD-19, AD-20, AD-27)"]
+
+[[entry]]
+id = 4
+type = "story"
+title = "The event team assigns and removes check-in staff for an event"
+description = "Slice C: on an event's check-in staff tab an event team user assigns a signed-up person by email and removes them again; each change grants or revokes checkin_staff for that event only and is audited."
+verify = "On staging an event team user assigns a colleague as check-in staff for one event with no SQL; the colleague sees that event at /checkin, and after removal no longer does; two audit rows exist."
+covers = ["E06-REQ-18", "E06-REQ-19", "E06-REQ-20", "E06-REQ-21", "E06-REQ-22", "E06-REQ-23", "E06-REQ-24"]
+okrs = ["OKR-4"]
+invariants = ["INV-7", "INV-11", "INV-13", "INV-14"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin/events/{id} check-in staff tab, Navigation chrome: AdminShell sidebar)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#component-patterns (Destructive actions)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-6, AD-7, AD-20, AD-27)"]
+
+[[entry]]
+id = 5
+type = "story"
+title = "On the day, the event team sees attendance and door speed as check-in happens"
+description = "Slice C: the console overview shows the selected event's admitted count against its non-void tickets and the median scan-to-decision time, refreshing while open, so the event team watches the door without SQL."
+verify = "On staging, with the overview open, a check-in staff scan raises the admitted count within 30 seconds without a reload, and the median decision time matches the one-query OKR-2 read."
+covers = ["E06-REQ-25", "E06-REQ-26", "E06-REQ-27"]
+okrs = ["OKR-2"]
+invariants = ["INV-7", "INV-13", "INV-14", "INV-15"]
+after = [1, "6.1"]
+hitl = false
+risk = "low"
+refine = true
+context = ["_bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md", "_bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md", "_bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md"]
+references = ["design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#key-flows (Flow 4, step 6)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#information-architecture (/admin overview, Navigation chrome: AdminShell sidebar and event switcher)", "design — _bmad-output/conference-portal/ux-system-conference-portal/EXPERIENCE.md#state-patterns", "design — _bmad-output/conference-portal/ux-system-conference-portal/DESIGN.md (StatCard)", "architecture — _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md (AD-18), section Design paradigm and boundaries (Telemetry hooks, OKR-2)"]
