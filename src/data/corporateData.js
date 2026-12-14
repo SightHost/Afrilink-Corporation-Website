@@ -87,16 +87,6 @@ export const milestonesData = [
     year: '2020',
     title: 'Botswana Expansion & Mining Prospecting Rights',
     description: 'Incorporated Afrilink MG in Gaborone, securing prized prospecting rights for gold, diamonds, and battery-grade manganese, positioning the group within Africa’s premier mining jurisdiction.'
-  },
-  {
-    year: '2022',
-    title: '5-Year University of Botswana EdTech MOU',
-    description: 'Formalized a binding 5-year digital transformation alliance with the University of Botswana to digitize university curricula, establish automated LMS/ECM platforms, and train academic faculty.'
-  },
-  {
-    year: '2024–2026',
-    title: 'German ELO Digital Office Alliance & Diaspora Mobilization',
-    description: 'Finalized strategic partnership with German enterprise automation titan ELO Digital Office; launched the "Making Diaspora Work" cross-border investment conduit connecting UK, European, and US capital to African industrial assets.'
   }
 ];
 
