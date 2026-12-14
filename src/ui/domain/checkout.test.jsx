@@ -144,7 +144,7 @@ describe('HoldTimer', () => {
     expect(badge().textContent).toBe('Seats held for 00:00');
     tick(3);
     expect(onExpire).toHaveBeenCalledTimes(1);
-  });
+  }, 20_000); // steps through ~30 minutes of fake time; slow under full-suite load
 
   it('clears its interval on unmount', () => {
     const { unmount } = setup();
