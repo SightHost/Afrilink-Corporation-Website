@@ -40,15 +40,11 @@ const Instagram = ({ className }) => (
 export default function Footer({ onNavigate, onOpenLegal }) {
   return (
     <footer className="relative bg-afrilink-orange text-white/85 overflow-hidden">
-      {/* Pan-African symbol wall background */}
-      {/* Tiled at near-native size (zoomed out) instead of stretched to cover */}
+      {/* Pan-African symbol wall background: one full scene, scaled to cover */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 opacity-85 pointer-events-none select-none bg-repeat bg-top"
-        style={{
-          backgroundImage: `url(${withBase('/footer-bg.webp')})`,
-          backgroundSize: 'auto 260px',
-        }}
+        className="absolute inset-0 pointer-events-none select-none bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${withBase('/footer-bg-symbols.webp')})` }}
       />
       <div className="absolute inset-0 bg-afrilink-ink/30 pointer-events-none" />
 
