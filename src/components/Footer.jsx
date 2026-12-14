@@ -39,14 +39,23 @@ const Instagram = ({ className }) => (
 
 export default function Footer({ onNavigate, onOpenLegal }) {
   return (
-    <footer className="relative bg-afrilink-orange text-white/85 overflow-hidden">
-      {/* Pan-African symbol wall background: one full scene, scaled to cover */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none select-none bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${withBase('/footer-bg-symbols.webp')})` }}
-      />
-      <div className="absolute inset-0 bg-afrilink-ink/30 pointer-events-none" />
+    <footer className="relative bg-afrilink-navy text-white/85 overflow-hidden">
+      {/* Pan-African symbol wall background, scaled to cover, with the same
+          navy scrim as the page heroes. Footer copy spans the full width on
+          wide screens too, so the gradient stops at 60% rather than fading out. */}
+      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+        <img
+          src={withBase('/footer/symbol-wall-1920.webp')}
+          srcSet={[960, 1920, 2560].map((w) => `${withBase(`/footer/symbol-wall-${w}.webp`)} ${w}w`).join(', ')}
+          sizes="(max-width: 768px) 200vw, 100vw"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-center select-none"
+        />
+        <div className="absolute inset-0 bg-afrilink-navy/75 lg:hidden" />
+        <div className="absolute inset-0 hidden lg:block bg-gradient-to-r from-afrilink-navy/90 via-afrilink-navy/75 to-afrilink-navy/60" />
+      </div>
 
       {/* Main Footer Container */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
