@@ -1,15 +1,17 @@
 // @ts-check
 // Job status panel for the event console (F0-REQ-10, F0-REQ-27, AD-28):
-// reads /api/admin/ops-status (behind Cloudflare Access) and shows a warning
-// for a stale email outbox, failed emails, or a drain that has not run for
-// over an hour. Built only from src/ui (INV-13); times in SAST (INV-15).
+// reads /api/admin/ops-status (Cloudflare Access, then the signed-in staff
+// session; admins only, E01-REQ-13) and shows a warning for a stale email
+// outbox, failed emails, or a drain that has not run for over an hour.
+// Built only from src/ui (INV-13); times in SAST (INV-15).
 import React, { useEffect, useState } from 'react';
 import { Alert, Badge, Spinner } from '../../ui/index.js';
-import { withBase } from '../../lib/paths';
+import { apiFetch, ApiError } from '../../lib/api/client.js';
+import { useOptionalAuth } from '../../lib/auth/useAuth.js';
 import { formatSast, OPS_STATUS_PATH } from './opsStatusFormat.js';
 
 /**
- * Response of GET /api/admin/ops-status (worker/jobs/status.js).
+ * Response of GET /api/admin/ops-status (worker/routes/admin/ops-status.js).
  * @typedef {object} OpsStatusData
  * @property {{ pending: number, stalePending: number, oldestPendingAt: string | null, failed: number }} outbox
  * @property {{ job: string, lastBeatAt: string | null }} heartbeat
@@ -20,37 +22,39 @@ import { formatSast, OPS_STATUS_PATH } from './opsStatusFormat.js';
 /**
  * @typedef {{ state: 'loading' }
  *   | { state: 'unauthorized' }
+ *   | { state: 'forbidden' }
  *   | { state: 'error' }
  *   | { state: 'ready', data: OpsStatusData }} OpsState
  */
 
 /**
- * @param {{ fetchImpl?: typeof fetch }} [props] fetch is injectable for tests
+ * @param {{ fetchImpl?: typeof fetch, getAccessToken?: () => Promise<string | null> }} [props]
+ *   injectable for tests; inside the console the session comes from AuthProvider
  */
-export default function OpsStatus({ fetchImpl } = {}) {
+export default function OpsStatus({ fetchImpl, getAccessToken } = {}) {
   /** @type {[OpsState, (s: OpsState) => void]} */
   const [status, setStatus] = useState(/** @type {OpsState} */ ({ state: 'loading' }));
+  const auth = useOptionalAuth();
+  const tokenGetter = getAccessToken ?? auth?.getAccessToken;
 
   useEffect(() => {
     // The GitHub Pages preview has no Worker (PortalShell hides this panel there)
     if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) return undefined;
     let live = true;
-    const doFetch = fetchImpl ?? fetch;
-    doFetch(withBase(OPS_STATUS_PATH), { headers: { accept: 'application/json' }, credentials: 'same-origin' })
-      .then(async (res) => {
-        if (!live) return;
-        if (res.status === 401 || res.status === 403) return setStatus({ state: 'unauthorized' });
-        if (!res.ok) return setStatus({ state: 'error' });
-        const data = await res.json();
+    apiFetch(OPS_STATUS_PATH, {}, { fetchImpl, ...(tokenGetter ? { getAccessToken: tokenGetter } : {}) })
+      .then((data) => {
         if (live) setStatus({ state: 'ready', data });
       })
-      .catch(() => {
-        if (live) setStatus({ state: 'error' });
+      .catch((err) => {
+        if (!live) return;
+        if (err instanceof ApiError && err.status === 403) setStatus({ state: 'forbidden' });
+        else if (err instanceof ApiError && err.status === 401) setStatus({ state: 'unauthorized' });
+        else setStatus({ state: 'error' });
       });
     return () => {
       live = false;
     };
-  }, [fetchImpl]);
+  }, [fetchImpl, tokenGetter]);
 
   return (
     <section aria-labelledby="ops-status-title" className="mt-6 text-left">
@@ -69,6 +73,9 @@ function OpsStatusBody({ status }) {
   if (status.state === 'loading') return <Spinner label="Checking job status" />;
   if (status.state === 'unauthorized') {
     return <Alert tone="info">Sign in through Cloudflare Access to see job status.</Alert>;
+  }
+  if (status.state === 'forbidden') {
+    return <Alert tone="info">Job status is shown to admins only.</Alert>;
   }
   if (status.state === 'error') {
     return <Alert tone="info">Job status is not available right now. Try again in a minute.</Alert>;

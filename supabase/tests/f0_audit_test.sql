@@ -20,15 +20,17 @@ select col_type_is('public', 'audit_log', 'changed_fields', 'text[]', 'changed_f
 select col_type_is('public', 'audit_log', 'actor_id', 'uuid', 'actor_id is a uuid');
 select col_is_null('public', 'audit_log', 'actor_id', 'actor_id is nullable (system and sql rows)');
 select ok((select relrowsecurity from pg_class where oid = 'public.audit_log'::regclass), 'RLS is on for audit_log');
-select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'audit_log'), 0,
-  'audit_log has no policies');
+select policies_are('public', 'audit_log', array['admins read audit log'],
+  'audit_log has only the E01 admin read policy');
 
 select ok(has_table_privilege('service_role', 'public.audit_log', 'select'), 'service_role can read audit_log');
 select ok(not has_table_privilege(r, 'public.audit_log', p), format('%s holds no %s on audit_log', r, p))
   from unnest(array['anon', 'authenticated', 'service_role']) as r,
        unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as p;
-select ok(not has_table_privilege(r, 'public.audit_log', 'select'), format('%s cannot read audit_log', r))
-  from unnest(array['anon', 'authenticated']) as r;
+select ok(not has_table_privilege('anon', 'public.audit_log', 'select'), 'anon cannot read audit_log');
+-- E01 grants authenticated select under the "admins read audit log" policy
+-- (has_role('admin')); supabase/tests/e01_rls_per_role_test.sql checks the rows.
+select ok(has_table_privilege('authenticated', 'public.audit_log', 'select'), 'authenticated reads audit_log only through RLS');
 
 select has_trigger('public', 'audit_log', 'audit_log_no_update_delete', 'append-only row trigger exists');
 select has_trigger('public', 'audit_log', 'audit_log_no_truncate', 'append-only truncate trigger exists');

@@ -111,8 +111,11 @@ select policy_cmd_is('public', 'ticket_types', 'public reads ticket types of pub
   'ticket_types policy is select-only');
 select policy_cmd_is('public', 'event_media', 'public reads media of published events', 'select',
   'event_media policy is select-only');
-select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename in ('orders', 'tickets')), 0,
-  'orders and tickets have no policies, so they are never exposed');
+-- E01 (20261215000000_e01_roles.sql) adds staff read policies for
+-- authenticated only; nothing exposes orders or tickets to anon or PUBLIC.
+select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename in ('orders', 'tickets')
+             and roles <> array['authenticated']::name[]), 0,
+  'orders and tickets have no policies for anon or PUBLIC, so they are never exposed publicly');
 
 -- ---------------------------------------------------------------------------
 -- Storage bucket and cron job

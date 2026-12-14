@@ -1,19 +1,21 @@
 // @ts-check
-// GET /api/admin/ops-status (F0-REQ-10, F0-REQ-27, AD-28): outbox and drain
-// heartbeat aggregates for the console warning. Mounted by worker/index.js
-// behind requireAccess (Cloudflare Access, AD-7).
+// GET /api/admin/ops-status (F0-REQ-10, F0-REQ-27, AD-28; E01-REQ-13): outbox
+// and drain heartbeat aggregates for the console warning. Counts and times
+// only, no personal data.
 //
-// It lives under worker/jobs/ (a system-context module, AD-3) because the
-// console needs this read before E01 brings staff roles. It returns counts and
-// times only, no personal data. E01/E06 should move it to routes/admin/ on
-// userClient with has_role('admin').
+// Mounted by worker/index.js behind requireAccess → requireUser →
+// requireStaff. It reads as the caller (userClient), through the database
+// function admin_ops_status(), which raises FORBIDDEN unless the caller has
+// has_role('admin'); so event_team and finance get 403 from the database.
 
 import { Hono } from 'hono';
-import { systemClient } from '../lib/supabase.js';
-import { json } from '../lib/http.js';
-import { DRAIN_JOB } from './outbox.js';
+import { json } from '../../lib/http.js';
+import { throwDbError } from '../../lib/db-errors.js';
 
 export const STALE_HEARTBEAT_MS = 60 * 60 * 1000; // 1 hour (AD-28)
+
+/** The drain's job name (worker/jobs/outbox.js DRAIN_JOB; outbox_status() reads the same row). */
+export const DRAIN_JOB = 'outbox-drain';
 
 /**
  * @typedef {object} OpsStatus
@@ -68,12 +70,12 @@ export function buildOpsStatus(row, now = Date.now()) {
   };
 }
 
-/** @type {Hono<import('../lib/env.js').AppEnv>} */
+/** @type {Hono<import('../../lib/env.js').AppEnv>} */
 const routes = new Hono();
 
-routes.get('/admin/ops-status', async (c) => {
-  const { data, error } = await systemClient(c.env).rpc('outbox_status');
-  if (error) throw error;
+routes.get('/ops-status', async (c) => {
+  const { data, error } = await c.var.db.rpc('admin_ops_status');
+  if (error) throwDbError(error);
   return json(buildOpsStatus(data), 200, { 'cache-control': 'no-store' });
 });
 

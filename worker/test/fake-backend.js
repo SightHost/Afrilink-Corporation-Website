@@ -1,15 +1,21 @@
 // @ts-check
 // In-memory stand-in for everything the Worker reaches over fetch():
 // Supabase PostgREST (tables, embeds, filters, single(), RPCs), PayFast's
-// validate postback, Cloudflare DNS-over-HTTPS, Resend and the Cloudflare
-// Access certs endpoint. RPCs mirror the SQL functions in supabase/migrations
+// validate postback, Cloudflare DNS-over-HTTPS, Resend, the Cloudflare
+// Access certs endpoint and the Supabase Auth JWKS endpoint. RPCs mirror the SQL functions in supabase/migrations
 // (complete_order enqueues the outbox row; claim_outbox leases with the same
 // 5-minute / 8-attempt rules; mark_outbox_failed uses the same backoff). Each backend is a
 // fresh copy of the seed, so the legacy router and the Hono app can be run
 // against identical state. UUIDs are deterministic per backend for the same
 // reason.
+//
+// PostgREST calls made with the publishable key (userClient) run "as the
+// user" in the token's `sub`: user_roles, orders, tickets and events are
+// filtered like the E01 RLS policies, has_role() / admin_ops_status() follow
+// the SQL, and server-only RPCs and tables answer 42501. Calls made with the
+// secret key (systemClient) see everything, as before.
 
-import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from 'jose';
 
 export const SUPABASE_URL = 'https://test-project.supabase.co';
 export const PAYFAST_IP = '197.97.145.144';
@@ -40,6 +46,63 @@ export async function accessToken({ audience = ACCESS_AUD, issuer = `https://${A
     .sign(key ?? accessKeys.privateKey);
 }
 
+// One Supabase Auth signing key per test file (ES256, as the projects use; AD-25)
+const SUPABASE_KID = 'test-supabase-key';
+const supabaseKeys = await generateKeyPair('ES256', { extractable: true });
+const supabaseJwks = { keys: [{ ...(await exportJWK(supabaseKeys.publicKey)), kid: SUPABASE_KID, alg: 'ES256', use: 'sig' }] };
+
+/** Signed-in test users (auth.users ids). The seed gives each the role in its name. */
+export const USERS = {
+  PLAIN: 'bbbbbbbb-0000-4000-8000-000000000001',
+  DELEGATE: 'bbbbbbbb-0000-4000-8000-000000000002',
+  CHECKIN: 'bbbbbbbb-0000-4000-8000-000000000003',
+  FINANCE: 'bbbbbbbb-0000-4000-8000-000000000004',
+  EVENT_TEAM: 'bbbbbbbb-0000-4000-8000-000000000005',
+  ADMIN: 'bbbbbbbb-0000-4000-8000-000000000006',
+};
+
+/**
+ * A Supabase Auth access token as the browser would send it.
+ * @param {object} [o]
+ * @param {string} [o.sub]
+ * @param {string} [o.email]
+ * @param {number} [o.expiresInS] negative for an expired token
+ * @param {string} [o.issuer]
+ * @param {string} [o.audience]
+ * @param {string | null} [o.role] the `role` claim (null leaves it out)
+ * @param {CryptoKey | Uint8Array} [o.key] signing key (default: the published ES256 key)
+ * @param {string} [o.alg] header alg (with `HS256`, `key` defaults to a shared secret)
+ * @param {boolean} [o.withSub] false leaves out `sub`
+ */
+export async function userToken({
+  sub = USERS.PLAIN,
+  email = 'person@example.com',
+  expiresInS = 300,
+  issuer = `${SUPABASE_URL}/auth/v1`,
+  audience = 'authenticated',
+  role = 'authenticated',
+  key,
+  alg = 'ES256',
+  withSub = true,
+} = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  /** @type {Record<string, unknown>} */
+  const claims = { email, aal: 'aal1', app_roles: [] };
+  if (role !== null) claims.role = role;
+  const jwt = new SignJWT(claims)
+    .setProtectedHeader({ alg, kid: SUPABASE_KID, typ: 'JWT' })
+    .setIssuer(issuer)
+    .setAudience(audience)
+    .setIssuedAt(now - 10)
+    .setExpirationTime(now + expiresInS);
+  if (withSub) jwt.setSubject(sub);
+  const signingKey = key ?? (alg === 'HS256' ? new TextEncoder().encode('legacy-shared-jwt-secret-of-32-chars!!') : supabaseKeys.privateKey);
+  return jwt.sign(signingKey);
+}
+
+/** `Authorization` header value for a test user. */
+export const bearer = async (/** @type {Parameters<typeof userToken>[0]} */ o) => `Bearer ${await userToken(o)}`;
+
 const DAY = 24 * 60 * 60 * 1000;
 // One base time per test file, so two backends seeded separately hold identical rows
 const BASE = Date.now();
@@ -61,6 +124,7 @@ export const env = {
   LINK_SIGNING_SECRET: 'test-link-signing-secret-of-at-least-32-chars',
   ACCESS_TEAM_DOMAIN,
   ACCESS_AUD,
+  TURNSTILE_SITE_KEY: '1x00000000000000000000BB',
   ASSETS: { fetch: async () => new Response('static asset', { status: 200, headers: { 'content-type': 'text/html' } }) },
 };
 
@@ -106,7 +170,38 @@ export function seed() {
     email_outbox: [],
     /** @type {any[]} */
     job_heartbeats: [],
+    /** @type {Array<{ id: string, user_id: string, role: string, event_id: number | null, granted_at: string, granted_by: string | null }>} */
+    user_roles: [
+      { id: 'cccccccc-0000-4000-8000-000000000002', user_id: USERS.DELEGATE, role: 'delegate', event_id: null, granted_at: iso(-DAY), granted_by: USERS.ADMIN },
+      { id: 'cccccccc-0000-4000-8000-000000000003', user_id: USERS.CHECKIN, role: 'checkin_staff', event_id: 1, granted_at: iso(-DAY), granted_by: USERS.ADMIN },
+      { id: 'cccccccc-0000-4000-8000-000000000004', user_id: USERS.FINANCE, role: 'finance', event_id: null, granted_at: iso(-DAY), granted_by: USERS.ADMIN },
+      { id: 'cccccccc-0000-4000-8000-000000000005', user_id: USERS.EVENT_TEAM, role: 'event_team', event_id: null, granted_at: iso(-DAY), granted_by: USERS.ADMIN },
+      { id: 'cccccccc-0000-4000-8000-000000000006', user_id: USERS.ADMIN, role: 'admin', event_id: null, granted_at: iso(-DAY), granted_by: null },
+      { id: 'cccccccc-0000-4000-8000-000000000007', user_id: USERS.ADMIN, role: 'delegate', event_id: null, granted_at: iso(-DAY), granted_by: USERS.ADMIN },
+    ],
   };
+}
+
+const ROLE_NAMES = ['delegate', 'company_booker', 'event_team', 'finance', 'checkin_staff', 'admin'];
+
+/**
+ * has_role() as the SQL defines it (E01 roles migration).
+ * @param {ReturnType<typeof seed>} db
+ * @param {string | null} uid
+ * @param {string} role
+ * @param {number | null} [eventId]
+ */
+export function fakeHasRole(db, uid, role, eventId = null) {
+  if (!ROLE_NAMES.includes(role)) throw new Error('INVALID_ROLE');
+  if (!uid) return false;
+  return db.user_roles.some((r) => {
+    if (r.user_id !== uid) return false;
+    if (role === 'event_team') return r.role === 'event_team' || r.role === 'admin';
+    if (role === 'checkin_staff') {
+      return r.role === 'event_team' || r.role === 'admin' || (r.role === 'checkin_staff' && (eventId == null || r.event_id === eventId));
+    }
+    return r.role === role;
+  });
 }
 
 /** Relationships PostgREST would infer from the foreign keys. */
@@ -208,10 +303,64 @@ export function createBackend(options = {}) {
   /** @type {any[]} */
   const emails = [];
 
+  /** outbox_status() as the SQL computes it (default 15-minute staleness). */
+  function outboxStatus() {
+    const staleMs = 15 * MIN;
+    const open = db.email_outbox.filter((r) => r.status === 'pending' || r.status === 'sending');
+    const oldest = open.map((r) => r.created_at).sort()[0] ?? null;
+    return {
+      pending: open.length,
+      stale_pending: open.filter((r) => Date.parse(r.created_at) < Date.now() - staleMs).length,
+      oldest_pending_at: oldest,
+      failed: db.email_outbox.filter((r) => r.status === 'failed').length,
+      last_beat_at: db.job_heartbeats.find((h) => h.job === 'outbox-drain')?.last_beat_at ?? null,
+    };
+  }
+
+  const denied = (/** @type {string} */ what) => pgError(403, `permission denied for ${what}`, '42501');
+
+  /**
+   * Who the request runs as: the secret key is the system (no RLS); the
+   * publishable key runs as the bearer token's `sub` (null for anon).
+   * @param {Request} req
+   * @returns {{ kind: 'system' } | { kind: 'user', uid: string | null } | { kind: 'none' }}
+   */
+  function caller(req) {
+    const apikey = req.headers.get('apikey');
+    if (apikey === env.SUPABASE_SECRET_KEY || apikey === env.SUPABASE_SERVICE_ROLE_KEY) return { kind: 'system' };
+    if (apikey !== env.SUPABASE_PUBLISHABLE_KEY) return { kind: 'none' };
+    const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    try {
+      const claims = decodeJwt(token);
+      return { kind: 'user', uid: claims.role === 'authenticated' && typeof claims.sub === 'string' ? claims.sub : null };
+    } catch {
+      return { kind: 'user', uid: null };
+    }
+  }
+
+  /**
+   * Rows of `table` the user may select, per the E01 RLS policies.
+   * @param {string} table
+   * @param {any[]} rows
+   * @param {string | null} uid
+   */
+  function rlsRows(table, rows, uid) {
+    const staff = fakeHasRole(db, uid, 'finance') || fakeHasRole(db, uid, 'event_team');
+    if (table === 'user_roles') return fakeHasRole(db, uid, 'admin') ? rows : rows.filter((r) => uid && r.user_id === uid);
+    if (table === 'orders' || table === 'tickets') return uid && staff ? rows : [];
+    if (table === 'events') return rows.filter((r) => r.published);
+    if (table === 'ticket_types' || table === 'event_media') {
+      return rows.filter((r) => db.events.find((e) => e.id === r.event_id)?.published);
+    }
+    return null; // no select grant
+  }
+
   /** @param {Request} req */
   async function postgrest(req, body) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/rest\/v1\//, '');
+    const who = caller(req);
+    if (who.kind === 'none') return jsonRes({ message: 'Invalid API key' }, 401);
 
     if (path.startsWith('rpc/')) {
       const args = body ? JSON.parse(body) : {};
@@ -219,6 +368,20 @@ export function createBackend(options = {}) {
       if (failRpcOnce === fn) {
         failRpcOnce = null;
         return pgError(500, `${fn} failed (injected)`, 'XX000');
+      }
+      if (who.kind === 'user') {
+        // Functions granted to authenticated (E01); everything else is server-only (AD-27)
+        if (!who.uid) return denied(`function ${fn}`);
+        try {
+          if (fn === 'has_role') return jsonRes(fakeHasRole(db, who.uid, args.p_role, args.p_event_id ?? null));
+          if (fn === 'admin_ops_status') {
+            if (!fakeHasRole(db, who.uid, 'admin')) return pgError(400, 'FORBIDDEN');
+            return jsonRes(outboxStatus());
+          }
+        } catch (err) {
+          return pgError(400, /** @type {Error} */ (err).message);
+        }
+        return denied(`function ${fn}`);
       }
       if (fn === 'create_order') {
         if (options.rpcError) return pgError(options.rpcError.status, options.rpcError.message, 'XX000');
@@ -307,18 +470,7 @@ export function createBackend(options = {}) {
         else db.job_heartbeats.push(row);
         return new Response(null, { status: 204 });
       }
-      if (fn === 'outbox_status') {
-        const staleMs = 15 * MIN; // the SQL default; the Worker passes no argument
-        const open = db.email_outbox.filter((r) => r.status === 'pending' || r.status === 'sending');
-        const oldest = open.map((r) => r.created_at).sort()[0] ?? null;
-        return jsonRes({
-          pending: open.length,
-          stale_pending: open.filter((r) => Date.parse(r.created_at) < Date.now() - staleMs).length,
-          oldest_pending_at: oldest,
-          failed: db.email_outbox.filter((r) => r.status === 'failed').length,
-          last_beat_at: db.job_heartbeats.find((h) => h.job === 'outbox-drain')?.last_beat_at ?? null,
-        });
-      }
+      if (fn === 'outbox_status') return jsonRes(outboxStatus());
       return pgError(404, `function ${fn} not found`, 'PGRST202');
     }
 
@@ -334,6 +486,14 @@ export function createBackend(options = {}) {
       });
     } else if (db[path]) rows = db[path];
     else return pgError(404, `relation ${path} does not exist`, '42P01');
+
+    if (who.kind === 'user') {
+      // No write grants for anon or authenticated (AD-8)
+      if (req.method !== 'GET' && req.method !== 'HEAD') return denied(`table ${path}`);
+      const visible = who.uid ? rlsRows(path, rows, who.uid) : path === 'events' || path === 'ticket_types' || path === 'event_media' ? rlsRows(path, rows, null) : null;
+      if (!visible) return denied(`table ${path}`);
+      rows = visible;
+    }
 
     // Filters: col=eq.v and col=in.(a,b)
     for (const [key, value] of url.searchParams) {
@@ -383,6 +543,7 @@ export function createBackend(options = {}) {
     const url = new URL(req.url);
     calls.push({ method: req.method, url: req.url, headers: Object.fromEntries(req.headers), body });
 
+    if (url.origin === SUPABASE_URL && url.pathname === '/auth/v1/.well-known/jwks.json') return jsonRes(supabaseJwks);
     if (url.origin === SUPABASE_URL) return postgrest(req, body);
     if (url.hostname === 'cloudflare-dns.com') {
       return jsonRes({ Answer: [{ type: 1, data: url.searchParams.get('name') === 'www.payfast.co.za' ? PAYFAST_IP : '10.0.0.1' }] });

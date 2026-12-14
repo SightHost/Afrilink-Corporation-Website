@@ -19,8 +19,24 @@
  * @property {string} LINK_SIGNING_SECRET secret, at least 32 characters; signs /api/links/* (AD-12, AD-14)
  * @property {string} ACCESS_TEAM_DOMAIN Cloudflare Access team domain, e.g. "afrilink.cloudflareaccess.com" (AD-7)
  * @property {string} ACCESS_AUD Access application audience (AUD) tag for /admin/* and /api/admin/*
+ * @property {string} TURNSTILE_SITE_KEY public Turnstile site key for the sign-in form (sent by /api/config)
  */
 
-/** @typedef {{ Bindings: Env }} AppEnv */
+/**
+ * The signed-in caller, set by middleware/auth.js requireUser (E01).
+ * @typedef {object} AuthUser
+ * @property {string} id Supabase user id (`sub`)
+ * @property {string | null} email
+ */
+
+/**
+ * Per-request values set by middleware.
+ * @typedef {object} Variables
+ * @property {AuthUser} user requireUser
+ * @property {import('@supabase/supabase-js').SupabaseClient} db requireUser: a userClient under the caller's RLS
+ * @property {Array<{ role: string, event_id: number | null }>} roles requireStaff: the caller's own user_roles rows
+ */
+
+/** @typedef {{ Bindings: Env, Variables: Variables }} AppEnv */
 
 export {};

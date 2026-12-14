@@ -13,8 +13,11 @@ import checkoutRoutes from './routes/checkout.js';
 import payfastRoutes from './routes/payfast.js';
 import shellRoutes from './routes/shells.js';
 import linkRoutes from './routes/links.js';
+import configRoutes from './routes/config.js';
+import meRoutes from './routes/me.js';
+import adminRoutes from './routes/admin/index.js';
 import { requireAccess } from './middleware/access.js';
-import statusRoutes from './jobs/status.js';
+import { requireStaff, requireUser } from './middleware/auth.js';
 import { drainOutbox } from './jobs/outbox.js';
 
 /** @type {Hono<import('./lib/env.js').AppEnv>} */
@@ -25,9 +28,15 @@ app.route('/api', publicRoutes);
 app.route('/api', checkoutRoutes);
 app.route('/api', payfastRoutes);
 app.route('/api', linkRoutes);
-// Staff API: Cloudflare Access first (AD-7), on every /api/admin/* path
-app.use('/api/admin/*', requireAccess);
-app.route('/api', statusRoutes);
+// Sign-in config and the signed-in caller (E01). Public routes above never
+// look at the Authorization header.
+app.route('/api', configRoutes);
+app.route('/api', meRoutes);
+// Staff API (E01-REQ-13): Cloudflare Access first (AD-7), then the Supabase
+// session, then a staff role, on every /api/admin/* path. /checkin and
+// /api/checkin are not behind Access (AD-7, E01-REQ-14).
+app.use('/api/admin/*', requireAccess, requireUser, requireStaff);
+app.route('/api/admin', adminRoutes);
 app.route('/', shellRoutes);
 
 app.onError(onError);

@@ -47,7 +47,11 @@
     // Access → Applications → the portal app: team domain and AUD tag.
     // Empty means /api/admin/* answers 401 (fail closed).
     "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "",
+    // Turnstile site key for the sign-in form (E01, public; sent by /api/config).
+    // Locally: Cloudflare's invisible always-pass TEST key, which pairs with the
+    // always-pass test secret in supabase/config.jsonc.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000BB"
   },
   // Secrets: never in this file. Locally they come from .dev.vars; deployed
   // environments get them from CI (GitHub environment secrets) or
@@ -79,7 +83,11 @@
         // Access → Applications → the portal app: team domain and AUD tag.
         // Empty means /api/admin/* answers 401 (fail closed).
         "ACCESS_TEAM_DOMAIN": "",
-        "ACCESS_AUD": ""
+        "ACCESS_AUD": "",
+        // Cloudflare → Turnstile → the staging widget (invisible) → Site Key (public).
+        // Its secret key goes to Supabase Auth, not here (docs/EVENTS_SETUP.md,
+        // "Sign-in, roles and the first admin").
+        "TURNSTILE_SITE_KEY": "YOUR-STAGING-TURNSTILE-SITE-KEY"
       },
       "secrets": {
         "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]
@@ -103,7 +111,11 @@
         // Access → Applications → the portal app: team domain and AUD tag.
         // Empty means /api/admin/* answers 401 (fail closed).
         "ACCESS_TEAM_DOMAIN": "",
-        "ACCESS_AUD": ""
+        "ACCESS_AUD": "",
+        // Cloudflare → Turnstile → the production widget (invisible) → Site Key (public).
+        // Its secret key goes to Supabase Auth, not here (docs/EVENTS_SETUP.md,
+        // "Sign-in, roles and the first admin").
+        "TURNSTILE_SITE_KEY": "YOUR-PRODUCTION-TURNSTILE-SITE-KEY"
       },
       "secrets": {
         "required": ["SUPABASE_SECRET_KEY", "PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY", "PAYFAST_PASSPHRASE", "RESEND_API_KEY", "LINK_SIGNING_SECRET"]

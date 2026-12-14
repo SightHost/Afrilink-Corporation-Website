@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Local ES256 Auth signing key (E01, `npx supabase gen signing-key --algorithm ES256`)
+signing_keys.json

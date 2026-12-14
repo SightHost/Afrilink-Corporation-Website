@@ -1,24 +1,39 @@
-// GET /api/admin/ops-status (F0-REQ-10, F0-REQ-27) and its Cloudflare Access
-// guard (AD-7). Access certs come from the fake backend's JWKS endpoint.
+// GET /api/admin/ops-status (F0-REQ-10, F0-REQ-27, E01-REQ-13) and the
+// Cloudflare Access guard in front of every /api/admin/* path (AD-7). Moved
+// from worker/jobs/status.test.js: the read now runs as the signed-in admin
+// through admin_ops_status() under RLS instead of the secret key.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPair } from 'jose';
-import worker from '../index.js';
-import { buildOpsStatus } from './status.js';
-import { accessToken, ACCESS_TEAM_DOMAIN, createBackend } from '../test/fake-backend.js';
-import { run } from '../test/helpers.js';
+import worker from '../../index.js';
+import { buildOpsStatus } from './ops-status.js';
+import { accessToken, ACCESS_TEAM_DOMAIN, bearer, createBackend, env, USERS } from '../../test/fake-backend.js';
+import { run } from '../../test/helpers.js';
 
 afterEach(() => vi.restoreAllMocks());
 
 const MIN = 60 * 1000;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 
-/** @param {ReturnType<typeof createBackend>} b */
-const opsStatus = async (b, { token, headers = {}, envOverrides = {}, path = '/api/admin/ops-status' } = {}) =>
-  run(worker, b, {
-    method: 'GET',
-    path,
-    headers: { ...(token === undefined ? { 'Cf-Access-Jwt-Assertion': await accessToken() } : token ? { 'Cf-Access-Jwt-Assertion': token } : {}), ...headers },
-  }, envOverrides);
+/**
+ * @param {ReturnType<typeof createBackend>} b
+ * @param {{ token?: string | null, user?: string | null, headers?: Record<string, string>, envOverrides?: Record<string, unknown>, path?: string }} [o]
+ *   token: Access JWT (undefined = a valid one, '' = none); user: a USERS id for the bearer (null = no bearer)
+ */
+const opsStatus = async (b, { token, user = USERS.ADMIN, headers = {}, envOverrides = {}, path = '/api/admin/ops-status' } = {}) =>
+  run(
+    worker,
+    b,
+    {
+      method: 'GET',
+      path,
+      headers: {
+        ...(token === undefined ? { 'Cf-Access-Jwt-Assertion': await accessToken() } : token ? { 'Cf-Access-Jwt-Assertion': token } : {}),
+        ...(user ? { Authorization: await bearer({ sub: user }) } : {}),
+        ...headers,
+      },
+    },
+    envOverrides
+  );
 
 const outboxRow = (overrides) => ({
   id: crypto.randomUUID(), template: 'ticket-confirmation', recipient: 'x@example.com', data: {}, order_id: null,
@@ -42,6 +57,24 @@ describe('GET /api/admin/ops-status', () => {
       checkedAt: expect.any(String),
     });
     expect(r.text).not.toContain('@');
+  });
+
+  it('reads as the admin through admin_ops_status with the publishable key, never the secret key', async () => {
+    const b = createBackend();
+    const authorization = await bearer({ sub: USERS.ADMIN });
+    const r = await run(worker, b, {
+      method: 'GET',
+      path: '/api/admin/ops-status',
+      headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: authorization },
+    });
+    expect(r.status).toBe(200);
+    const rest = b.calls.filter((c) => c.url.includes('/rest/v1/'));
+    expect(rest.map((c) => new URL(c.url).pathname)).toEqual(['/rest/v1/user_roles', '/rest/v1/rpc/admin_ops_status']);
+    for (const c of rest) {
+      expect(c.headers.apikey).toBe(env.SUPABASE_PUBLISHABLE_KEY);
+      expect(c.headers.authorization).toBe(authorization);
+    }
+    expect(b.calls.some((c) => c.url.includes('/rpc/outbox_status'))).toBe(false);
   });
 
   it('warns OUTBOX_STALE for a pending or sending row created 16 minutes ago (F0-REQ-10)', async () => {
@@ -74,9 +107,21 @@ describe('GET /api/admin/ops-status', () => {
 
   it('returns 500 INTERNAL when the status read fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const r = await opsStatus(createBackend({ failRpcOnce: 'outbox_status' }));
+    const r = await opsStatus(createBackend({ failRpcOnce: 'admin_ops_status' }));
     expect(r.status).toBe(500);
     expect(r.json.error.code).toBe('INTERNAL');
+  });
+
+  it.each([
+    ['event_team', USERS.EVENT_TEAM],
+    ['finance', USERS.FINANCE],
+  ])('returns 403 FORBIDDEN from the database for %s (admins only, E01-REQ-13)', async (_label, user) => {
+    const b = createBackend();
+    const r = await opsStatus(b, { user });
+    expect(r.status).toBe(403);
+    expect(r.json.error.code).toBe('FORBIDDEN');
+    // The staff gate let them through; the database function refused
+    expect(b.calls.some((c) => c.url.includes('/rpc/admin_ops_status'))).toBe(true);
   });
 });
 
@@ -101,13 +146,13 @@ describe('Cloudflare Access guard on /api/admin/* (F0-REQ-10, AD-7)', () => {
     ['a token for another application', wrongAud],
     ['a token from another issuer', wrongIssuer],
     ['a token signed by another key', otherKey],
-  ])('returns 401 UNAUTHORIZED for %s', async (_label, makeToken) => {
+  ])('returns 401 UNAUTHORIZED for %s, even with a valid admin session', async (_label, makeToken) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const b = createBackend();
     const r = await opsStatus(b, { token: (await makeToken()) ?? '' });
     expect(r.status).toBe(401);
     expect(r.json).toEqual({ error: { code: 'UNAUTHORIZED', message: 'Sign in through Cloudflare Access to continue.' } });
-    expect(b.calls.filter((c) => c.url.includes('/rpc/'))).toHaveLength(0);
+    expect(b.calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
   });
 
   it.each([
@@ -129,8 +174,10 @@ describe('Cloudflare Access guard on /api/admin/* (F0-REQ-10, AD-7)', () => {
   });
 
   it('guards unknown /api/admin/* paths too', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const r = await opsStatus(createBackend(), { token: '', path: '/api/admin/nope' });
     expect(r.status).toBe(401);
+    expect(r.json.error.code).toBe('UNAUTHORIZED');
     const ok = await opsStatus(createBackend(), { path: '/api/admin/nope' });
     expect(ok.status).toBe(404);
     expect(ok.json.error.code).toBe('NOT_FOUND');

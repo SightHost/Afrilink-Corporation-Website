@@ -38,3 +38,15 @@ LINK_SIGNING_SECRET=
 # Cloudflare Access for /api/admin/* (AD-7) is set in wrangler.jsonc vars
 # (ACCESS_TEAM_DOMAIN, ACCESS_AUD). Left empty locally, /api/admin/* answers
 # 401 and the console's job status panel says to sign in through Access.
+
+# Sign-in (E01). TURNSTILE_SITE_KEY is a public value in wrangler.jsonc vars:
+# locally Cloudflare's invisible always-pass test key. The browser reads it,
+# the Supabase URL and the publishable key from /api/config. Supabase verifies
+# the Turnstile token itself (supabase/config.jsonc `auth.captcha`), so no
+# Turnstile secret is needed here. Sign-in needs a Supabase project whose auth
+# config matches supabase/config.jsonc and that signs tokens with ES256: the
+# Worker refuses HS256 tokens (401). For the local stack (`npx supabase start`,
+# Docker), first run `npx supabase gen signing-key --algorithm ES256` (writes
+# supabase/signing_keys.json, gitignored) and uncomment `signing_keys_path` in
+# your working copy of supabase/config.jsonc; do not commit that change, since
+# CI has no key file. Without it, local Auth signs HS256 and sign-in fails.

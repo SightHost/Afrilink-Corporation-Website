@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     name: 'ui',
     environment: 'jsdom',
-    include: ['src/ui/**/*.test.{js,jsx}', 'src/apps/**/*.test.{js,jsx}'],
+    include: ['src/ui/**/*.test.{js,jsx}', 'src/apps/**/*.test.{js,jsx}', 'src/lib/**/*.test.{js,jsx}'],
     env: { TZ: 'UTC' },
   },
 });

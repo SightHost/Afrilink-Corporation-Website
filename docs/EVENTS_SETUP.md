@@ -183,6 +183,8 @@ only after someone approves it in GitHub.
      Leave `PAYFAST_MODE` as `"sandbox"` for now.
    - After the first staging deploy, set `env.staging.vars.SITE_URL` to the workers.dev address
      wrangler prints (`https://afrilink-corporation-staging.<your-subdomain>.workers.dev`).
+   - `TURNSTILE_SITE_KEY` in each environment's `vars`: the Turnstile site key from
+     [Sign-in, roles and the first admin](#sign-in-roles-and-the-first-admin), item 1.
 2. Cloudflare → My Profile → API Tokens → Create Token → **Edit Cloudflare Workers** template,
    scoped to your account and the `afrilinkcorp.co.za` zone.
 3. GitHub → repository **Settings → Environments**: create `staging` and `production`.
@@ -226,20 +228,117 @@ only after someone approves it in GitHub.
    - Domains: `afrilinkcorp.co.za/admin`, `afrilinkcorp.co.za/api/admin`,
      `www.afrilinkcorp.co.za/admin` and `www.afrilinkcorp.co.za/api/admin` (production serves
      both hostnames; for staging, the same paths on the staging hostname in a second application).
+     Do **not** add `/checkin` or `/account`: check-in staff and delegates use the portal sign-in
+     only, so temporary venue staff need no Zero Trust seat (AD-7).
    - Policy: allow the Afrilink staff email domain plus any named outside staff.
    - Copy the application's **Application Audience (AUD) tag**, and your team domain from
      Zero Trust → Settings → Custom Pages (`<team>.cloudflareaccess.com`).
    - Put them in `wrangler.jsonc` → that environment's `vars` → `ACCESS_AUD` and
      `ACCESS_TEAM_DOMAIN`, then merge and deploy.
 
-   The Worker checks the Access token itself on every `/api/admin/*` request. While either
-   value is empty, `/api/admin/*` answers 401 and the console shows "Sign in through
-   Cloudflare Access to see job status."
+   The Worker checks the Access token itself on every `/api/admin/*` request, before the portal
+   sign-in and the staff role (next section). While either value is empty, `/api/admin/*`
+   answers 401 and the console shows "Sign in through Cloudflare Access to see job status."
 
 Emergency deploy from your machine (after `npx wrangler login`, Step 5):
 `npm run deploy:staging` or `npm run deploy:production`. Secrets for a manual deploy are set
 with `npx wrangler secret put <NAME> --env production`. A bare `npx wrangler deploy` is
 refused on purpose.
+
+## Sign-in, roles and the first admin
+
+Everyone signs in at `/account/sign-in` with a 6-digit code sent to their email. There are no
+passwords and no sign-in links. An invisible Cloudflare Turnstile check runs on the form (no
+puzzle). Roles live in the `user_roles` table and are checked by the database on every request:
+
+| Role | Opens |
+|---|---|
+| `admin` | the console, check-in for every event, job status; grants and revokes roles |
+| `event_team` | the console, check-in for every event |
+| `finance` | the console |
+| `checkin_staff` (per event) | `/checkin/` for that event |
+| `delegate`, `company_booker`, or no role | `/account/` only |
+
+Do these once for **staging**, check them, then repeat for **production**.
+
+1. **Turnstile.** Cloudflare → **Turnstile → Add widget**. Name it after the environment,
+   add its hostnames (staging: the workers.dev hostname; production: `afrilinkcorp.co.za` and
+   `www.afrilinkcorp.co.za`), choose **Invisible**. Copy the **Site Key** into `wrangler.jsonc`
+   → that environment's `vars` → `TURNSTILE_SITE_KEY` (it replaces `YOUR-STAGING-…` /
+   `YOUR-PRODUCTION-…`; the deploy refuses to run until it does). Keep the **Secret Key** for
+   item 4. Locally, `wrangler.jsonc` and `supabase/config.jsonc` already hold Cloudflare's
+   always-pass test keys.
+
+   Local sign-in against `npx supabase start` (Docker) also needs an ES256 signing key, or local
+   Auth signs HS256 tokens that the Worker refuses: run
+   `npx supabase gen signing-key --algorithm ES256` (writes `supabase/signing_keys.json`, which is
+   gitignored) and uncomment `"signing_keys_path": "./signing_keys.json"` in your working copy of
+   `supabase/config.jsonc`. Do not commit that line: CI has no key file.
+2. **Signing keys.** Supabase → **Project Settings → JWT Keys**: the project must sign with an
+   asymmetric **ECC (P-256)** key (ES256). If it still shows a legacy HS256 secret as the
+   current key, create a standby ECC key and rotate to it. Check
+   `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` lists a key with
+   `"alg":"ES256"`. The Worker accepts ES256 tokens only, so sign-in looks broken
+   ("Sign in to continue") until this is done.
+3. **Auth email through Resend.** In Resend, verify the transactional sending subdomain for the
+   sign-in emails and create an API key with sending access. In `supabase/config.jsonc` →
+   `remotes` → this environment, replace `project_id` (`replacestagingrefxxx` /
+   `replaceproductionref`) with the project ref, check `site_url`, and replace `admin_email`
+   (`YOUR-AUTH-SENDER@YOUR-TRANSACTIONAL-SUBDOMAIN`) with the sender address on that subdomain.
+4. **Push the auth settings** (6-digit code valid 10 minutes, email confirmation required, the
+   code-only templates in `supabase/templates/` for all six Auth emails, Turnstile, Resend SMTP
+   with a 100-an-hour email limit, and the access-token hook):
+   ```powershell
+   npx supabase login
+   $env:SUPABASE_AUTH_CAPTCHA_SECRET = "<Turnstile secret key from item 1>"
+   $env:RESEND_API_KEY = "<Resend key from item 3>"
+   npx supabase config push --project-ref <project-ref>
+   ```
+   The same settings can be set by hand in the dashboard instead: **Authentication → Emails**
+   (paste `supabase/templates/confirmation.html` into "Confirm signup" and
+   `supabase/templates/magic-link.html` into "Magic Link", subject "Your Afrilink sign-in
+   code", and likewise `recovery.html`, `email-change.html`, `invite.html` and
+   `reauthentication.html` into "Reset Password", "Change Email Address", "Invite user" and
+   "Reauthentication", so no email ever carries a link), **Authentication → Providers → Email**
+   (OTP length 6, expiry 600 seconds, **Confirm email** on), **Authentication → Rate Limits**
+   (emails sent: 100 an hour),
+   **Authentication → Attack Protection** (Turnstile, the secret key), **Authentication → SMTP**
+   (`smtp.resend.com`, port 465, user `resend`, the Resend key as password) and
+   **Authentication → Hooks → Customize Access Token** (`public.custom_access_token_hook`).
+   The hook needs the E01 migration, so merge it first (CI applies it).
+5. **Check the email.** Open `/account/sign-in` on the environment and ask for a code. The email
+   must show 6 digits and contain no link or web address. Enter the code; you land on
+   `/account/`. **Confirm email** stays on: a new address gets the "Confirm signup" email with
+   its code, and entering that code both confirms and signs in. This stops anyone creating a
+   confirmed account for an address they do not own, which matters because the first-admin
+   script and role grants find people by email.
+6. **The first admin.** The person must have signed in once (item 5). Open Supabase → **SQL
+   Editor**, paste `scripts/grant-first-admin.sql`, replace `REPLACE-WITH-FIRST-ADMIN-EMAIL`
+   with their email and run it. It refuses to run if an admin already exists. The audit log
+   records this one insert with `source = 'sql'` (expected). The admin then signs out and in.
+7. **Other roles.** Until the console's user screens arrive (E06), an admin grants roles from
+   the SQL Editor, acting as themselves so the audit log names them:
+   ```sql
+   begin;
+   select set_config('request.jwt.claims', json_build_object('role', 'authenticated',
+     'sub', (select id from auth.users where email = '<admin email>'))::text, true);
+   select public.grant_role((select id from auth.users where email = '<person email>'), 'event_team');
+   -- check-in staff need the event id:  ..., 'checkin_staff', <event id>);
+   -- remove a role:  select public.revoke_role(<same arguments>);
+   commit;
+   ```
+   The person must have signed in once first (`USER_NOT_FOUND` otherwise). A role takes effect
+   on their next request; the last admin cannot be removed (`LAST_ADMIN`). Never insert into
+   `user_roles` by hand: such edits are flagged `source = 'sql'` in the audit log (OKR-4).
+8. **Check the gates** on the environment:
+   - [ ] signed out, `/admin/` asks for Cloudflare Access, then sends you to sign-in;
+   - [ ] a delegate (or anyone without a staff role) who passes Access sees "This page is for the
+     Afrilink event team.";
+   - [ ] an admin sees the console and its **Job status** panel; event team and finance see the
+     console with "Job status is shown to admins only.";
+   - [ ] `/checkin/` never asks for Cloudflare Access; without a check-in role it says "This
+     page is for Afrilink check-in staff.";
+   - [ ] `/events/`, checkout and existing ticket links still work without signing in.
 
 ## Step 8: Go live
 
@@ -308,8 +407,8 @@ change is not flagged.)
 
 ## Emails, the outbox and the audit log
 
-**Console warnings.** `/admin/` shows a **Job status** panel (from `/api/admin/ops-status`,
-behind Cloudflare Access). It warns when:
+**Console warnings.** `/admin/` shows admins a **Job status** panel (from
+`/api/admin/ops-status`, behind Cloudflare Access and the portal sign-in). It warns when:
 - an email has waited more than 15 minutes to send (`OUTBOX_STALE`);
 - the email sender has not run for over an hour, or never ran (`HEARTBEAT_STALE`). The
   sender writes a heartbeat to `job_heartbeats` every minute, so this means the Cron Trigger
