@@ -79,14 +79,14 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         isScrolled
-          ? 'bg-afrilink-surface shadow-card border-b border-afrilink-grey-light py-1.5'
-          : 'bg-afrilink-surface border-b border-afrilink-grey-light py-4'
+          ? 'bg-afrilink-surface shadow-card border-b border-afrilink-grey-light py-1'
+          : 'bg-afrilink-surface border-b border-afrilink-grey-light py-3'
       }`}
       style={{
-        // Symbol strip repeated across the bar at a fixed 96px tile height (the bar's full height, so
+        // Symbol strip repeated across the bar at a fixed 104px tile height (the bar's full height, so
         // tiles look the same on every page and when the bar shrinks on scroll), under a light tint
-        backgroundImage: `linear-gradient(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.85)), url(${withBase('/header/symbol-strip.webp')})`,
-        backgroundSize: 'auto, auto 96px',
+        backgroundImage: `linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.9)), url(${withBase('/header/symbol-strip.webp')})`,
+        backgroundSize: 'auto, auto 104px',
         backgroundRepeat: 'no-repeat, repeat-x',
         backgroundPosition: 'center, left center',
       }}
@@ -95,7 +95,7 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
         <div className="flex items-center justify-between gap-4">
           {/* Logo */}
           <AfrilinkLogo
-            imgClassName="h-16"
+            imgClassName="h-20 drop-shadow-[0_2px_4px_rgba(4,9,34,0.3)]"
             onClick={() => handleNavClick('home')}
           />
 
@@ -209,7 +209,7 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
 
       {/* Mobile Drawer (Full screen with accordion dropdowns and pinned CTA) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-[72px] bottom-0 bg-afrilink-surface z-50 overflow-y-auto border-t border-afrilink-grey-light p-6 flex flex-col justify-between animate-fade-in">
+        <div className={`lg:hidden fixed inset-x-0 ${isScrolled ? 'top-[89px]' : 'top-[105px]'} bottom-0 bg-afrilink-surface z-50 overflow-y-auto border-t border-afrilink-grey-light p-6 flex flex-col justify-between animate-fade-in`}>
           <div className="space-y-4">
             {/* Search Bar in Mobile Menu */}
             <button

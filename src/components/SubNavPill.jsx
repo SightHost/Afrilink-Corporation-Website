@@ -6,7 +6,7 @@ import React from 'react';
  */
 export default function SubNavPill({ items, activeRoute, onNavigate, className = '' }) {
   return (
-    <div className={`bg-afrilink-cream border-b border-afrilink-grey-light/80 sticky top-[73px] z-30 backdrop-blur-md bg-afrilink-surface/95 ${className}`}>
+    <div className={`bg-afrilink-cream border-b border-afrilink-grey-light/80 sticky top-[89px] z-30 backdrop-blur-md bg-afrilink-surface/95 ${className}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
           <span className="text-xs uppercase tracking-wider font-semibold text-afrilink-fg-60 mr-2 shrink-0 hidden sm:inline">
