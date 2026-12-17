@@ -1,13 +1,20 @@
 ---
 import '../index.css';
 
+import { CANONICAL_ORIGIN } from '../config/routes';
+import { siteConfig } from '../config/site';
+
 interface Props {
   title?: string;
+  description?: string;
+  canonical?: string;
+  noindex?: boolean;
 }
 
-const siteTitle = 'Afrilink Corp';
-const { title } = Astro.props;
-const pageTitle = title ? `${title} | ${siteTitle}` : siteTitle;
+const siteName = 'Afrilink Corporation';
+const defaultDescription = 'Afrilink Corporation is a South African investment holding company in mining, infrastructure, digital engineering and human capital across Southern Africa.';
+const { title, description = defaultDescription, canonical, noindex = false } = Astro.props;
+const pageTitle = title ? `${title} | ${siteName}` : `${siteName} | South African Investment Holding Company`;
 // Favicons live in public/; prefix with the base path so they resolve on GitHub Pages too
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 // The brand pack's 1200x630 share card, as an absolute URL for link previews
@@ -16,17 +23,31 @@ const ogImage = new URL(`${base}og-image-1200x630.png`, Astro.site).href;
 const orgSchema = {
   '@context': 'https://schema.org',
   '@type': 'Corporation',
-  name: 'Afrilink Corporation (Pty) Ltd',
-  alternateName: 'Afrilink Group',
+  '@id': `${CANONICAL_ORIGIN}/#organization`,
+  name: siteConfig.legalName,
+  alternateName: ['Afrilink Corporation', 'Afrilink Group'],
+  url: `${CANONICAL_ORIGIN}/`,
+  logo: `${CANONICAL_ORIGIN}/brand/logo-light-bg@3x.png`,
+  image: `${CANONICAL_ORIGIN}/og-image-1200x630.png`,
   slogan: 'Making Diaspora Work',
-  description: 'South African investment holding company committed to broad-based economic empowerment, sustainable business growth and strategic partnerships across South Africa and the African continent.',
+  description: defaultDescription,
+  email: 'info@afrilink.co.za',
+  telephone: '+27 11 568 5357',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Block F, St Andrews Office Park, 0B Meadowbrook Lane',
+    addressLocality: 'Bryanston, Sandton',
+    addressRegion: 'Gauteng',
+    postalCode: '2152',
+    addressCountry: 'ZA',
+  },
   founder: {
     '@type': 'Person',
     name: 'Dr Molefe M.D. Mokgatle',
     jobTitle: 'Founder, Chairman & Chief Executive Officer',
   },
-  areaServed: ['South Africa', 'Botswana', 'Sub-Saharan Africa'],
-  knowsAbout: ['Mining & Commodities', 'Resources & Infrastructure', 'Financial Services', 'Strategic Ventures & Digital Tech'],
+  areaServed: ['South Africa', 'Botswana', 'Malawi', 'Mozambique', 'Eswatini'],
+  knowsAbout: ['Mining & Commodities', 'Infrastructure & Civil Engineering', 'Electrical Grid Security', 'Digital Engineering', 'Human Capital Development'],
 };
 ---
 
@@ -43,22 +64,26 @@ const orgSchema = {
     <meta name="theme-color" content="#FFFFFF" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
-    <meta name="description" content="Afrilink Corporation is a premier South African investment holding company driving economic empowerment, mining, infrastructure, technology and diaspora capital across South Africa and Botswana. Tagline: Making Diaspora Work." />
-    <meta name="keywords" content="investment holding company South Africa, African investment partner, B-BBEE investment company, Botswana mining investment, diaspora investment Africa, Dr Molefe Mokgatle, strategic ventures" />
-    <meta name="author" content="Afrilink Corporation (Pty) Ltd" />
+    <meta name="description" content={description} />
+    <meta name="author" content={siteConfig.legalName} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="AFRILINK CORPORATION | Making Diaspora Work" />
-    <meta property="og:description" content="Strategic investments and partnerships driving empowerment, strict governance and sustainable value across South Africa and the African continent." />
-    <meta property="og:site_name" content="Afrilink Corporation" />
+    <meta property="og:locale" content="en_ZA" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Afrilink Corporation: Making Diaspora Work" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:title" content="AFRILINK CORPORATION | Making Diaspora Work" />
-    <meta name="twitter:description" content="Strategic investments driving empowerment, governance and sustainable value in South Africa & Botswana." />
 
     <!-- Google Fonts: Plus Jakarta Sans (matches afrilinkbuilding.co.za) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

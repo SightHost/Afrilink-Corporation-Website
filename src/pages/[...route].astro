@@ -1,48 +1,28 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import App from '../App.jsx';
-import { investmentsData } from '../data/investmentsData';
+import { routeMeta, metaFor, canonicalUrl } from '../config/routes';
 
 export function getStaticPaths() {
-  // Every route the React app understands, prerendered as its own URL.
-  // Aliases (e.g. "about" → overview) resolve to the same page via App's parseRoute.
-  const routes = {
-    '': null,
-    'about': 'About',
-    'about/overview': 'About',
-    'about/ceo': 'Chairman & CEO',
-    'about/gallery': 'Gallery',
-    'governance': 'Governance',
-    'governance/overview': 'Governance',
-    'governance/bbee': 'B-BBEE',
-    'governance/compliance': 'Statutory Compliance',
-    'governance/cipc': 'Statutory Compliance',
-    'governance/good-standing': 'Labour & Good Standing',
-    'governance/labour': 'Labour & Good Standing',
-    'investments': 'Holdings & Investments',
-    'investments/mining': 'Mining & Resources',
-    'investments/infrastructure': 'Infrastructure & Civils',
-    'investments/digital': 'Digital & Technology',
-    'investments/human-capital': 'Human Capital & Training',
-    'investments/strategic': 'Strategic Ventures',
-    'events': 'Events',
-    'events/success': 'Booking Confirmation',
-    'events/cancelled': 'Payment Cancelled',
-    'events/ticket': 'Your Ticket',
-    'contact': 'Contact',
-    ...Object.fromEntries(investmentsData.map((inv) => [`investments/${inv.slug}`, inv.name])),
-  };
-
-  return Object.entries(routes).map(([route, title]) => ({
+  // Every route the React app understands, prerendered as its own URL (see
+  // src/config/routes.js). Aliases (e.g. "about/overview") render the same page
+  // as their target via App's parseRoute, and point their canonical link at it.
+  return Object.keys(routeMeta).map((route) => ({
     params: { route: route || undefined },
-    props: { title },
+    props: { routeKey: route },
   }));
 }
 
 const route = Astro.params.route ?? 'home';
-const { title } = Astro.props;
+const { routeKey } = Astro.props;
+const meta = metaFor(routeKey);
 ---
 
-<BaseLayout title={title ?? undefined}>
+<BaseLayout
+  title={meta.title ?? undefined}
+  description={meta.description}
+  canonical={canonicalUrl(routeKey)}
+  noindex={meta.noindex}
+>
   <App route={route} client:load />
 </BaseLayout>
