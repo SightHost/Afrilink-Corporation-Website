@@ -316,3 +316,63 @@
   .events-reel { overflow-x: auto; }
   .events-reel-track { animation: none; }
 }
+
+/* Sub-footer credit strip (components/CreditStrip.jsx). Colours are custom
+   properties on the host footer so they can be tuned without editing the
+   component. Measured worst case on this footer (lightest pixel of the
+   background under the thinnest scrim plus the 50% navy band):
+   text 6.42:1, link 7.80:1. */
+.sh-credit-host {
+  --sh-credit-band: rgb(4 9 34 / 0.5);
+  --sh-credit-fg: rgb(255 255 255 / 0.7);
+  --sh-credit-link: #ffd177;
+  --sh-credit-rule: rgb(255 255 255 / 0.15);
+}
+
+.sh-credit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--sh-credit-rule);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--sh-credit-fg);
+}
+
+@media (min-width: 768px) {
+  .sh-credit {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+.sh-credit p { margin: 0; }
+
+.sh-credit__dev {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sh-credit__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 24px;
+  color: var(--sh-credit-link);
+}
+
+.sh-credit__link:hover,
+.sh-credit__link:focus-visible { text-decoration: underline; }
+
+.sh-credit__mark {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}

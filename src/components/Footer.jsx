@@ -3,6 +3,7 @@ import { Mail, Phone, MapPin, ArrowUpRight, ShieldCheck, Heart } from 'lucide-re
 import AfrilinkLogo from './AfrilinkLogo';
 import { withBase } from '../lib/paths';
 import { officeAddress } from '../data/corporateData';
+import CreditStrip from './CreditStrip';
 
 // lucide-react v1 dropped brand icons, so these are inline equivalents.
 const iconProps = {
@@ -40,7 +41,7 @@ const Instagram = ({ className }) => (
 
 export default function Footer({ onNavigate, onOpenLegal }) {
   return (
-    <footer className="relative bg-afrilink-navy text-white/85 overflow-hidden">
+    <footer className="sh-credit-host relative bg-afrilink-navy text-white/85 overflow-hidden">
       {/* Pan-African symbol wall background, scaled to cover, with the same
           navy scrim as the page heroes. Footer copy spans the full width on
           wide screens too, so the gradient stops at 60% rather than fading out. */}
@@ -52,10 +53,12 @@ export default function Footer({ onNavigate, onOpenLegal }) {
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center select-none"
+          className="absolute inset-0 w-full h-full object-cover object-top select-none"
         />
         <div className="absolute inset-0 bg-afrilink-navy/75 lg:hidden" />
         <div className="absolute inset-0 hidden lg:block bg-gradient-to-r from-afrilink-navy/90 via-afrilink-navy/75 to-afrilink-navy/60" />
+        {/* Drop shadow cast by the section above onto the footer's top edge */}
+        <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/70 via-black/30 to-transparent" />
       </div>
 
       {/* Main Footer Container */}
@@ -109,7 +112,7 @@ export default function Footer({ onNavigate, onOpenLegal }) {
           </div>
 
           {/* Quick Nav Columns (lg: 8 cols total) */}
-          <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-8">
+          <div className="md:col-span-2 lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-8">
             {/* About Column */}
             <div>
               <h4 className="relative text-base font-heading font-semibold text-white mb-4 pb-2.5 after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-10 after:rounded-full after:bg-afrilink-gold">
@@ -255,6 +258,30 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                     011 568 5357
                   </a>
                 </li>
+                <li className="pt-3">
+                  <button
+                    onClick={() => onOpenLegal?.('popia')}
+                    className="text-left text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]"
+                  >
+                    Privacy Policy (POPIA)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => onOpenLegal?.('paia')}
+                    className="text-left text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]"
+                  >
+                    PAIA Manual
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => onOpenLegal?.('terms')}
+                    className="text-left text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]"
+                  >
+                    Terms & Regulatory Disclosures
+                  </button>
+                </li>
               </ul>
             </div>
           </div>
@@ -272,34 +299,10 @@ export default function Footer({ onNavigate, onOpenLegal }) {
         </div>
       </div>
 
-      {/* Legal & Copyright */}
-      <div className="relative z-10 bg-afrilink-navy">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[13px] text-white/40">
-          <div>
-            © {new Date().getFullYear()} AFRILINK CORPORATION (Pty) Ltd. All rights reserved. Registered in the Republic of South Africa.
-          </div>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <button
-              onClick={() => onOpenLegal?.('popia')}
-              className="text-white/80 hover:text-afrilink-gold transition-colors"
-            >
-              Privacy Policy (POPIA)
-            </button>
-            <span>·</span>
-            <button
-              onClick={() => onOpenLegal?.('paia')}
-              className="text-white/80 hover:text-afrilink-gold transition-colors"
-            >
-              PAIA Manual
-            </button>
-            <span>·</span>
-            <button
-              onClick={() => onOpenLegal?.('terms')}
-              className="text-white/80 hover:text-afrilink-gold transition-colors"
-            >
-              Terms & Regulatory Disclosures
-            </button>
-          </div>
+      {/* Sub-footer credit strip on a navy band, inside this footer */}
+      <div className="relative z-10" style={{ backgroundColor: 'var(--sh-credit-band)' }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <CreditStrip />
         </div>
       </div>
     </footer>

@@ -1,0 +1,10 @@
+---
+// Served for unknown URLs: GitHub Pages uses 404.html automatically, and
+// Cloudflare via `not_found_handling: "404-page"` in wrangler.jsonc.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import App from '../App.jsx';
+---
+
+<BaseLayout title="Page not found">
+  <App route="404" client:load />
+</BaseLayout>

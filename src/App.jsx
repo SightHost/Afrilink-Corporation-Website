@@ -29,10 +29,12 @@ import ContactPage from './views/ContactPage';
 import EventsPage from './views/EventsPage';
 import EventCheckoutResultPage from './views/EventCheckoutResultPage';
 import TicketPage from './views/TicketPage';
+import NotFoundPage from './views/NotFoundPage';
 
 // Client-side router mapping routes to dedicated pages
 function parseRoute(route) {
   if (!route || route === 'home') return { page: 'home', sub: null };
+  if (route === '404') return { page: 'not-found', sub: null };
 
   // About routes
   if (route === 'about' || route === 'about/overview') return { page: 'about-overview', sub: null };
@@ -149,6 +151,9 @@ export default function App({ route = 'home' }) {
 
         {/* Contact */}
         {page === 'contact' && <ContactPage onNavigate={navigate} />}
+
+        {/* 404 */}
+        {page === 'not-found' && <NotFoundPage onNavigate={navigate} />}
       </main>
 
       {/* Footer */}
