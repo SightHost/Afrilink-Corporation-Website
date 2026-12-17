@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, ChevronDown, Globe } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, ChevronDown, Globe, ArrowUpRight } from 'lucide-react';
+import { officeAddress } from '../data/corporateData';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 
@@ -64,7 +65,8 @@ export default function ContactPage({ onNavigate }) {
                   {
                     icon: MapPin,
                     label: 'Address',
-                    value: 'Sandton, Johannesburg\nGauteng, South Africa',
+                    value: officeAddress.lines.join('\n'),
+                    mapsUrl: officeAddress.mapsUrl,
                     color: '#F37121'
                   },
                   {
@@ -101,6 +103,17 @@ export default function ContactPage({ onNavigate }) {
                         </a>
                       ) : (
                         <div className="text-afrilink-fg text-base font-medium whitespace-pre-line">{item.value}</div>
+                      )}
+                      {item.mapsUrl && (
+                        <a
+                          href={item.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-afrilink-orange hover:underline"
+                        >
+                          Open in Google Maps
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
                       )}
                     </div>
                   </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Mail, Phone, MapPin, ArrowUpRight, ShieldCheck, Heart } from 'lucide-react';
 import AfrilinkLogo from './AfrilinkLogo';
 import { withBase } from '../lib/paths';
+import { officeAddress } from '../data/corporateData';
 
 // lucide-react v1 dropped brand icons, so these are inline equivalents.
 const iconProps = {
@@ -229,7 +230,20 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                   </button>
                 </li>
                 <li>
-                  <span className="text-white/80 block text-[13px] mt-2">Sandton, Johannesburg</span>
+                  <address className="not-italic text-white/80 text-[13px] mt-2 leading-relaxed">
+                    {officeAddress.lines.map((line) => (
+                      <span key={line} className="block">{line}</span>
+                    ))}
+                  </address>
+                  <a
+                    href={officeAddress.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-afrilink-gold hover:underline"
+                  >
+                    Open in Google Maps
+                    <ArrowUpRight className="w-3 h-3" />
+                  </a>
                 </li>
                 <li>
                   <a href="mailto:info@afrilink.co.za" className="text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]">

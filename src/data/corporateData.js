@@ -152,3 +152,18 @@ export const galleryItems = [
     caption: 'Dr Molefe Mokgatle engaging with ministerial delegations during the NEPAD Peer Review subcommittee evaluation on regional political economy.'
   }
 ];
+
+// Head office address, shown on the Contact page and in the footer
+const officeAddressLines = [
+  'Block F, St Andrews Office Park',
+  '0B Meadowbrook Lane',
+  'Bryanston, Sandton',
+  'Gauteng, 2152',
+];
+
+export const officeAddress = {
+  lines: officeAddressLines,
+  mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [...officeAddressLines, 'South Africa'].join(', ')
+  )}`,
+};
