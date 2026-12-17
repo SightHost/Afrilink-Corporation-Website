@@ -15,7 +15,7 @@ const SECTOR_NAV_ITEMS = [
 ];
 
 export default function SectorDigitalPage({ onNavigate }) {
-  const digitalHoldings = investmentsData.filter(i => i.category === 'Digital');
+  const digitalHoldings = investmentsData.filter(i => i.category === 'Technology');
 
   const stats = [
     { label: 'Client Net Promoter Score', value: '9.6 / 10', desc: 'Tier-1 Banking Average' },

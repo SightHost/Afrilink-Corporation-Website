@@ -15,7 +15,7 @@ const SECTOR_NAV_ITEMS = [
 ];
 
 export default function SectorHumanCapitalPage({ onNavigate }) {
-  const humanCapitalHoldings = investmentsData.filter(i => i.category === 'Human Capital');
+  const humanCapitalHoldings = investmentsData.filter(i => i.category === 'Skills & Training');
 
   const pillars = [
     { title: 'SETA-Accredited Learnerships', desc: 'Structured National Qualifications Framework (NQF) vocational programs providing certified artisan and business qualifications.' },
