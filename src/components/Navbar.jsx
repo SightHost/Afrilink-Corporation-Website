@@ -1,3 +1,4 @@
+import { withBase } from '../lib/paths';
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, Menu, X, ArrowRight, Search, Shield, Building2, Users, FileCheck, Phone, Landmark } from 'lucide-react';
 import AfrilinkLogo from './AfrilinkLogo';
@@ -81,6 +82,13 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
           ? 'bg-afrilink-surface shadow-card border-b border-afrilink-grey-light py-1.5'
           : 'bg-afrilink-surface border-b border-afrilink-grey-light py-4'
       }`}
+      style={{
+        // Symbol strip repeated across the bar, under a light tint so the logo and menu stay legible
+        backgroundImage: `linear-gradient(rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.78)), url(${withBase('/header/symbol-strip.webp')})`,
+        backgroundSize: 'auto, auto 100%',
+        backgroundRepeat: 'no-repeat, repeat-x',
+        backgroundPosition: 'center, left center',
+      }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
