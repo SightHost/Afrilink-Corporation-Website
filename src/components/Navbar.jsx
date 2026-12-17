@@ -83,9 +83,10 @@ export default function Navbar({ currentRoute, onNavigate, onOpenSearch }) {
           : 'bg-afrilink-surface border-b border-afrilink-grey-light py-4'
       }`}
       style={{
-        // Symbol strip repeated across the bar, under a light tint so the logo and menu stay legible
-        backgroundImage: `linear-gradient(rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.78)), url(${withBase('/header/symbol-strip.webp')})`,
-        backgroundSize: 'auto, auto 100%',
+        // Symbol strip repeated across the bar at a fixed 96px tile height (the bar's full height, so
+        // tiles look the same on every page and when the bar shrinks on scroll), under a light tint
+        backgroundImage: `linear-gradient(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.85)), url(${withBase('/header/symbol-strip.webp')})`,
+        backgroundSize: 'auto, auto 96px',
         backgroundRepeat: 'no-repeat, repeat-x',
         backgroundPosition: 'center, left center',
       }}
