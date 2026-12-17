@@ -33,7 +33,7 @@ export default function LegalModal({ type, onClose }) {
       sections: [
         {
           heading: '1. Introduction & Company Particulars',
-          body: 'Afrilink Corporation (Pty) Ltd is a private investment holding company incorporated under the laws of the Republic of South Africa with Registration No. 2001/014920/07. Head Office: Sandton, Johannesburg, Gauteng. Executive Leadership: Dr Molefe M.D. Mokgatle (Chairman & CEO).'
+          body: 'Afrilink Corporation (Pty) Ltd is a private investment holding company incorporated under the laws of the Republic of South Africa with Registration No. 2018/440447/07. Head Office: Sandton, Johannesburg, Gauteng. Executive Leadership: Dr Molefe M.D. Mokgatle (Chairman & CEO).'
         },
         {
           heading: '2. Guide of the Information Regulator',

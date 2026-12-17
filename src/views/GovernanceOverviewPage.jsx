@@ -122,7 +122,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                   Statutory & SARS Status
                 </h3>
                 <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
-                  Official CIPC incorporation (2001/014920/07), active annual returns, SARS Tax Compliance Status PIN, and registered POPIA Information Officer.
+                  Official CIPC incorporation (2018/440447/07), active annual returns, SARS Tax Compliance Status PIN, and registered POPIA Information Officer.
                 </p>
               </div>
               <CTAButton variant="outline" size="sm" onClick={() => onNavigate('governance/compliance')}>

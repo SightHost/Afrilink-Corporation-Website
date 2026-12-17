@@ -53,9 +53,9 @@ export const governanceDocs = [
     expiryDate: 'Perpetual (Annual Return Compliant)',
     verificationAgency: 'Companies and Intellectual Property Commission (Republic of South Africa)',
     level: 'Active Private Corporation (Pty) Ltd',
-    certificateNo: 'CIPC-2001/014920/07',
+    certificateNo: 'CIPC-2018/440447/07',
     details: [
-      { label: 'Registration Number', value: '2001/014920/07' },
+      { label: 'Registration Number', value: '2018/440447/07' },
       { label: 'Enterprise Type', value: 'Private Company (Pty) Ltd' },
       { label: 'Registered Address', value: 'Sandton, Johannesburg, South Africa' },
       { label: 'Annual Returns Filing', value: 'Up to Date' }

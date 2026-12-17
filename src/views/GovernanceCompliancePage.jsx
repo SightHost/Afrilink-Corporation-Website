@@ -13,7 +13,7 @@ export default function GovernanceCompliancePage({ onNavigate }) {
   const statutoryItems = [
     {
       title: 'CIPC Incorporation (COR14.3)',
-      regNo: '2001/014920/07',
+      regNo: '2018/440447/07',
       status: 'Active & In Good Standing',
       agency: 'Companies & Intellectual Property Commission',
       desc: 'Incorporated as an active private company (Pty Ltd) in the Republic of South Africa. Annual returns filed perpetually.',
@@ -108,7 +108,7 @@ export default function GovernanceCompliancePage({ onNavigate }) {
             </div>
             <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">CIPC Registration Number</span>
-              <div className="font-semibold text-afrilink-fg mt-1">2001/014920/07</div>
+              <div className="font-semibold text-afrilink-fg mt-1">2018/440447/07</div>
             </div>
             <div className="bg-afrilink-surface p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs font-semibold text-afrilink-fg-60 uppercase tracking-wider">SARS Tax Reference</span>
