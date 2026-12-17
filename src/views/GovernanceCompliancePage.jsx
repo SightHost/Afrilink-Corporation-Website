@@ -1,9 +1,6 @@
-import React, { useState } from 'react';
-import { FileCheck, Shield, CheckCircle2, Eye, Download, Building, Lock, ArrowRight, ExternalLink } from 'lucide-react';
+import React from 'react';
+import { FileCheck } from 'lucide-react';
 import SubNavPill from '../components/SubNavPill';
-import CTAButton from '../components/CTAButton';
-import DocPreviewModal from '../components/DocPreviewModal';
-import { governanceDocs } from '../data/governanceData';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -13,12 +10,6 @@ const GOVERNANCE_PAGES = [
 ];
 
 export default function GovernanceCompliancePage({ onNavigate }) {
-  const [selectedDoc, setSelectedDoc] = useState(null);
-
-  const cipcDoc = governanceDocs.find(d => d.id === 'cipc-reg');
-  const sarsDoc = governanceDocs.find(d => d.id === 'sars-pin');
-  const popiaDoc = governanceDocs.find(d => d.id === 'popia-compliance');
-
   const statutoryItems = [
     {
       title: 'CIPC Incorporation (COR14.3)',
@@ -26,7 +17,6 @@ export default function GovernanceCompliancePage({ onNavigate }) {
       status: 'Active & In Good Standing',
       agency: 'Companies & Intellectual Property Commission',
       desc: 'Incorporated as an active private company (Pty Ltd) in the Republic of South Africa. Annual returns filed perpetually.',
-      doc: cipcDoc,
     },
     {
       title: 'SARS Tax Compliance Status (TCS PIN)',
@@ -34,7 +24,6 @@ export default function GovernanceCompliancePage({ onNavigate }) {
       status: 'Fully Tax Compliant',
       agency: 'South African Revenue Service (SARS eFiling)',
       desc: 'Zero outstanding administrative penalties. Clear standing across Corporate Income Tax (CIT), VAT, PAYE, SDL, and UIF.',
-      doc: sarsDoc,
     },
     {
       title: 'POPIA Information Officer Registration',
@@ -42,7 +31,6 @@ export default function GovernanceCompliancePage({ onNavigate }) {
       status: 'Registered & Audited',
       agency: 'Information Regulator South Africa',
       desc: 'Formally compliant with the Protection of Personal Information Act No. 4 of 2013 and Promotion of Access to Information Act (PAIA).',
-      doc: popiaDoc,
     },
   ];
 
@@ -62,14 +50,6 @@ export default function GovernanceCompliancePage({ onNavigate }) {
             Complete statutory integrity, active CIPC enterprise registration, real-time SARS Tax Clearance PIN verification, and POPIA data protection compliance.
           </p>
 
-          <div className="flex flex-wrap gap-4">
-            <CTAButton variant="orange" size="md" onClick={() => setSelectedDoc(cipcDoc)} icon={false}>
-              View CIPC Registration <Eye className="w-4 h-4 ml-1" />
-            </CTAButton>
-            <CTAButton variant="outline-light" size="md" onClick={() => setSelectedDoc(sarsDoc)}>
-              Verify SARS Tax PIN
-            </CTAButton>
-          </div>
         </div>
       </div>
 
@@ -112,15 +92,6 @@ export default function GovernanceCompliancePage({ onNavigate }) {
                 </div>
               </div>
 
-              {item.doc && (
-                <button
-                  onClick={() => setSelectedDoc(item.doc)}
-                  className="px-5 py-2.5 rounded-lg bg-afrilink-cream border border-afrilink-grey-light hover:border-afrilink-orange text-afrilink-fg hover:text-afrilink-orange text-sm font-semibold transition-all shrink-0 flex items-center gap-2"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>Preview Document</span>
-                </button>
-              )}
             </div>
           ))}
         </div>
@@ -158,13 +129,6 @@ export default function GovernanceCompliancePage({ onNavigate }) {
           </div>
         </div>
 
-        {/* Modal */}
-        {selectedDoc && (
-          <DocPreviewModal
-            doc={selectedDoc}
-            onClose={() => setSelectedDoc(null)}
-          />
-        )}
       </div>
     </div>
   );

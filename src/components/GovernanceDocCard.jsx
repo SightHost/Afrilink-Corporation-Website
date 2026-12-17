@@ -1,7 +1,7 @@
 import React from 'react';
-import { FileText, Download, CheckCircle, ExternalLink, Calendar, ShieldCheck, Clock } from 'lucide-react';
+import { CheckCircle, Calendar, Clock } from 'lucide-react';
 
-export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
+export default function GovernanceDocCard({ doc }) {
   const {
     code,
     title,
@@ -13,7 +13,6 @@ export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
     verificationAgency,
     level,
     certificateNo,
-    storageBucket,
     details
   } = doc;
 
@@ -76,33 +75,8 @@ export default function GovernanceDocCard({ doc, onPreview, onDownload }) {
         )}
       </div>
 
-      {/* Footer Actions & Supabase Storage Reference */}
-      <div className="pt-4 border-t border-afrilink-grey-light">
-        <div className="flex items-center justify-between text-[11px] text-afrilink-fg-60 mb-3">
-          <span className="flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Updated: {lastUpdated}
-          </span>
-          <span className="font-mono text-[10px] text-afrilink-fg-60/80 truncate max-w-[140px]" title={storageBucket}>
-            bucket: {storageBucket.split('/')[0]}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => onPreview?.(doc)}
-            className="w-full py-2.5 px-3 rounded-full bg-afrilink-surface hover:bg-afrilink-cream text-afrilink-fg text-sm font-semibold border border-afrilink-grey hover:border-afrilink-orange hover:text-afrilink-orange transition-all flex items-center justify-center gap-1.5"
-          >
-            <FileText className="w-3.5 h-3.5 text-afrilink-orange" />
-            <span>Inspect</span>
-          </button>
-          <button
-            onClick={() => onDownload?.(doc)}
-            className="w-full py-2.5 px-3 rounded-full btn-glass btn-glass-orange text-white text-sm font-semibold flex items-center justify-center gap-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download</span>
-          </button>
-        </div>
+      <div className="pt-4 border-t border-afrilink-grey-light flex items-center gap-1 text-[11px] text-afrilink-fg-60">
+        <Clock className="w-3 h-3" /> Updated: {lastUpdated}
       </div>
     </div>
   );

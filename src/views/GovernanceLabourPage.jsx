@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
-import { ShieldCheck, CheckCircle2, Eye, Download, FileText, ArrowRight, HeartHandshake, AlertCircle } from 'lucide-react';
+import React from 'react';
+import { ShieldCheck, CheckCircle2, HeartHandshake } from 'lucide-react';
 import SubNavPill from '../components/SubNavPill';
 import CTAButton from '../components/CTAButton';
-import DocPreviewModal from '../components/DocPreviewModal';
-import { governanceDocs } from '../data/governanceData';
 
 const GOVERNANCE_PAGES = [
   { label: 'Governance Hub & Overview', route: 'governance' },
@@ -13,8 +11,6 @@ const GOVERNANCE_PAGES = [
 ];
 
 export default function GovernanceLabourPage({ onNavigate }) {
-  const [showModal, setShowModal] = useState(false);
-  const coidaDoc = governanceDocs.find(d => d.id === 'good-standing');
 
   const safetyMetrics = [
     { label: 'Compensation Fund Status', value: 'Good Standing', desc: 'Fees paid in full' },
@@ -40,10 +36,7 @@ export default function GovernanceLabourPage({ onNavigate }) {
           </p>
 
           <div className="flex flex-wrap gap-4">
-            <CTAButton variant="orange" size="md" onClick={() => setShowModal(true)} icon={false}>
-              Preview COIDA Certificate <Eye className="w-4 h-4 ml-1" />
-            </CTAButton>
-            <CTAButton variant="outline-light" size="md" onClick={() => onNavigate('governance/bbee')}>
+            <CTAButton variant="orange" size="md" onClick={() => onNavigate('governance/bbee')}>
               View B-BBEE Rating
             </CTAButton>
           </div>
@@ -78,14 +71,6 @@ export default function GovernanceLabourPage({ onNavigate }) {
                 </p>
               </div>
             </div>
-
-            <button
-              onClick={() => setShowModal(true)}
-              className="px-5 py-2.5 rounded-lg bg-afrilink-orange text-white text-sm font-semibold hover:bg-afrilink-orange-hover transition-colors shadow-sm flex items-center gap-2"
-            >
-              <Eye className="w-4 h-4" />
-              <span>Preview Official Letter</span>
-            </button>
           </div>
 
           {/* Metrics */}
@@ -157,13 +142,6 @@ export default function GovernanceLabourPage({ onNavigate }) {
           </div>
         </div>
 
-        {/* Modal */}
-        {showModal && coidaDoc && (
-          <DocPreviewModal
-            doc={coidaDoc}
-            onClose={() => setShowModal(false)}
-          />
-        )}
       </div>
     </div>
   );

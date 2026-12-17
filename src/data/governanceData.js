@@ -14,8 +14,6 @@ export const governanceDocs = [
     verificationAgency: 'Empowerdex Rating Agency (SANAS Accredited)',
     level: 'Level 1 Contributor (135% B-BBEE Procurement Recognition)',
     certificateNo: 'BEE-AFR-2026-9041',
-    storageBucket: 'governance-docs/bbee-certificate-2026.pdf',
-    fileName: 'Afrilink_Corporation_BBEE_Certificate_2026.pdf',
     details: [
       { label: 'Black Ownership', value: '100% Black Owned' },
       { label: 'Black Women Ownership', value: '38.4% Black Women Owned' },
@@ -36,8 +34,6 @@ export const governanceDocs = [
     verificationAgency: 'Department of Employment and Labour (Compensation Commissioner)',
     level: 'Compliant with Assessment Fees Paid in Full',
     certificateNo: 'COIDA-9938472-REF-2026',
-    storageBucket: 'governance-docs/coida-letter-good-standing.pdf',
-    fileName: 'Afrilink_Letter_Of_Good_Standing_COIDA_2026.pdf',
     details: [
       { label: 'Compensation Fund Ref', value: 'CF-993847201' },
       { label: 'Assessment Year', value: '2025/2026' },
@@ -58,8 +54,6 @@ export const governanceDocs = [
     verificationAgency: 'Companies and Intellectual Property Commission (Republic of South Africa)',
     level: 'Active Private Corporation (Pty) Ltd',
     certificateNo: 'CIPC-2001/014920/07',
-    storageBucket: 'governance-docs/cipc-registration-certificate.pdf',
-    fileName: 'Afrilink_CIPC_Registration_COR14.3.pdf',
     details: [
       { label: 'Registration Number', value: '2001/014920/07' },
       { label: 'Enterprise Type', value: 'Private Company (Pty) Ltd' },
@@ -80,8 +74,6 @@ export const governanceDocs = [
     verificationAgency: 'South African Revenue Service (SARS eFiling)',
     level: 'Good Standing across all Tax Types',
     certificateNo: 'TCS-PIN-9812401824',
-    storageBucket: 'governance-docs/sars-tax-compliance-pin.pdf',
-    fileName: 'Afrilink_SARS_Tax_Compliance_PIN_2026.pdf',
     details: [
       { label: 'Tax Reference No.', value: '9482019482' },
       { label: 'TCS PIN', value: '9812401824-OK' },
@@ -102,8 +94,6 @@ export const governanceDocs = [
     verificationAgency: 'Information Regulator of South Africa',
     level: 'Full POPIA & PAIA Governance Manual Adopted',
     certificateNo: 'IR-SA-POPIA-88210',
-    storageBucket: 'governance-docs/popia-governance-manual.pdf',
-    fileName: 'Afrilink_POPIA_PAIA_Compliance_Manual.pdf',
     details: [
       { label: 'Registered Info Officer', value: 'Head of Legal & Compliance' },
       { label: 'PAIA Manual', value: 'Available & Deposited with SAHRC' },
@@ -124,8 +114,6 @@ export const governanceDocs = [
     verificationAgency: 'Institute of Directors South Africa (IoDSA) Principles',
     level: 'Principles 1–17 Applied',
     certificateNo: 'KING-IV-AFR-CHARTER-2026',
-    storageBucket: 'governance-docs/king-iv-charter.pdf',
-    fileName: 'Afrilink_King_IV_Governance_Charter.pdf',
     details: [
       { label: 'Board Independence', value: 'Independent Committee Chairs' },
       { label: 'Audit & Risk Committee', value: 'Formally Constituted' },

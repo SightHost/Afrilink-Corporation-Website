@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
-import { ShieldCheck, FileCheck, CheckCircle2, Eye, Download, ExternalLink, AlertCircle } from 'lucide-react';
+import { ShieldCheck, FileCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 import GovernanceDocCard from '../components/GovernanceDocCard';
-import DocPreviewModal from '../components/DocPreviewModal';
 import { governanceDocs } from '../data/governanceData';
-import CTAButton from '../components/CTAButton';
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'All Documents' },
@@ -20,7 +18,6 @@ export default function GovernancePage({ currentSub, onNavigate }) {
     currentSub === 'good-standing' ? 'labour' :
     currentSub === 'compliance' ? 'cipc' : 'all'
   );
-  const [previewDoc, setPreviewDoc] = useState(null);
 
   const filtered = activeCategory === 'all'
     ? (governanceDocs || [])
@@ -105,7 +102,6 @@ export default function GovernancePage({ currentSub, onNavigate }) {
                 <GovernanceDocCard
                   key={doc.id}
                   doc={doc}
-                  onPreview={() => setPreviewDoc(doc)}
                 />
               ))}
             </div>
@@ -168,9 +164,6 @@ export default function GovernancePage({ currentSub, onNavigate }) {
         </div>
       </section>
 
-      {previewDoc && (
-        <DocPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />
-      )}
     </div>
   );
 }

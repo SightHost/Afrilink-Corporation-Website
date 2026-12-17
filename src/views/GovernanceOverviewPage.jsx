@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import { ShieldCheck, FileCheck, CheckCircle2, Eye, Download, ExternalLink, AlertCircle, Award, Lock, BookOpen } from 'lucide-react';
+import React from 'react';
+import { ShieldCheck, FileCheck, CheckCircle2, Award } from 'lucide-react';
 import SubNavPill from '../components/SubNavPill';
 import GovernanceDocCard from '../components/GovernanceDocCard';
-import DocPreviewModal from '../components/DocPreviewModal';
 import CTAButton from '../components/CTAButton';
 import HeroBackground from '../components/HeroBackground';
 import GroupOrganogram from '../components/GroupOrganogram';
@@ -24,7 +23,6 @@ const GOVERNANCE_PAGES = [
 ];
 
 export default function GovernanceOverviewPage({ onNavigate }) {
-  const [previewDoc, setPreviewDoc] = useState(null);
 
   const complianceMetrics = [
     { label: 'B-BBEE Status', value: 'Level 1', icon: ShieldCheck, color: '#F37121' },
@@ -196,7 +194,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
               </h2>
             </div>
             <p className="text-afrilink-fg-60 text-sm max-w-md">
-              Click any certificate card to inspect verified metadata, registration codes, and preview the disclosure file.
+              Verified metadata and registration references for our core governance documents.
             </p>
           </div>
 
@@ -205,19 +203,11 @@ export default function GovernanceOverviewPage({ onNavigate }) {
               <GovernanceDocCard
                 key={doc.id}
                 doc={doc}
-                onPreview={setPreviewDoc}
               />
             ))}
           </div>
         </div>
 
-        {/* Document Preview Modal */}
-        {previewDoc && (
-          <DocPreviewModal
-            doc={previewDoc}
-            onClose={() => setPreviewDoc(null)}
-          />
-        )}
       </div>
     </div>
   );
