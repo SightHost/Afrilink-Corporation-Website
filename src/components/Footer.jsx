@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, ArrowUpRight, ShieldCheck, Heart } from 'lucide-react';
+import { Mail, Phone, MapPin, ArrowUpRight, ShieldCheck, Heart, Lock, FileText, Scale } from 'lucide-react';
 import AfrilinkLogo from './AfrilinkLogo';
 import { withBase } from '../lib/paths';
 import { officeAddress } from '../data/corporateData';
@@ -258,40 +258,30 @@ export default function Footer({ onNavigate, onOpenLegal }) {
                     011 568 5357
                   </a>
                 </li>
-                <li className="pt-3">
-                  <button
-                    onClick={() => onOpenLegal?.('popia')}
-                    className="text-left text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]"
-                  >
-                    Privacy Policy (POPIA)
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => onOpenLegal?.('paia')}
-                    className="text-left text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]"
-                  >
-                    PAIA Manual
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => onOpenLegal?.('terms')}
-                    className="text-left text-white/80 hover:text-afrilink-gold transition-colors block text-[13px]"
-                  >
-                    Terms & Regulatory Disclosures
-                  </button>
-                </li>
               </ul>
             </div>
           </div>
         </div>
 
-        {/* Corporate Leadership Credit */}
+        {/* Legal links & compliance statement */}
         <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-white/80">
-          <div>
-            <strong className="text-white font-semibold">Afrilink Corporation (Pty) Ltd</strong> · Chairman & CEO: <span className="text-white font-semibold">Dr Molefe M.D. Mokgatle</span>
-          </div>
+          <ul className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2">
+            {[
+              { key: 'popia', label: 'Privacy Policy (POPIA)', Icon: Lock },
+              { key: 'paia', label: 'PAIA Manual', Icon: FileText },
+              { key: 'terms', label: 'Terms & Regulatory Disclosures', Icon: Scale },
+            ].map(({ key, label, Icon }) => (
+              <li key={key}>
+                <button
+                  onClick={() => onOpenLegal?.(key)}
+                  className="flex items-center gap-2 text-white/80 hover:text-afrilink-gold transition-colors"
+                >
+                  <Icon className="w-4 h-4 text-afrilink-gold" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
           <div className="flex items-center gap-2 text-[13px] text-white/80">
             <ShieldCheck className="w-4 h-4 text-afrilink-gold" />
             <span>King IV & POPIA Compliant Sovereign Entity</span>
