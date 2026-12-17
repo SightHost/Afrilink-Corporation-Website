@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Globe, ArrowUpRight, CheckCircle2, Sparkles, MapPin } from 'lucide-react';
 
 export default function AfricaMap({ onSelectEntity, onNavigate }) {
-  const [activeNode, setActiveNode] = useState('za'); // 'za', 'bw', 'mw', 'uk', 'us'
+  const [activeNode, setActiveNode] = useState('za'); // 'za', 'bw', 'mw', 'mz', 'uk', 'us'
 
   const nodes = {
     za: {
@@ -37,6 +37,17 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
       badge: 'Grid Security & Infrastructure',
       hubs: 'Smart Protect operations (from 2026)',
       description: 'Smart Protect expanded into Malawi in 2026, protecting electrical infrastructure against illegal connections, cable theft and tampering, and safeguarding utility revenue.',
+      companies: [
+        { name: 'Smart Protect', desc: 'Intelligent grid security & monitoring', slug: 'smart-protect' }
+      ]
+    },
+    mz: {
+      id: 'mz',
+      name: 'Mozambique',
+      flag: '🇲🇿',
+      badge: 'Grid Security & Infrastructure',
+      hubs: 'Smart Protect regional footprint',
+      description: 'Part of Smart Protect’s regional footprint, protecting electrical infrastructure against illegal connections, cable theft and tampering, and safeguarding utility revenue.',
       companies: [
         { name: 'Smart Protect', desc: 'Intelligent grid security & monitoring', slug: 'smart-protect' }
       ]
@@ -83,7 +94,7 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
             Connecting African Opportunity with Global Capital & Diaspora
           </h3>
           <p className="text-afrilink-fg-60 text-[15px] leading-[1.7] max-w-2xl mt-2">
-            Anchored in South Africa and Botswana, with operations in Malawi and active capital conduits extending across London and North America.
+            Anchored in South Africa and Botswana, with operations in Malawi and Mozambique and active capital conduits extending across London and North America.
           </p>
         </div>
 
@@ -197,6 +208,25 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
               className="transition-all duration-300"
             />
 
+            {/* South Africa to Mozambique Corridor */}
+            <path
+              d="M354 477 C366 458, 376 440, 384 426"
+              fill="none"
+              stroke="#F37121"
+              strokeWidth={activeNode === 'mz' ? "2.5" : "1.5"}
+              strokeOpacity={activeNode === 'mz' ? "0.9" : "0.5"}
+              strokeDasharray={activeNode === 'mz' ? "none" : "5 4"}
+              className="transition-all duration-300"
+            />
+
+            {/* MOZAMBIQUE TERRITORY HIGHLIGHT (a strip along the east coast) */}
+            <path
+              d="M384 380 C392 382, 396 400, 395 420 C394 440, 390 458, 382 466 C378 458, 380 440, 381 420 C382 400, 380 386, 384 380 Z"
+              fill="rgba(243, 113, 33, 0.22)"
+              stroke="#F37121"
+              strokeWidth="1.5"
+            />
+
             {/* MALAWI TERRITORY HIGHLIGHT (long and narrow, north to south) */}
             <ellipse cx="379" cy="362" rx="6" ry="17" fill="rgba(243, 113, 33, 0.22)" stroke="#F37121" strokeWidth="1.5" />
 
@@ -270,6 +300,22 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
               <rect x="393" y="347" width="88" height="26" rx="4" fill="#FFFFFF" stroke="#F37121" strokeWidth="1" />
               <text x="401" y="361" fill="#040922" fontSize="10" fontWeight="700">MALAWI 🇲🇼</text>
               <text x="401" y="370" fill="#F37121" fontSize="8">Smart Protect</text>
+            </g>
+
+            {/* MOZAMBIQUE NODE (Smart Protect) */}
+            <g
+              className="cursor-pointer group"
+              onClick={() => setActiveNode('mz')}
+            >
+              <circle cx="388" cy="420" r="16" fill="none" stroke="#F37121" strokeWidth="1" opacity="0.6">
+                <animate attributeName="r" values="7;20;7" dur="3s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.8;0;0.8" dur="3s" repeatCount="indefinite" />
+              </circle>
+              <circle cx="388" cy="420" r="8" fill="#FFFFFF" stroke="#F37121" strokeWidth="2.5" />
+              <circle cx="388" cy="420" r="4" fill="#F37121" />
+              <rect x="402" y="382" width="104" height="26" rx="4" fill="#FFFFFF" stroke="#F37121" strokeWidth="1" />
+              <text x="410" y="396" fill="#040922" fontSize="10" fontWeight="700">MOZAMBIQUE 🇲🇿</text>
+              <text x="410" y="405" fill="#F37121" fontSize="8">Smart Protect</text>
             </g>
 
             {/* SOUTH AFRICA NODE (Johannesburg / Pretoria) */}
