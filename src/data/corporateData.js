@@ -88,6 +88,11 @@ export const milestonesData = [
     year: '2020',
     title: 'Botswana Expansion & Mining Prospecting Rights',
     description: 'Incorporated Afrilink MG in Gaborone, securing prized prospecting rights for gold, diamonds, and battery-grade manganese, positioning the group within Africa’s premier mining jurisdiction.'
+  },
+  {
+    year: '2026',
+    title: 'Smart Protect Expands into Malawi',
+    description: 'Smart Protect (Pty) Ltd, the group’s intelligent grid security and monitoring platform, extended its operations into Malawi. The system combines SCADA breaker control, smart billing, AI loss analytics and CCTV with audible deterrents to stop illegal connections, cable theft and meter tampering, protecting utility revenue across a footprint spanning Botswana, Malawi, Mozambique and Eswatini.'
   }
 ];
 

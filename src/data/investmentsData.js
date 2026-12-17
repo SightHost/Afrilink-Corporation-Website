@@ -132,6 +132,44 @@ As South Africa accelerates infrastructure renewal under its national developmen
     ]
   },
   {
+    id: 'smart-protect',
+    slug: 'smart-protect',
+    name: 'Smart Protect',
+    shortName: 'Smart Protect',
+    sector: 'Resources & Infrastructure',
+    category: 'Infrastructure',
+    country: 'Botswana, Malawi, Mozambique & Eswatini',
+    flag: '🌍',
+    // Stand-in photo (power transmission towers); replace with project imagery
+    heroImage: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1600&q=80',
+    oneLiner: 'Intelligent electrical infrastructure security and grid monitoring that stops illegal connections and cable theft.',
+    description: `Smart Protect (Pty) Ltd is an intelligent electrical infrastructure security and grid monitoring platform. It prevents illegal connections, overhead and underground cable theft, and unauthorised tampering with transformers and meters, safeguarding utility revenue.
+
+The system combines real-time SCADA breaker control, encrypted smart billing, AI-powered loss analytics and active boundary-beam CCTV surveillance with loud audible deterrents, detecting and stopping unauthorised grid tie-ins and physical attacks before damage occurs. Built on a collaborative defence model, Smart Protect also gives local communities real-time alert channels to help protect neighbourhood power infrastructure and keep electricity safe and reliable.`,
+    facts: [
+      { label: 'Entity', value: 'Smart Protect (Pty) Ltd' },
+      { label: 'Platform', value: 'Electrical Infrastructure Security & Grid Monitoring' },
+      { label: 'Core Technology', value: 'SCADA Breaker Control, Encrypted Smart Billing, AI Loss Analytics' },
+      { label: 'Physical Security', value: 'Boundary-Beam CCTV with Audible Deterrents' },
+      { label: 'Community Model', value: 'Real-Time Community Alert Channels' },
+      { label: 'Regional Footprint', value: 'Botswana, Malawi, Mozambique, Eswatini' }
+    ],
+    opportunity: {
+      headline: 'Grid Security & Revenue Protection Partnerships',
+      description: 'Partner with Smart Protect to secure electrical infrastructure and protect utility revenue.',
+      points: [
+        'Grid security deployments for utilities and municipalities facing illegal connections and cable theft.',
+        'Revenue protection programmes built on encrypted smart billing and AI-powered loss analytics.',
+        'Community partnerships extending real-time alert channels to protect neighbourhood power infrastructure.'
+      ]
+    },
+    metrics: [
+      { label: 'Core Capability', value: 'Grid Security' },
+      { label: 'Control', value: 'Real-Time SCADA' },
+      { label: 'Footprint', value: '4 Countries' }
+    ]
+  },
+  {
     id: 'strider-digital',
     slug: 'strider-digital',
     name: 'Strider Digital',

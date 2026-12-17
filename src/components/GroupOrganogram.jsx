@@ -20,6 +20,7 @@ const SUBSIDIARIES = [
   },
   {
     name: 'Smart Protect (Pty) Ltd',
+    route: 'investments/smart-protect',
     childrenLabel: 'Regional footprint',
     children: [
       { title: 'Botswana' },
