@@ -76,7 +76,7 @@ export default function InvestmentTemplate({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full btn-glass text-[13px] font-semibold text-white"
                 >
-                  <span>Visit Portal</span>
+                  <span>Visit Website</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
@@ -211,7 +211,18 @@ export default function InvestmentTemplate({
                   ))}
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-afrilink-grey-light">
+                <div className="mt-6 pt-4 border-t border-afrilink-grey-light space-y-3">
+                  {website && (
+                    <a
+                      href={website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-afrilink-orange hover:bg-afrilink-orange/90 text-white text-sm font-semibold px-4 py-2.5 transition-colors"
+                    >
+                      Visit Website
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                   <CTAButton
                     variant="outline"
                     size="sm"

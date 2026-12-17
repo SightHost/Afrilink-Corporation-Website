@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, MapPin, Tag } from 'lucide-react';
+import { ArrowRight, ExternalLink, MapPin, Tag } from 'lucide-react';
 
 // Unsplash images are stored at 1600px; cards only need a card-sized copy
 const cardImage = (url, width) => url?.replace(/([?&]w=)\d+/, `$1${width}`);
@@ -10,7 +10,7 @@ export default function InvestmentCard({
   layout = 'card', // 'card' or 'horizontal'
   className = ''
 }) {
-  const { name, sector, country, flag, heroImage, oneLiner, slug, metrics } = investment;
+  const { name, sector, country, flag, heroImage, oneLiner, slug, metrics, website } = investment;
 
   return (
     <div
@@ -71,8 +71,22 @@ export default function InvestmentCard({
           <span className="text-sm font-semibold text-afrilink-orange group-hover:underline inline-flex items-center gap-1.5">
             Explore Asset Brief
           </span>
+          <div className="flex items-center gap-3">
+          {website && (
+            <a
+              href={website}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-afrilink-fg-80 hover:text-afrilink-orange hover:underline"
+            >
+              Visit Website
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
           <div className="w-8 h-8 rounded-full bg-afrilink-cream group-hover:bg-afrilink-orange group-hover:text-white text-afrilink-fg-60 flex items-center justify-center transition-all duration-300">
             <ArrowRight className="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" />
+          </div>
           </div>
         </div>
       </div>
