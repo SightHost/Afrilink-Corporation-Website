@@ -49,9 +49,6 @@ export default function GovernanceOverviewPage({ onNavigate }) {
           </p>
 
           <div className="flex flex-wrap gap-4">
-            <CTAButton variant="orange" size="md" onClick={() => onNavigate('governance/bbee')}>
-              Level 1 B-BBEE Certificate
-            </CTAButton>
             <CTAButton variant="outline-light" size="md" onClick={() => onNavigate('contact')}>
               Institutional Due Diligence Request
             </CTAButton>
@@ -102,13 +99,10 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
                   B-BBEE Compliant
                 </h3>
-                <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
+                <p className="text-afrilink-fg-60 text-sm leading-relaxed">
                   Level 1 contributor rating (135% procurement recognition), 100% black ownership, and 38.4% black women ownership certified by Empowerdex.
                 </p>
               </div>
-              <CTAButton variant="orange" size="sm" onClick={() => onNavigate('governance/bbee')}>
-                View B-BBEE Credentials
-              </CTAButton>
             </div>
 
             {/* Pillar 2: Statutory Compliance */}
@@ -121,13 +115,10 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
                   Statutory & SARS Status
                 </h3>
-                <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
+                <p className="text-afrilink-fg-60 text-sm leading-relaxed">
                   Official CIPC incorporation (2018/440447/07), active annual returns, SARS Tax Compliance Status PIN, and registered POPIA Information Officer.
                 </p>
               </div>
-              <CTAButton variant="outline" size="sm" onClick={() => onNavigate('governance/compliance')}>
-                View Statutory Filings
-              </CTAButton>
             </div>
 
             {/* Pillar 3: COIDA */}
@@ -140,13 +131,10 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                 <h3 className="font-heading text-2xl font-semibold text-afrilink-fg mt-1 mb-3">
                   Letter of Good Standing
                 </h3>
-                <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
+                <p className="text-afrilink-fg-60 text-sm leading-relaxed">
                   Compensation Fund (COIDA) certification issued by the Department of Employment and Labour, valid through April 2027 with clear audit standing.
                 </p>
               </div>
-              <CTAButton variant="outline" size="sm" onClick={() => onNavigate('governance/good-standing')}>
-                View COIDA Record
-              </CTAButton>
             </div>
           </div>
         </div>
