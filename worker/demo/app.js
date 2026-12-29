@@ -366,7 +366,15 @@ demoApp.get('/api/admin/orders/:id', (c) => {
   const id = c.req.param('id').toLowerCase();
   const o = store.demoData().orders.find((x) => x.id === id || x.number.toLowerCase() === id);
   if (!o) throw notFound();
-  return ok({ order: store.orderDetail(o) });
+  const d = store.demoData();
+  const refundIds = d.refunds.filter((r) => r.orderId === o.id).map((r) => r.id);
+  const booking = o.bookingId ? d.bookings.find((b) => b.id === o.bookingId) : null;
+  // Console only: the order's audit trail and delegates named but not yet ticketed (on hold)
+  const pendingDelegates = (o.pendingDelegates ?? []).map((/** @type {any} */ p) => {
+    const dlg = d.delegates.find((x) => x.id === p.delegateId || x.email === p.email);
+    return { name: dlg ? `${dlg.firstName} ${dlg.lastName}` : `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim(), email: dlg?.email ?? p.email ?? null, ticketType: d.ticketTypes.find((t) => t.id === p.ticketTypeId)?.name ?? null };
+  });
+  return ok({ order: { ...store.orderDetail(o), pendingDelegates, audit: store.auditFor([o.number, o.id, booking?.reference ?? '', ...refundIds]) } });
 });
 
 demoApp.get('/api/admin/bookings', (c) =>
@@ -380,7 +388,8 @@ demoApp.get('/api/admin/bookings', (c) =>
 demoApp.get('/api/admin/bookings/:id', (c) => {
   const b = store.demoData().bookings.find((x) => x.id === c.req.param('id') || x.reference === c.req.param('id'));
   if (!b) throw notFound();
-  return ok({ booking: store.bookingDto(b, { withTickets: true }) });
+  const o = store.demoData().orders.find((x) => x.id === b.orderId);
+  return ok({ booking: { ...store.bookingDto(b, { withTickets: true }), audit: store.auditFor([b.reference, o?.number ?? '']) } });
 });
 
 demoApp.get('/api/admin/payments', (c) =>
@@ -447,6 +456,149 @@ demoApp.get('/api/admin/audit', (c) => {
     filters: { entity: eq((a) => a.entity), action: eq((a) => a.action) },
     search: (a) => `${a.summary} ${a.entityId} ${a.actor.email ?? ''}`,
   });
+});
+
+demoApp.get('/api/admin/promo-codes', (c) =>
+  listResponse(
+    c,
+    store.demoData().promoCodes.map((p) => store.promoCodeDto(p)),
+    { filters: { eventId: eq((p) => p.eventId), status: eq((p) => p.status) }, search: (p) => `${p.code} ${p.description}` }
+  )
+);
+
+demoApp.get('/api/admin/invitations', (c) =>
+  listResponse(
+    c,
+    [...store.demoData().invitations].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map(store.invitationDto),
+    { filters: { eventId: eq((x) => x.event?.id), status: eq((x) => x.status) }, search: (x) => `${x.subject} ${x.message}` }
+  )
+);
+
+// ---- Organiser console: demo writes (each writes an audit row) -------------
+// Real mode answers these 501 NOT_IMPLEMENTED (routes/not-implemented.js)
+// until E03/E04/E06 build them on audited database functions (AD-8, INV-11).
+
+/** The caller holds one of these roles (admin always passes). */
+function requireRole(/** @type {import('hono').Context<DemoEnv>} */ c, /** @type {string[]} */ roles, message = 'Your role cannot make this change.') {
+  if (!store.rolesOf(c.var.user.id).some((r) => r.role === 'admin' || roles.includes(r.role))) throw new ApiError(403, 'FORBIDDEN', message);
+}
+
+const WRITE_ERRORS = /** @type {Record<string, [number, string]>} */ ({
+  NOT_FOUND: [404, 'Not found'],
+  REASON_REQUIRED: [400, 'Give a reason; it is kept in the audit log.'],
+  ALREADY_PUBLISHED: [409, 'This event is already published.'],
+  PUBLISH_BLOCKED: [409, 'Fix these problems before publishing.'],
+  INVALID_TICKET_TYPE: [400, 'Check the ticket type details.'],
+  NOT_ON_HOLD: [409, 'This order is no longer on hold.'],
+  ALREADY_MATCHED: [409, 'This bank line has already been matched.'],
+  NOT_AWAITING_EFT: [409, 'This order is not awaiting an EFT payment.'],
+  AMOUNT_MISMATCH: [409, 'The amounts differ.'],
+  ALREADY_DECIDED: [409, 'This refund request has already been decided.'],
+  INVALID_ROLE: [400, 'Choose a valid role.'],
+  ALREADY_HAS_ROLE: [409, 'This person already has that role.'],
+  NO_SUCH_ROLE: [409, 'This person does not have that role.'],
+  CANNOT_REVOKE_OWN_ADMIN: [409, 'You cannot remove your own admin role. Ask another admin.'],
+});
+
+/** Turn a store write result into a response, or throw the error envelope. */
+function writeResult(/** @type {any} */ r) {
+  if (r && 'error' in r) {
+    const [status, message] = WRITE_ERRORS[r.error] ?? [400, 'Check the details and try again.'];
+    const err = new ApiError(status, r.error, r.message ?? message);
+    if (r.problems) /** @type {any} */ (err).details = r.problems;
+    throw err;
+  }
+}
+
+const ReasonBody = z.object({ reason: z.string().max(500) }).strict();
+
+demoApp.post('/api/admin/events/:id/publish', async (c) => {
+  requireRole(c, ['event_team']);
+  const r = store.publishEvent(c.var.user.id, Number(c.req.param('id')));
+  if ('error' in r && r.error === 'PUBLISH_BLOCKED') return ok({ error: { code: 'PUBLISH_BLOCKED', message: WRITE_ERRORS.PUBLISH_BLOCKED[1], problems: r.problems } }, 409);
+  writeResult(r);
+  return ok({ event: store.adminEventDto(/** @type {any} */ (r).event) });
+});
+
+const Iso = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), 'date');
+const TicketTypePatch = z
+  .object({
+    name: z.string().max(120),
+    description: z.string().max(500).nullable(),
+    priceCents: z.number().int().min(0).max(100_000_000),
+    capacity: z.number().int().min(0).max(100_000),
+    salesStartAt: Iso,
+    salesEndAt: Iso,
+    earlyBirdPriceCents: z.number().int().min(0).max(100_000_000).nullable(),
+    earlyBirdEndsAt: Iso.nullable(),
+  })
+  .partial()
+  .strict();
+
+demoApp.patch('/api/admin/ticket-types/:id', async (c) => {
+  requireRole(c, ['event_team']);
+  const parsed = TicketTypePatch.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(400, 'INVALID_REQUEST', 'Check the ticket type details.');
+  const r = store.updateTicketType(c.var.user.id, Number(c.req.param('id')), parsed.data);
+  writeResult(r);
+  const t = /** @type {any} */ (r).ticketType;
+  const e = store.adminEventDto(store.demoData().events.find((x) => x.id === t.eventId));
+  return ok({ ticketType: e.ticketTypes.find((/** @type {any} */ x) => x.id === t.id), event: e });
+});
+
+demoApp.post('/api/admin/orders/:id/accept', async (c) => {
+  requireRole(c, ['event_team', 'finance']);
+  const parsed = ReasonBody.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(400, 'REASON_REQUIRED', WRITE_ERRORS.REASON_REQUIRED[1]);
+  const r = store.acceptOnHold(c.var.user.id, c.req.param('id').toLowerCase(), parsed.data.reason);
+  writeResult(r);
+  return ok({ order: store.orderDetail(/** @type {any} */ (r).order) });
+});
+
+const MatchBody = z.object({ orderId: z.string().max(64), reason: z.string().max(500), bankDate: z.string().max(10).nullable().optional() }).strict();
+
+demoApp.post('/api/admin/payments/:id/match', async (c) => {
+  requireRole(c, ['finance'], 'Only finance can match payments.');
+  const parsed = MatchBody.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(400, 'INVALID_REQUEST', 'Choose the order and give a reason.');
+  const r = store.matchEft(c.var.user.id, c.req.param('id'), parsed.data);
+  writeResult(r);
+  return ok({ payment: store.paymentDto(/** @type {any} */ (r).payment), order: store.orderSummary(/** @type {any} */ (r).order) });
+});
+
+const RefundDecisionBody = z.object({ decision: z.enum(['approve', 'decline']), reason: z.string().max(500) }).strict();
+
+demoApp.post('/api/admin/refunds/:id/decision', async (c) => {
+  requireRole(c, ['finance'], 'Only finance can decide refunds.');
+  const parsed = RefundDecisionBody.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(400, 'INVALID_REQUEST', 'Choose approve or decline and give a reason.');
+  const r = store.decideRefund(c.var.user.id, c.req.param('id'), parsed.data.decision, parsed.data.reason);
+  writeResult(r);
+  return ok({ refund: store.refundDto(/** @type {any} */ (r).refund) });
+});
+
+const RoleBody = z.object({ action: z.enum(['grant', 'revoke']), role: z.string().max(40), eventId: z.number().int().nullable().optional(), reason: z.string().max(500) }).strict();
+
+demoApp.post('/api/admin/users/:id/roles', async (c) => {
+  const parsed = RoleBody.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(400, 'INVALID_REQUEST', 'Choose a role and give a reason.');
+  // Admins manage every role; the event team assigns check-in staff only
+  if (parsed.data.role === 'checkin_staff') requireRole(c, ['event_team']);
+  else requireAdmin(c);
+  const r = store.changeRole(c.var.user.id, c.req.param('id'), parsed.data);
+  writeResult(r);
+  return ok({ user: store.userDto(/** @type {any} */ (r).user) });
+});
+
+const InvitationBody = z.object({ eventId: z.number().int(), subject: z.string().min(1).max(160), message: z.string().min(1).max(4000), audience: z.enum(['past_delegates', 'all_consented', 'not_yet_booked']), send: z.boolean() }).strict();
+
+demoApp.post('/api/admin/invitations', async (c) => {
+  requireRole(c, ['event_team']);
+  const parsed = InvitationBody.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(400, 'INVALID_REQUEST', 'Add a subject, a message and an audience.');
+  const r = store.saveInvitation(c.var.user.id, parsed.data);
+  writeResult(r);
+  return ok({ invitation: store.invitationDto(/** @type {any} */ (r).invitation) });
 });
 
 demoApp.post('/api/admin/demo/reset', (c) => {

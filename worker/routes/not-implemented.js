@@ -32,10 +32,24 @@ export const ADMIN_PENDING = [
   '/attendance',
   '/users',
   '/audit',
+  '/promo-codes',
+  '/invitations',
 ];
+
+/** Console writes the demo answers in memory (docs/DEMO.md): [method, path]. */
+export const ADMIN_PENDING_WRITES = /** @type {const} */ ([
+  ['post', '/events/:id/publish'],
+  ['patch', '/ticket-types/:id'],
+  ['post', '/orders/:id/accept'],
+  ['post', '/payments/:id/match'],
+  ['post', '/refunds/:id/decision'],
+  ['post', '/users/:id/roles'],
+  ['post', '/invitations'],
+]);
 
 const notImplemented = () => errorResponse(501, 'NOT_IMPLEMENTED', 'This part of the console is not available yet.');
 
 /** @type {Hono<import('../lib/env.js').AppEnv>} */
 export const adminPending = new Hono();
 for (const p of ADMIN_PENDING) adminPending.get(p, notImplemented);
+for (const [method, p] of ADMIN_PENDING_WRITES) adminPending.on(method.toUpperCase(), p, notImplemented);

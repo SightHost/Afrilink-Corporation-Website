@@ -182,6 +182,9 @@ export function createDemoData(nowMs = Date.now()) {
     { id: 272, eventId: DEMO_EVENT_ID, name: 'Standard delegate', description: 'Both days, lunches, refreshments and the exhibition.', priceCents: 895000, capacity: 220, salesStartAt: '2026-09-01T09:00:00+02:00', salesEndAt: '2027-03-16T23:59:00+02:00', earlyBirdPriceCents: null, earlyBirdEndsAt: null, sortOrder: 2 },
     { id: 273, eventId: DEMO_EVENT_ID, name: 'VIP delegate', description: 'Standard, plus the networking dinner, reserved plenary seating and the VIP lounge.', priceCents: 1450000, capacity: 40, salesStartAt: '2026-09-01T09:00:00+02:00', salesEndAt: '2027-03-16T23:59:00+02:00', earlyBirdPriceCents: null, earlyBirdEndsAt: null, sortOrder: 3 },
     { id: 274, eventId: DEMO_EVENT_ID, name: 'Investor pass', description: 'VIP, plus pre-booked one-to-one meetings with project owners.', priceCents: 1995000, capacity: 25, salesStartAt: '2026-10-01T09:00:00+02:00', salesEndAt: '2027-03-10T23:59:00+02:00', earlyBirdPriceCents: null, earlyBirdEndsAt: null, sortOrder: 4 },
+    // Botswana forum (draft): ready to publish in the demo
+    { id: 281, eventId: DRAFT_EVENT_ID, name: 'Forum delegate', description: 'The full forum day, lunch and the exhibition.', priceCents: 395000, capacity: 150, salesStartAt: '2027-01-15T09:00:00+02:00', salesEndAt: '2027-08-11T23:59:00+02:00', earlyBirdPriceCents: 325000, earlyBirdEndsAt: '2027-04-30T23:59:00+02:00', sortOrder: 1 },
+    { id: 282, eventId: DRAFT_EVENT_ID, name: 'Partner pass', description: 'Forum delegate, plus the partners’ breakfast and reserved seating.', priceCents: 650000, capacity: 30, salesStartAt: '2027-01-15T09:00:00+02:00', salesEndAt: '2027-08-11T23:59:00+02:00', earlyBirdPriceCents: null, earlyBirdEndsAt: null, sortOrder: 2 },
   ];
   const typeById = new Map(ticketTypes.map((t) => [t.id, t]));
 
@@ -376,7 +379,7 @@ export function createDemoData(nowMs = Date.now()) {
     buyer: buyerOf(holdA),
     status: 'on_hold',
     createdAt: sast(nowMs - 2 * DAY),
-    extra: { holdReason: 'PayFast reported R 6 500,00; the order total is R 6 900,00.' },
+    extra: { holdReason: 'PayFast reported R 6 500,00; the order total is R 6 900,00.', pendingDelegates: [{ ticketTypeId: 271, delegateId: holdA.id }] },
   });
   payments.push({ id: uuid(), orderId: onHold.id, method: 'payfast', amountCents: 650000, feeCents: 22950, reference: 'PF-1918822', status: 'held', receivedAt: sast(nowMs - 2 * DAY + 5 * MIN), matchedBy: null, notes: 'Amount differs from the order total; held for finance.' });
 
@@ -506,6 +509,21 @@ export function createDemoData(nowMs = Date.now()) {
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
     .map((e, i) => ({ id: i + 1, ...e }));
 
+  // ---- Promo codes (E06 promo codes tab) ------------------------------------
+  const promoCodes = [
+    { id: 'p0000000-0000-4000-8000-000000000001', eventId: DEMO_EVENT_ID, code: 'SPEAKER100', description: 'Complimentary pass for confirmed speakers.', discountType: 'percent', discountValue: 100, ticketTypeIds: [272, 273], maxUses: 30, used: 12, validFrom: '2026-09-01T00:00:00+02:00', validTo: '2027-03-10T23:59:00+02:00', active: true, createdAt: '2026-08-20T10:00:00+02:00' },
+    { id: 'p0000000-0000-4000-8000-000000000002', eventId: DEMO_EVENT_ID, code: 'ALUMNI2026', description: 'Returning delegates from the 2026 summit.', discountType: 'percent', discountValue: 15, ticketTypeIds: [272], maxUses: 120, used: 37, validFrom: '2026-09-01T00:00:00+02:00', validTo: '2027-01-31T23:59:00+02:00', active: true, createdAt: '2026-08-28T15:30:00+02:00' },
+    { id: 'p0000000-0000-4000-8000-000000000003', eventId: DEMO_EVENT_ID, code: 'MEDIA', description: 'Accredited media.', discountType: 'amount', discountValue: 895000, ticketTypeIds: [272], maxUses: 15, used: 15, validFrom: '2026-10-01T00:00:00+02:00', validTo: '2027-03-16T23:59:00+02:00', active: true, createdAt: '2026-09-30T09:00:00+02:00' },
+    { id: 'p0000000-0000-4000-8000-000000000004', eventId: DEMO_EVENT_ID, code: 'LAUNCHWEEK', description: 'Launch-week offer, first seven days of sales.', discountType: 'percent', discountValue: 10, ticketTypeIds: [272, 273, 274], maxUses: null, used: 22, validFrom: '2026-09-01T00:00:00+02:00', validTo: '2026-09-07T23:59:00+02:00', active: false, createdAt: '2026-08-25T11:00:00+02:00' },
+  ];
+
+  // ---- Invitations (E07: emails to past delegates who gave consent) -------
+  const invitations = [
+    { id: 'i0000000-0000-4000-8000-000000000001', eventId: DEMO_EVENT_ID, subject: 'Save the date: Afrilink Africa Investment Summit 2027', audience: 'past_delegates', recipients: 0, status: 'sent', sentAt: '2026-09-02T10:00:00+02:00', createdBy: U.events.id, createdAt: '2026-09-01T16:00:00+02:00', message: 'The summit returns to Sandton on 17–18 March 2027. Early-bird tickets are on sale until 31 January.' },
+    { id: 'i0000000-0000-4000-8000-000000000002', eventId: DEMO_EVENT_ID, subject: 'Early-bird prices end on 31 January', audience: 'all_consented', recipients: 0, status: 'sent', sentAt: '2026-12-01T09:00:00+02:00', createdBy: U.events.id, createdAt: '2026-11-30T14:20:00+02:00', message: 'A reminder that early-bird tickets for the 2027 summit close on 31 January 2027 at 23:59 SAST.' },
+    { id: 'i0000000-0000-4000-8000-000000000003', eventId: DEMO_EVENT_ID, subject: 'Programme announced: critical minerals and energy transition', audience: 'all_consented', recipients: 0, status: 'draft', sentAt: null, createdBy: U.events.id, createdAt: sast(nowMs - 1 * DAY), message: 'The first speakers and panels for the 2027 summit are confirmed. See the programme and book your seat.' },
+  ];
+
   // ---- Ops status (outbox + heartbeat) ----------------------------------------
   const ops = { pending: 2, stalePending: 0, oldestPendingAt: sast(nowMs - 40 * 1000), failed: 0, lastBeatAt: sast(nowMs - 40 * 1000) };
 
@@ -531,6 +549,8 @@ export function createDemoData(nowMs = Date.now()) {
     bookings,
     checkins,
     audit,
+    promoCodes,
+    invitations,
     ops,
     /** Seats held by pending demo checkouts: { orderId, ticketTypeId, quantity, expiresAt } */
     holds: [],

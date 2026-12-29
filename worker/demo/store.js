@@ -416,6 +416,7 @@ export function adminEventDto(/** @type {any} */ e, now = Date.now()) {
       }),
     checkinStaff: d.users.filter((u) => u.roles.some((/** @type {any} */ r) => r.role === 'checkin_staff' && r.eventId === e.id)).map((u) => ({ userId: u.id, email: u.email, name: fullName(u) })),
     stats: eventStats(e.id, now),
+    publishProblems: e.published ? [] : publishProblems(e),
     createdAt: e.createdAt,
   };
 }
@@ -650,3 +651,312 @@ export function demoApprovePayment(orderId, now = Date.now()) {
 }
 
 export { DEMO_USERS };
+
+// ---------------------------------------------------------------------------
+// Console: more read shapes (promo codes, invitations, publish checks)
+// ---------------------------------------------------------------------------
+
+export const ROLE_NAMES = ['delegate', 'company_booker', 'event_team', 'finance', 'checkin_staff', 'admin'];
+
+/** Problems that stop an event being published (E06-REQ-07); empty when it may go live. */
+export function publishProblems(/** @type {any} */ e) {
+  const d = demoData();
+  const types = d.ticketTypes.filter((t) => t.eventId === e.id);
+  /** @type {string[]} */
+  const problems = [];
+  if (!types.length) problems.push('Add at least one ticket type.');
+  if (!e.venue || !e.city) problems.push('Add the venue and city.');
+  if (!e.coverImageUrl) problems.push('Add a cover image.');
+  if (Date.parse(e.endsAt) <= Date.parse(e.startsAt)) problems.push('The event must end after it starts.');
+  for (const t of types) {
+    if (t.earlyBirdPriceCents != null && !t.earlyBirdEndsAt) problems.push(`${t.name}: the early-bird price needs an end date.`);
+    if (t.earlyBirdEndsAt && (Date.parse(t.earlyBirdEndsAt) > Date.parse(t.salesEndAt) || Date.parse(t.earlyBirdEndsAt) < Date.parse(t.salesStartAt))) problems.push(`${t.name}: the early-bird window must sit inside the sales window.`);
+    if (Date.parse(t.salesEndAt) > Date.parse(e.startsAt)) problems.push(`${t.name}: sales must close before the event starts.`);
+  }
+  return problems;
+}
+
+/** Delegates an invitation audience reaches (consent given, not anonymised). */
+export function audienceCount(/** @type {string} */ audience, /** @type {number} */ eventId) {
+  const d = demoData();
+  const ok = d.delegates.filter((x) => x.consent === 'given' && !x.anonymised);
+  if (audience === 'past_delegates') {
+    const past = new Set(d.tickets.filter((t) => t.eventId !== eventId && t.state !== 'void' && t.delegateId).map((t) => t.delegateId));
+    return ok.filter((x) => past.has(x.id)).length;
+  }
+  if (audience === 'not_yet_booked') {
+    const booked = new Set(d.tickets.filter((t) => t.eventId === eventId && t.state !== 'void').map((t) => t.delegateId));
+    return ok.filter((x) => !booked.has(x.id)).length;
+  }
+  return ok.length;
+}
+
+export function promoCodeDto(/** @type {any} */ p, now = Date.now()) {
+  const d = demoData();
+  const expired = Date.parse(p.validTo) < now;
+  const usedUp = p.maxUses != null && p.used >= p.maxUses;
+  return {
+    id: p.id,
+    eventId: p.eventId,
+    code: p.code,
+    description: p.description,
+    discountType: p.discountType,
+    discountValue: p.discountValue,
+    ticketTypes: p.ticketTypeIds.map((/** @type {number} */ id) => ({ id, name: byId(d.ticketTypes, id)?.name ?? null })),
+    maxUses: p.maxUses,
+    used: p.used,
+    validFrom: p.validFrom,
+    validTo: p.validTo,
+    status: !p.active ? 'inactive' : expired ? 'expired' : usedUp ? 'used_up' : 'active',
+    createdAt: p.createdAt,
+  };
+}
+
+export function invitationDto(/** @type {any} */ x) {
+  const d = demoData();
+  const by = userById(x.createdBy);
+  const e = byId(d.events, x.eventId);
+  return {
+    id: x.id,
+    event: e ? { id: e.id, title: e.title } : null,
+    subject: x.subject,
+    message: x.message,
+    audience: x.audience,
+    recipients: x.status === 'sent' && x.recipients ? x.recipients : audienceCount(x.audience, x.eventId),
+    status: x.status,
+    sentAt: x.sentAt,
+    createdAt: x.createdAt,
+    createdBy: by ? { userId: by.id, name: fullName(by) } : null,
+  };
+}
+
+/** Audit rows about one record, oldest first. */
+export function auditFor(/** @type {string[]} */ entityIds) {
+  const ids = new Set(entityIds.filter(Boolean).map(String));
+  return demoData()
+    .audit.filter((a) => ids.has(String(a.entityId)))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id)
+    .map(auditDto);
+}
+
+// ---------------------------------------------------------------------------
+// Console writes (demo only; each writes an audit row, INV-11)
+// ---------------------------------------------------------------------------
+
+const label = (/** @type {number} */ cents) =>
+  `R ${(cents / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\s\u00A0\u202F]/g, ' ').replace('.', ',')}`;
+
+/** Issue the next tax invoice number. */
+function nextInvoice(/** @type {any} */ o, /** @type {string | null} */ recipient, now = Date.now()) {
+  const d = demoData();
+  const n = Math.max(100, ...d.documents.filter((x) => x.kind === 'tax_invoice').map((x) => Number(x.number.slice(-6)))) + 1;
+  const doc = { id: newId(), number: `AFR-INV-${String(n).padStart(6, '0')}`, kind: 'tax_invoice', orderId: o.id, amountCents: o.amountCents, vatCents: o.vatCents, issuedAt: sast(now), recipient };
+  d.documents.push(doc);
+  return doc;
+}
+
+/** Recipient name on documents for an order. */
+function recipientOf(/** @type {any} */ o) {
+  const c = o.companyId ? byId(demoData().companies, o.companyId) : null;
+  return c?.name ?? fullName(o.buyer);
+}
+
+/** Tickets for an order that has none yet: named from pendingDelegates, else unassigned seats. */
+function issueTickets(/** @type {any} */ o, now = Date.now()) {
+  const d = demoData();
+  const pending = [...(o.pendingDelegates ?? [])];
+  for (const l of o.lines) {
+    for (let i = 0; i < l.quantity; i++) {
+      const idx = pending.findIndex((p) => p.ticketTypeId === l.ticketTypeId);
+      const p = idx >= 0 ? pending.splice(idx, 1)[0] : null;
+      d.tickets.push({ id: newId(), orderId: o.id, eventId: o.eventId, ticketTypeId: l.ticketTypeId, delegateId: p?.delegateId ?? null, state: 'active', checkedInAt: null, issuedAt: sast(now), voidedAt: null });
+    }
+  }
+  delete o.pendingDelegates;
+}
+
+/**
+ * Publish a draft event (E06-REQ-06/07).
+ * @returns {{ error: string, problems?: string[] } | { event: any }}
+ */
+export function publishEvent(/** @type {string} */ actorId, /** @type {number} */ eventId) {
+  const e = byId(demoData().events, eventId);
+  if (!e) return { error: 'NOT_FOUND' };
+  if (e.published) return { error: 'ALREADY_PUBLISHED' };
+  const problems = publishProblems(e);
+  if (problems.length) return { error: 'PUBLISH_BLOCKED', problems };
+  e.published = true;
+  audit(actorId, 'event_published', 'event', String(e.id), `Published "${e.title}"; it is now listed on /events.`);
+  return { event: e };
+}
+
+/**
+ * Edit a ticket type (E06-REQ-03..05). `patch` holds only the fields to change.
+ * @returns {{ error: string, message?: string } | { ticketType: any }}
+ */
+export function updateTicketType(/** @type {string} */ actorId, /** @type {number} */ id, /** @type {Record<string, any>} */ patch) {
+  const d = demoData();
+  const t = byId(d.ticketTypes, id);
+  if (!t) return { error: 'NOT_FOUND' };
+  const next = { ...t, ...patch };
+  const bad = (/** @type {string} */ message) => ({ error: 'INVALID_TICKET_TYPE', message });
+  if (!String(next.name ?? '').trim()) return bad('Give the ticket type a name.');
+  if (!Number.isInteger(next.priceCents) || next.priceCents < 0) return bad('Enter a price in rands.');
+  const { sold, held } = seatsTaken(t.id);
+  if (!Number.isInteger(next.capacity) || next.capacity < sold + held) return bad(`Capacity can't be lower than the ${sold + held} seats already sold or held.`);
+  if (!Date.parse(next.salesStartAt) || !Date.parse(next.salesEndAt) || Date.parse(next.salesEndAt) <= Date.parse(next.salesStartAt)) return bad('Sales must close after they open.');
+  if (next.earlyBirdPriceCents != null) {
+    if (!Number.isInteger(next.earlyBirdPriceCents) || next.earlyBirdPriceCents >= next.priceCents) return bad('The early-bird price must be lower than the full price.');
+    if (!next.earlyBirdEndsAt) return bad('An early-bird price needs an end date.');
+  }
+  if (next.earlyBirdEndsAt && (Date.parse(next.earlyBirdEndsAt) > Date.parse(next.salesEndAt) || Date.parse(next.earlyBirdEndsAt) < Date.parse(next.salesStartAt))) {
+    return bad('The early-bird window must end inside the sales window.');
+  }
+  if (next.earlyBirdPriceCents == null) next.earlyBirdEndsAt = null;
+  const changed = Object.keys(patch).filter((k) => t[k] !== next[k]);
+  Object.assign(t, next, { name: String(next.name).trim() });
+  if (changed.length) audit(actorId, 'ticket_type_saved', 'event', String(t.eventId), `Saved ticket type "${t.name}" (${changed.join(', ')}).`);
+  return { ticketType: t };
+}
+
+/**
+ * Accept an on-hold order with a reason (E06-REQ-15..17): paid, tickets issued.
+ * @returns {{ error: string } | { order: any }}
+ */
+export function acceptOnHold(/** @type {string} */ actorId, /** @type {string} */ orderId, /** @type {string} */ reason, now = Date.now()) {
+  const d = demoData();
+  const o = d.orders.find((x) => x.id === orderId || x.number.toLowerCase() === String(orderId).toLowerCase());
+  if (!o) return { error: 'NOT_FOUND' };
+  if (!String(reason ?? '').trim()) return { error: 'REASON_REQUIRED' };
+  if (o.status !== 'on_hold') return { error: 'NOT_ON_HOLD' };
+  o.status = 'paid';
+  o.paidAt = sast(now);
+  o.holdReason = null;
+  issueTickets(o, now);
+  for (const p of d.payments.filter((x) => x.orderId === o.id && x.status === 'held')) {
+    p.status = 'applied';
+    p.matchedBy = actorId;
+    p.notes = `Accepted on hold: ${reason.trim()}`;
+  }
+  const inv = nextInvoice(o, recipientOf(o), now);
+  audit(actorId, 'on_hold_accepted', 'order', o.number, `Accepted the on-hold order; ${o.quantity} ticket${o.quantity === 1 ? '' : 's'} issued, invoice ${inv.number}. Reason: ${reason.trim()}`);
+  return { order: o };
+}
+
+/**
+ * Match an unmatched EFT bank line to an order awaiting EFT (E06-REQ-31..34).
+ * @returns {{ error: string, message?: string } | { payment: any, order: any }}
+ */
+export function matchEft(/** @type {string} */ actorId, /** @type {string} */ paymentId, /** @type {{ orderId: string, reason: string, bankDate?: string | null }} */ body, now = Date.now()) {
+  const d = demoData();
+  const p = byId(d.payments, paymentId);
+  if (!p) return { error: 'NOT_FOUND' };
+  if (!String(body.reason ?? '').trim()) return { error: 'REASON_REQUIRED' };
+  if (p.status !== 'unmatched') return { error: 'ALREADY_MATCHED' };
+  const o = d.orders.find((x) => x.id === body.orderId || x.number === body.orderId);
+  if (!o) return { error: 'NOT_FOUND' };
+  if (o.status !== 'awaiting_eft') return { error: 'NOT_AWAITING_EFT' };
+  if (p.amountCents !== o.amountCents) return { error: 'AMOUNT_MISMATCH', message: `The bank line is ${label(p.amountCents)}; ${o.number} is ${label(o.amountCents)}. Nothing was recorded.` };
+  p.status = 'applied';
+  p.orderId = o.id;
+  p.matchedBy = actorId;
+  if (body.bankDate) p.notes = `${p.notes ? `${p.notes} ` : ''}Bank date ${body.bankDate}.`;
+  o.status = 'paid';
+  o.paidAt = sast(now);
+  o.holdExpiresAt = null;
+  o.holdReason = null;
+  issueTickets(o, now);
+  const b = o.bookingId ? byId(d.bookings, o.bookingId) : null;
+  if (b) b.status = 'paid';
+  const inv = nextInvoice(o, recipientOf(o), now);
+  audit(actorId, 'eft_matched', 'order', o.number, `Matched EFT "${p.reference}" (${label(p.amountCents)}) to ${o.number}; ${o.quantity} tickets issued, invoice ${inv.number}. Reason: ${body.reason.trim()}`);
+  return { payment: p, order: o };
+}
+
+/**
+ * Approve or decline a refund request (E04 contract, demo first).
+ * @returns {{ error: string } | { refund: any }}
+ */
+export function decideRefund(/** @type {string} */ actorId, /** @type {string} */ refundId, /** @type {'approve' | 'decline'} */ decision, /** @type {string} */ note, now = Date.now()) {
+  const d = demoData();
+  const r = byId(d.refunds, refundId);
+  if (!r) return { error: 'NOT_FOUND' };
+  if (!String(note ?? '').trim()) return { error: 'REASON_REQUIRED' };
+  if (r.status !== 'requested') return { error: 'ALREADY_DECIDED' };
+  const o = byId(d.orders, r.orderId);
+  r.decidedAt = sast(now);
+  r.decidedBy = actorId;
+  r.decisionNote = note.trim();
+  if (decision === 'decline') {
+    r.status = 'declined';
+    audit(actorId, 'refund_declined', 'refund', r.id, `Declined a refund of ${label(r.amountCents)} on ${o?.number}. Reason: ${note.trim()}`);
+    return { refund: r };
+  }
+  r.status = 'refunded';
+  const n = Math.max(0, ...d.documents.filter((x) => x.kind === 'credit_note').map((x) => Number(x.number.slice(-6)))) + 1;
+  const cn = { id: newId(), number: `AFR-CN-${String(n).padStart(6, '0')}`, kind: 'credit_note', orderId: r.orderId, amountCents: r.amountCents, vatCents: vatOf(r.amountCents), issuedAt: sast(now), recipient: o ? recipientOf(o) : null };
+  d.documents.push(cn);
+  r.creditNoteId = cn.id;
+  for (const t of d.tickets.filter((x) => r.ticketIds.includes(x.id))) {
+    t.state = 'void';
+    t.voidedAt = sast(now);
+  }
+  if (o) {
+    o.refundedCents += r.amountCents;
+    o.status = o.refundedCents >= o.amountCents ? 'refunded' : 'partially_refunded';
+  }
+  audit(actorId, 'refund_approved', 'refund', r.id, `Refunded ${label(r.amountCents)} on ${o?.number}; credit note ${cn.number}. Reason: ${note.trim()}`);
+  return { refund: r };
+}
+
+/**
+ * Grant or revoke a role (admin; event team may manage check-in staff only).
+ * @returns {{ error: string, message?: string } | { user: any }}
+ */
+export function changeRole(/** @type {string} */ actorId, /** @type {string} */ userId, /** @type {{ action: 'grant' | 'revoke', role: string, eventId?: number | null, reason: string }} */ body) {
+  const d = demoData();
+  const u = userById(userId);
+  if (!u) return { error: 'NOT_FOUND' };
+  if (!ROLE_NAMES.includes(body.role)) return { error: 'INVALID_ROLE' };
+  if (!String(body.reason ?? '').trim()) return { error: 'REASON_REQUIRED' };
+  const eventId = body.role === 'checkin_staff' ? Number(body.eventId) || null : null;
+  if (body.role === 'checkin_staff' && !byId(d.events, eventId)) return { error: 'INVALID_ROLE', message: 'Choose the event this check-in role is for.' };
+  const has = u.roles.findIndex((/** @type {any} */ r) => r.role === body.role && (r.eventId ?? null) === eventId);
+  const scope = eventId ? ` for ${byId(d.events, eventId).title}` : '';
+  if (body.action === 'grant') {
+    if (has >= 0) return { error: 'ALREADY_HAS_ROLE' };
+    u.roles.push({ role: body.role, eventId });
+    audit(actorId, 'role_granted', 'user', u.id, `Granted ${body.role}${scope} to ${u.email}. Reason: ${body.reason.trim()}`);
+  } else {
+    if (has < 0) return { error: 'NO_SUCH_ROLE' };
+    if (body.role === 'admin' && userId === actorId) return { error: 'CANNOT_REVOKE_OWN_ADMIN' };
+    u.roles.splice(has, 1);
+    audit(actorId, 'role_revoked', 'user', u.id, `Revoked ${body.role}${scope} from ${u.email}. Reason: ${body.reason.trim()}`);
+  }
+  return { user: u };
+}
+
+/**
+ * Save or send an invitation email (demo: nothing is sent).
+ * @returns {{ error: string } | { invitation: any }}
+ */
+export function saveInvitation(/** @type {string} */ actorId, /** @type {{ eventId: number, subject: string, message: string, audience: string, send: boolean }} */ body, now = Date.now()) {
+  const d = demoData();
+  const e = byId(d.events, body.eventId);
+  if (!e) return { error: 'NOT_FOUND' };
+  const x = {
+    id: newId(),
+    eventId: e.id,
+    subject: body.subject.trim(),
+    message: body.message.trim(),
+    audience: body.audience,
+    recipients: body.send ? audienceCount(body.audience, e.id) : 0,
+    status: body.send ? 'sent' : 'draft',
+    sentAt: body.send ? sast(now) : null,
+    createdBy: actorId,
+    createdAt: sast(now),
+  };
+  d.invitations.push(x);
+  audit(actorId, body.send ? 'invitation_sent' : 'invitation_saved', 'invitation', x.id, body.send ? `Sent "${x.subject}" to ${x.recipients} delegates (demo: no email left the building).` : `Saved the draft "${x.subject}".`);
+  return { invitation: x };
+}
