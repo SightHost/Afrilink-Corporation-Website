@@ -4,21 +4,56 @@
 // without an account. POST is for one-click List-Unsubscribe (RFC 8058).
 //
 // This module owns the signature check. Each purpose gets a handler when its
-// epic lands (documents: E02 tax invoices; unsubscribe: E07 consents); until
-// then a valid link answers 404 NOT_FOUND. AD-3 allowlists this module for
-// systemClient, which those handlers will need.
+// epic lands (documents: E02 tax invoices, below; unsubscribe: E07 consents);
+// until then a valid link answers 404 NOT_FOUND. AD-3 allowlists this module
+// for systemClient: the link itself is the reader's authority, there is no
+// session.
 
 import { Hono } from 'hono';
 import { verifyLink } from '../lib/signed-link.js';
+import { systemClient } from '../lib/supabase.js';
+import { UUID_RE } from '../lib/http.js';
 import { ApiError } from '../middleware/errors.js';
 
 export const LINK_PURPOSES = Object.freeze(['documents', 'unsubscribe']);
+export const DOCUMENTS_BUCKET = 'documents';
+
+/**
+ * documents (E02-REQ-46): stream the stored PDF. The email carries this link,
+ * never the PDF itself (AD-12). A document with no stored PDF answers 404.
+ * @param {import('hono').Context<import('../lib/env.js').AppEnv>} c
+ * @param {string} id the verified document id
+ */
+async function documentLink(c, id) {
+  if (!UUID_RE.test(id)) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+  const supabase = systemClient(c.env);
+  const { data: render, error } = await supabase
+    .from('document_renders')
+    .select('status, storage_path, documents(number)')
+    .eq('document_id', id.toLowerCase())
+    .maybeSingle();
+  if (error) throw error;
+  if (!render || render.status !== 'stored' || !render.storage_path) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+
+  const { data: file, error: readError } = await supabase.storage.from(DOCUMENTS_BUCKET).download(render.storage_path);
+  if (readError || !file) throw readError ?? new ApiError(404, 'NOT_FOUND', 'Not found');
+  const number = String(/** @type {any} */ (render.documents)?.number ?? 'document').replace(/[^A-Za-z0-9-]/g, '');
+  return new Response(file, {
+    status: 200,
+    headers: {
+      'content-type': 'application/pdf',
+      'content-disposition': `inline; filename="${number}.pdf"`,
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
 
 /**
  * Handlers by purpose, added by later epics. Each receives the verified id.
  * @type {Readonly<Record<string, (c: import('hono').Context<import('../lib/env.js').AppEnv>, id: string) => Response | Promise<Response>>>}
  */
-const handlers = Object.freeze({});
+const handlers = Object.freeze({ documents: documentLink });
 
 /** @type {Hono<import('../lib/env.js').AppEnv>} */
 const routes = new Hono();

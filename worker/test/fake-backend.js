@@ -21,7 +21,13 @@
 // record_notice_result, raise_finance_alert and fail_order follow the E02
 // migrations; ticket_availability is capacity - non-void tickets - live
 // seat holds. Turnstile siteverify answers success unless the token is
-// 'bad-token' (or options.turnstile says otherwise).
+// 'bad-token' (or options.turnstile says otherwise). E02 story 3:
+// apply_payment issues one tax invoice (INV-NNNNNN from the `tax` counter)
+// as a `documents` snapshot; pending_document_renders, record_document_stored
+// and record_document_refused follow 20261217000000_e02_documents.sql;
+// documents and document_renders read under can_read_document; and Supabase
+// Storage (/storage/v1/object/...) is an in-memory map: uploads with
+// x-upsert false refuse a second write, signed URLs follow the storage policy.
 
 import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from 'jose';
 
@@ -191,10 +197,10 @@ export function seed() {
       { id: 1, event_id: 2, url: 'https://cdn.test/a.jpg', caption: 'First', sort_order: 1 },
     ],
     orders: [
-      { id: IDS.PENDING_ORDER, ticket_type_id: 10, quantity: 2, amount_cents: 70000, buyer_name: 'Thandi Nkosi', buyer_email: 'thandi@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-5 * 60 * 1000), paid_at: null, hold_expires_at: iso(25 * 60 * 1000), buyer_delegate_id: null },
-      { id: IDS.PAID_ORDER, ticket_type_id: 10, quantity: 1, amount_cents: 35000, buyer_name: 'Sipho Dlamini', buyer_email: 'sipho@example.com', buyer_phone: '0820000000', status: 'paid', pf_payment_id: 'pf-1', created_at: iso(-DAY), paid_at: iso(-DAY), hold_expires_at: iso(-DAY + 30 * 60 * 1000), buyer_delegate_id: IDS.DELEGATE_RECORD },
-      { id: IDS.CANCEL_ORDER, ticket_type_id: 11, quantity: 1, amount_cents: 150000, buyer_name: 'Lerato Molefe', buyer_email: 'lerato@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-60 * 1000), paid_at: null, hold_expires_at: iso(29 * 60 * 1000), buyer_delegate_id: null },
-      { id: IDS.OFFICE_ORDER, ticket_type_id: 11, quantity: 3, amount_cents: 450000, buyer_name: 'Office Manager', buyer_email: 'office@example.com', buyer_phone: null, status: 'paid', pf_payment_id: 'pf-office', created_at: iso(-2 * DAY), paid_at: iso(-2 * DAY), hold_expires_at: iso(-2 * DAY + 30 * 60 * 1000), buyer_delegate_id: IDS.OFFICE_DELEGATE },
+      { id: IDS.PENDING_ORDER, ticket_type_id: 10, quantity: 2, amount_cents: 70000, buyer_name: 'Thandi Nkosi', buyer_email: 'thandi@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-5 * 60 * 1000), paid_at: null, hold_expires_at: iso(25 * 60 * 1000), buyer_delegate_id: null, billing_address: null, buyer_vat_number: null },
+      { id: IDS.PAID_ORDER, ticket_type_id: 10, quantity: 1, amount_cents: 35000, buyer_name: 'Sipho Dlamini', buyer_email: 'sipho@example.com', buyer_phone: '0820000000', status: 'paid', pf_payment_id: 'pf-1', created_at: iso(-DAY), paid_at: iso(-DAY), hold_expires_at: iso(-DAY + 30 * 60 * 1000), buyer_delegate_id: IDS.DELEGATE_RECORD, billing_address: null, buyer_vat_number: null },
+      { id: IDS.CANCEL_ORDER, ticket_type_id: 11, quantity: 1, amount_cents: 150000, buyer_name: 'Lerato Molefe', buyer_email: 'lerato@example.com', buyer_phone: null, status: 'pending', pf_payment_id: null, created_at: iso(-60 * 1000), paid_at: null, hold_expires_at: iso(29 * 60 * 1000), buyer_delegate_id: null, billing_address: null, buyer_vat_number: null },
+      { id: IDS.OFFICE_ORDER, ticket_type_id: 11, quantity: 3, amount_cents: 450000, buyer_name: 'Office Manager', buyer_email: 'office@example.com', buyer_phone: null, status: 'paid', pf_payment_id: 'pf-office', created_at: iso(-2 * DAY), paid_at: iso(-2 * DAY), hold_expires_at: iso(-2 * DAY + 30 * 60 * 1000), buyer_delegate_id: IDS.OFFICE_DELEGATE, billing_address: null, buyer_vat_number: null },
     ],
     /** @type {Array<{ id: string, order_id: string, checked_in_at: string | null, created_at: string, delegate_id: string | null, voided_at: string | null, order_line_id: string | null, ticket_type_id: number, gross_cents: number, vat_cents: number }>} */
     tickets: [
@@ -228,7 +234,13 @@ export function seed() {
       { key: 'individual_order_limit', value: 10, description: 'Most tickets one individual order may hold (OQ-11).', updated_at: iso(-DAY) },
       { key: 'card_hold_minutes', value: 30, description: 'Minutes a card checkout holds its seats.', updated_at: iso(-DAY) },
       { key: 'finance_alert_email', value: 'finance-alerts@example.invalid', description: 'PLACEHOLDER: finance mailbox.', updated_at: iso(-DAY) },
+      { key: 'supplier_details', value: { legal_name: 'Afrilink Test (Pty) Ltd', vat_number: '4000000000', address: '1 Test Street\nSandton, 2196' }, description: 'Supplier details on tax invoices.', updated_at: iso(-DAY) },
     ],
+    document_counters: [{ series: 'tax', last_number: 0 }],
+    /** @type {Array<{ id: string, kind: string, number: string, order_id: string, payment_id: string | null, issued_at: string, vat_rate_bp: number, supplier: any, buyer: any, lines: any[], gross_cents: number, vat_cents: number }>} */
+    documents: [],
+    /** @type {Array<{ id: string, document_id: string, status: 'stored' | 'refused', storage_path: string | null, size_bytes: number | null, missing: string[], recorded_at: string }>} */
+    document_renders: [],
     /** @type {Array<{ id: string, email: string, first_name: string | null, last_name: string | null, phone: string | null, job_title: string | null, company: string | null, user_id: string | null, linked_at: string | null, created_at: string, updated_at: string }>} */
     delegates: [
       { id: IDS.DELEGATE_RECORD, email: 'sipho@example.com', first_name: 'Sipho', last_name: 'Dlamini', phone: '0820000000', job_title: null, company: null, user_id: USERS.DELEGATE, linked_at: iso(-DAY), created_at: iso(-DAY), updated_at: iso(-DAY) },
@@ -283,7 +295,24 @@ const RELATIONS = {
   orders: { ticket_types: ['one', 'ticket_types', 'ticket_type_id'], tickets: ['many', 'tickets', 'order_id'], order_lines: ['many', 'order_lines', 'order_id'] },
   order_lines: { ticket_types: ['one', 'ticket_types', 'ticket_type_id'] },
   tickets: { orders: ['one', 'orders', 'order_id'], delegates: ['one', 'delegates', 'delegate_id'], ticket_types: ['one', 'ticket_types', 'ticket_type_id'] },
+  document_renders: { documents: ['one', 'documents', 'document_id'] },
 };
+
+/**
+ * can_read_document() as the SQL defines it (E02 documents migration):
+ * finance, the event team, or the caller's linked delegate bought the order.
+ * @param {ReturnType<typeof seed>} db
+ * @param {string | null} uid
+ * @param {string} documentId
+ */
+export function fakeCanReadDocument(db, uid, documentId) {
+  if (!uid) return false;
+  if (fakeHasRole(db, uid, 'finance') || fakeHasRole(db, uid, 'event_team')) return true;
+  const doc = db.documents.find((r) => r.id === documentId);
+  const o = doc ? db.orders.find((r) => r.id === doc.order_id) : null;
+  const d = db.delegates.find((r) => r.user_id === uid);
+  return Boolean(o && d && (o.buyer_delegate_id === d.id || o.buyer_email === d.email));
+}
 
 /**
  * can_see_ticket() as the SQL defines it (E01 delegates migration): the
@@ -420,11 +449,18 @@ const jsonRes = (/** @type {unknown} */ body, status = 200) =>
  * @param {{ count: number, status: number, name?: string } | { network: true, count: number }} [options.resendFailures]
  *   the first `count` Resend sends fail with `status` (or a network error)
  * @param {string} [options.failRpcOnce] the next call of this RPC fails once with a 500
+ * @param {number} [options.storageUploadFailures] the first N Storage uploads fail with a 500
  */
 export function createBackend(options = {}) {
   const db = seed();
   let resendFailuresLeft = options.resendFailures?.count ?? 0;
   let failRpcOnce = options.failRpcOnce ?? null;
+  let storageUploadFailuresLeft = options.storageUploadFailures ?? 0;
+  /** Supabase Storage: "<bucket>/<path>" -> bytes */
+  const storage = new Map();
+  /** every upload attempt Storage accepted or refused: { key, upsert, status } */
+  /** @type {Array<{ key: string, upsert: string | null, status: number }>} */
+  const storageUploads = [];
   /** Resend idempotency: key -> first email id */
   const idempotency = new Map();
   /** @type {Array<{ headers: Record<string, string>, body: any }>} */
@@ -568,6 +604,22 @@ export function createBackend(options = {}) {
     if (!b || typeof b !== 'object' || !nameOk(b.first_name) || !nameOk(b.last_name) || !emailOk(b.email) || (phone !== null && !PHONE_RE.test(phone))) {
       throw new Error('INVALID_CHECKOUT_DETAILS');
     }
+    // Billing details for the tax invoice (E02-REQ-40, 41)
+    let billing = null;
+    const ba = b.billing_address;
+    if (ba !== null && ba !== undefined) {
+      const line1 = typeof ba?.line1 === 'string' ? ba.line1.trim() : '';
+      const line2 = blankToNull(ba?.line2);
+      const city = typeof ba?.city === 'string' ? ba.city.trim() : '';
+      const postal = typeof ba?.postal_code === 'string' ? ba.postal_code.trim() : '';
+      if (typeof ba !== 'object' || line1.length < 1 || line1.length > 120 || (line2 ?? '').length > 120 || city.length < 1 || city.length > 80 || !/^[A-Za-z0-9 -]{3,12}$/.test(postal)) {
+        throw new Error('INVALID_BILLING_DETAILS');
+      }
+      billing = { line1, ...(line2 ? { line2 } : {}), city, postal_code: postal };
+    }
+    const vatNo = typeof b.vat_number === 'string' ? b.vat_number.replace(/\s/g, '') || null : null;
+    if (vatNo !== null && !/^4[0-9]{9}$/.test(vatNo)) throw new Error('INVALID_BILLING_DETAILS');
+    if (o.amount_cents > 500000 && !billing) throw new Error('BILLING_ADDRESS_REQUIRED');
     const c = a.p_consent;
     if (!c || typeof c.given !== 'boolean' || !/^[a-z0-9._-]{1,60}$/.test(c.wording_version ?? '')) throw new Error('INVALID_CHECKOUT_DETAILS');
     const ds = a.p_delegates;
@@ -582,7 +634,7 @@ export function createBackend(options = {}) {
       if (want !== ds.filter((/** @type {any} */ d) => d.ticket_type_id === t).length) throw new Error('DELEGATE_COUNT');
     }
     const buyerId = findOrCreateDelegate(b.email, b.first_name, b.last_name, phone);
-    Object.assign(o, { buyer_name: `${b.first_name.trim()} ${b.last_name.trim()}`, buyer_email: b.email.trim().toLowerCase(), buyer_phone: phone, buyer_delegate_id: buyerId });
+    Object.assign(o, { buyer_name: `${b.first_name.trim()} ${b.last_name.trim()}`, buyer_email: b.email.trim().toLowerCase(), buyer_phone: phone, buyer_delegate_id: buyerId, billing_address: billing, buyer_vat_number: vatNo });
     const lineIds = lines.map((l) => l.id);
     db.order_delegates = db.order_delegates.filter((od) => !lineIds.includes(od.order_line_id));
     for (const l of lines) {
@@ -643,8 +695,41 @@ export function createBackend(options = {}) {
         }
       }
     }
-    payment.result = { order_id: o.id, payment_id: payment.id, status: 'paid', ticket_ids: ticketIds, invoice_id: null };
+    payment.result = { order_id: o.id, payment_id: payment.id, status: 'paid', ticket_ids: ticketIds, invoice_id: issueTaxInvoice(o, payment.id) };
     return payment.result;
+  }
+
+  /** issue_tax_invoice(): the next `tax` number and the snapshot (one line per order line, summed from its tickets) */
+  function issueTaxInvoice(/** @type {any} */ o, /** @type {string} */ paymentId) {
+    const counter = db.document_counters.find((r) => r.series === 'tax');
+    const n = ++/** @type {{ last_number: number }} */ (counter).last_number;
+    const sup = /** @type {any} */ (setting('supplier_details')) ?? {};
+    const addressLines = Array.isArray(sup.address_lines) ? sup.address_lines : blankToNull(sup.address) ? String(sup.address).trim().split(/\s*\n\s*/) : [];
+    const lines = db.order_lines
+      .filter((l) => l.order_id === o.id)
+      .map((l) => {
+        const tt = db.ticket_types.find((t) => t.id === l.ticket_type_id);
+        const ev = db.events.find((e) => e.id === tt?.event_id);
+        const ts = db.tickets.filter((t) => t.order_line_id === l.id && !t.voided_at);
+        return {
+          description: `${tt?.name} — ${ev?.title}`, quantity: ts.length, unit_gross_cents: l.unit_price_cents,
+          gross_cents: ts.reduce((sum, t) => sum + t.gross_cents, 0), vat_cents: ts.reduce((sum, t) => sum + t.vat_cents, 0), vat_rate_bp: 1500,
+        };
+      })
+      .filter((l) => l.quantity > 0);
+    const ba = o.billing_address;
+    const doc = {
+      id: uuid(), kind: 'tax_invoice', number: `INV-${String(n).padStart(6, '0')}`, order_id: o.id, payment_id: paymentId, issued_at: nowIso(), vat_rate_bp: 1500,
+      supplier: { legal_name: blankToNull(sup.legal_name), vat_number: blankToNull(sup.vat_number), address_lines: addressLines },
+      buyer: {
+        name: o.buyer_name, email: o.buyer_email,
+        address_lines: ba ? [ba.line1, ba.line2, [ba.city, ba.postal_code].filter(Boolean).join(' ')].filter((v) => blankToNull(v)) : null,
+        vat_number: o.buyer_vat_number ?? null, is_vat_vendor: o.buyer_vat_number != null,
+      },
+      lines, gross_cents: lines.reduce((sum, l) => sum + l.gross_cents, 0), vat_cents: lines.reduce((sum, l) => sum + l.vat_cents, 0),
+    };
+    db.documents.push(doc);
+    return doc.id;
   }
 
   /**
@@ -682,6 +767,8 @@ export function createBackend(options = {}) {
     if (table === 'audit_log') return fakeHasRole(db, uid, 'admin') ? rows : [];
     if (['order_lines', 'seat_holds', 'order_delegates', 'payments'].includes(table)) return uid && staff ? rows : [];
     if (table === 'consents') return fakeHasRole(db, uid, 'event_team') ? rows : [];
+    if (table === 'documents') return rows.filter((r) => fakeCanReadDocument(db, uid, r.id));
+    if (table === 'document_renders') return rows.filter((r) => fakeCanReadDocument(db, uid, r.document_id));
     if (table === 'events') return rows.filter((r) => r.published);
     if (table === 'ticket_types' || table === 'event_media') {
       return rows.filter((r) => db.events.find((e) => e.id === r.event_id)?.published);
@@ -710,8 +797,10 @@ export function createBackend(options = {}) {
           if (fn === 'has_role') return jsonRes(fakeHasRole(db, who.uid, args.p_role, args.p_event_id ?? null));
           if (fn === 'admin_ops_status') {
             if (!fakeHasRole(db, who.uid, 'admin')) return pgError(400, 'FORBIDDEN');
-            return jsonRes(outboxStatus());
+            const refused = db.document_renders.filter((r) => r.status === 'refused').map((r) => db.documents.find((d) => d.id === r.document_id)?.number).sort();
+            return jsonRes({ ...outboxStatus(), refused_invoices: refused });
           }
+          if (fn === 'can_read_document') return jsonRes(fakeCanReadDocument(db, who.uid, args.p_document_id));
           if (fn === 'can_see_ticket') return jsonRes(fakeCanSeeTicket(db, who.uid, args.p_ticket_id));
           if (fn === 'my_tickets') return jsonRes(fakeMyTickets(db, who.uid, args.p_ticket_id ?? null));
           const mine = db.delegates.find((r) => r.user_id === who.uid);
@@ -838,6 +927,45 @@ export function createBackend(options = {}) {
         return new Response(null, { status: 204 });
       }
       if (fn === 'outbox_status') return jsonRes(outboxStatus());
+      if (fn === 'pending_document_renders') {
+        const limit = Math.min(Math.max(args.p_limit ?? 20, 1), 100);
+        const pending = db.documents
+          .filter((d) => d.kind === 'tax_invoice' && !db.document_renders.some((r) => r.document_id === d.id))
+          .sort((a, b) => (a.issued_at < b.issued_at ? -1 : a.issued_at > b.issued_at ? 1 : a.number < b.number ? -1 : 1))
+          .slice(0, limit);
+        return jsonRes(pending.map((d) => ({ ...d })));
+      }
+      if (fn === 'record_document_stored') {
+        const doc = db.documents.find((d) => d.id === args.p_document_id);
+        if (!doc) return pgError(400, 'DOCUMENT_NOT_FOUND');
+        const linkRe = new RegExp(`^/api/links/documents/${doc.id}\\?exp=[0-9]{1,12}&sig=[A-Za-z0-9_-]{20,100}$`);
+        if (!/^[a-z_]+\/[A-Za-z0-9-]+\.pdf$/.test(args.p_storage_path ?? '') || !(args.p_size_bytes > 0) || !linkRe.test(args.p_link_path ?? '')) {
+          return pgError(400, 'INVALID_DOCUMENT_RENDER');
+        }
+        if (db.document_renders.some((r) => r.document_id === doc.id)) return jsonRes(false);
+        db.document_renders.push({ id: uuid(), document_id: doc.id, status: 'stored', storage_path: args.p_storage_path, size_bytes: args.p_size_bytes, missing: [], recorded_at: nowIso() });
+        const key = `tax-invoice:${doc.id}`;
+        if (doc.buyer?.email && !db.email_outbox.some((r) => r.dedupe_key === key)) {
+          db.email_outbox.push({
+            id: uuid(), template: 'tax-invoice', recipient: doc.buyer.email,
+            data: {
+              buyer: { name: doc.buyer.name },
+              invoice: { id: doc.id, number: doc.number, gross_cents: doc.gross_cents, issued_at: doc.issued_at, size_bytes: args.p_size_bytes },
+              order: { id: doc.order_id }, link_path: args.p_link_path,
+            },
+            order_id: doc.order_id, status: 'pending', attempts: 0, next_attempt_at: nowIso(), claimed_at: null,
+            sent_at: null, provider_id: null, last_error: null, created_at: nowIso(), dedupe_key: key,
+          });
+        }
+        return jsonRes(true);
+      }
+      if (fn === 'record_document_refused') {
+        if (!db.documents.some((d) => d.id === args.p_document_id)) return pgError(400, 'DOCUMENT_NOT_FOUND');
+        if (!Array.isArray(args.p_missing) || args.p_missing.length === 0) return pgError(400, 'INVALID_DOCUMENT_RENDER');
+        if (db.document_renders.some((r) => r.document_id === args.p_document_id)) return jsonRes(false);
+        db.document_renders.push({ id: uuid(), document_id: args.p_document_id, status: 'refused', storage_path: null, size_bytes: null, missing: args.p_missing, recorded_at: nowIso() });
+        return jsonRes(true);
+      }
       return pgError(404, `function ${fn} not found`, 'PGRST202');
     }
 
@@ -896,15 +1024,68 @@ export function createBackend(options = {}) {
     return jsonRes(result);
   }
 
+  const storageError = (/** @type {number} */ status, /** @type {string} */ statusCode, /** @type {string} */ error, /** @type {string} */ message) =>
+    jsonRes({ statusCode, error, message }, status);
+
+  /**
+   * Supabase Storage object API: upload (POST, x-upsert), download (GET) and
+   * signed URLs (POST object/sign). The secret key sees every object; a user
+   * sees an object of the `documents` bucket only through the storage policy
+   * (a stored render of a document they may read). No other role may write.
+   * @param {Request} req
+   */
+  async function storageApi(req) {
+    const url = new URL(req.url);
+    const rest = decodeURIComponent(url.pathname.replace(/^\/storage\/v1\/object\//, ''));
+    const who = caller(req);
+    if (who.kind === 'none') return storageError(400, '401', 'Unauthorized', 'Invalid API key');
+    const sign = rest.startsWith('sign/');
+    const key = sign ? rest.slice(5) : rest;
+    const [bucket, ...parts] = key.split('/');
+    const path = parts.join('/');
+    const mayRead =
+      who.kind === 'system' ||
+      (bucket === 'documents' && db.document_renders.some((r) => r.storage_path === path && fakeCanReadDocument(db, who.uid, r.document_id)));
+
+    if (sign && req.method === 'POST') {
+      if (!mayRead || !storage.has(key)) return storageError(400, '404', 'not_found', 'Object not found');
+      const { expiresIn } = await req.json();
+      return jsonRes({ signedURL: `/object/sign/${key}?token=fake-signed-${expiresIn}s` });
+    }
+    if (req.method === 'POST') {
+      const upsert = req.headers.get('x-upsert');
+      const done = (/** @type {number} */ status, /** @type {Response} */ res) => {
+        storageUploads.push({ key, upsert, status });
+        return res;
+      };
+      if (who.kind !== 'system') return done(403, storageError(400, '403', 'Unauthorized', 'new row violates row-level security policy'));
+      if (storageUploadFailuresLeft > 0) {
+        storageUploadFailuresLeft--;
+        return done(500, storageError(500, '500', 'Internal', 'storage is unavailable (injected)'));
+      }
+      if (storage.has(key) && upsert !== 'true') return done(409, storageError(400, '409', 'Duplicate', 'The resource already exists'));
+      storage.set(key, new Uint8Array(await req.arrayBuffer()));
+      return done(200, jsonRes({ Key: key, Id: uuid() }));
+    }
+    if (req.method === 'GET') {
+      if (!mayRead || !storage.has(key)) return storageError(400, '404', 'not_found', 'Object not found');
+      return new Response(storage.get(key), { status: 200, headers: { 'content-type': 'application/pdf' } });
+    }
+    return storageError(400, '405', 'Method', 'unsupported in the fake');
+  }
+
   /**
    * @param {RequestInfo | URL} input
    * @param {RequestInit} [init]
    */
   async function fetchImpl(input, init) {
     const req = new Request(input, init);
-    const body = req.method === 'GET' || req.method === 'HEAD' ? '' : await req.clone().text();
     const url = new URL(req.url);
+    const isStorage = url.origin === SUPABASE_URL && url.pathname.startsWith('/storage/v1/');
+    // Storage uploads are binary: their bodies are kept in `storage`, not in `calls`
+    const body = req.method === 'GET' || req.method === 'HEAD' || isStorage ? '' : await req.clone().text();
     calls.push({ method: req.method, url: req.url, headers: Object.fromEntries(req.headers), body });
+    if (isStorage) return storageApi(req);
 
     if (url.origin === SUPABASE_URL && url.pathname === '/auth/v1/.well-known/jwks.json') return jsonRes(supabaseJwks);
     if (url.origin === SUPABASE_URL) return postgrest(req, body);
@@ -945,5 +1126,5 @@ export function createBackend(options = {}) {
     throw new Error(`fake backend: unexpected fetch ${req.method} ${req.url}`);
   }
 
-  return { db, calls, emails, resendRequests, turnstileRequests, fetch: fetchImpl };
+  return { db, calls, emails, resendRequests, turnstileRequests, storage, storageUploads, fetch: fetchImpl };
 }

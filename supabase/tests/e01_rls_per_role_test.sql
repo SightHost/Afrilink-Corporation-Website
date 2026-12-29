@@ -300,7 +300,7 @@ select throws_ok($$ select count(*) from public.portal_actions $$, '42501', null
 select throws_ok(format('select count(*) from public.%I', t), '42501', null, format('anon cannot read %s', t))
   from unnest(array['order_lines', 'seat_holds', 'order_delegates', 'payments', 'payment_notices', 'consents',
                     'settings', 'tax_rates', 'ticket_availability', 'checkout_completion_by_event',
-                    'payfast_fee_share']) as t;
+                    'payfast_fee_share', 'documents', 'document_renders', 'document_counters']) as t;
 select is((select count(*)::int from public.events), (select published_events from pgtap_e01_rls.totals),
   'anon sees only published events');
 reset role;
@@ -313,7 +313,8 @@ select ok(not has_table_privilege(r, format('public.%I', t), p), format('%s hold
        unnest(array['events', 'ticket_types', 'orders', 'tickets', 'event_media', 'user_roles',
                     'email_outbox', 'job_heartbeats', 'audit_log', 'delegates', 'portal_actions',
                     'settings', 'tax_rates', 'order_lines', 'seat_holds', 'order_delegates',
-                    'payments', 'payment_notices', 'consents']) as t,
+                    'payments', 'payment_notices', 'consents', 'documents', 'document_renders',
+                    'document_counters']) as t,
        unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as p;
 
 select ok(has_table_privilege('authenticated', format('public.%I', t), 'select'), format('authenticated may select %s (under RLS)', t))

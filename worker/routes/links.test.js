@@ -16,12 +16,16 @@ const INVALID = { error: { code: 'LINK_INVALID', message: 'This link is not vali
 const EXPIRED = { error: { code: 'LINK_EXPIRED', message: 'This link has expired.' } };
 
 describe('GET and POST /api/links/:purpose/:id', () => {
-  it.each(['GET', 'POST'])('%s with a valid link reaches the handler registry, which is empty for now: 404', async (method) => {
-    for (const purpose of ['documents', 'unsubscribe']) {
-      const r = await call(await sign({ purpose }), method);
-      expect(r.status).toBe(404);
-      expect(r.json).toEqual(NOT_FOUND);
-    }
+  it.each(['GET', 'POST'])('%s with a valid unsubscribe link reaches the handler registry, which has no handler yet: 404', async (method) => {
+    const r = await call(await sign({ purpose: 'unsubscribe' }), method);
+    expect(r.status).toBe(404);
+    expect(r.json).toEqual(NOT_FOUND);
+  });
+
+  it('answers 404 for a valid documents link whose document has no stored PDF', async () => {
+    const r = await call(await sign());
+    expect(r.status).toBe(404);
+    expect(r.json).toEqual(NOT_FOUND);
   });
 
   it('answers 404 for an unknown purpose, even when correctly signed', async () => {

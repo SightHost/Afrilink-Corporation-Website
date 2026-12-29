@@ -8,6 +8,8 @@ import {
   CONSENT_WORDING_VERSION,
   ConsentField,
   DelegateFields,
+  DocumentLink,
+  formatFileSize,
   HoldTimer,
   Money,
   NumberField,
@@ -336,5 +338,30 @@ describe('PayFastButton', () => {
     const btn = screen.getByRole('button', { name: /Redirecting to PayFast…/ });
     fireEvent.click(btn);
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('DocumentLink (EXPERIENCE.md "Document links")', () => {
+  it('links to the PDF in a new tab and says what it is and how big', async () => {
+    const { container } = render(<DocumentLink href="/api/links/documents/d-1?exp=1&sig=x" label="Tax invoice INV-000123" sizeBytes={48211} />);
+    const link = screen.getByRole('link', { name: 'Tax invoice INV-000123 (PDF, 48 kB), opens in a new tab' });
+    expect(link.getAttribute('href')).toBe('/api/links/documents/d-1?exp=1&sig=x');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('leaves the size out when it is not known', () => {
+    render(<DocumentLink href="/x.pdf" label="Credit note CN-000007" />);
+    expect(screen.getByRole('link', { name: 'Credit note CN-000007 (PDF), opens in a new tab' })).toBeTruthy();
+  });
+
+  it.each([
+    [812, '812 B'],
+    [48211, '48 kB'],
+    [1_200_000, '1,2 MB'],
+    [0, ''],
+  ])('formats %i bytes as "%s"', (bytes, text) => {
+    expect(formatFileSize(bytes)).toBe(text);
   });
 });

@@ -1,6 +1,5 @@
 // One-page tax invoice / credit note PDF rendered with pdf-lib from an
-// immutable document snapshot (AD-12). SPIKE CODE (S3): not yet wired into the
-// Worker; the planned home is worker/pdf/documents.js.
+// immutable document snapshot (AD-12). Called by worker/jobs/render-documents.js.
 //
 // The renderer only reads the snapshot. It never looks up live delegate or
 // company rows, so the same snapshot always produces the same document
@@ -18,40 +17,54 @@ const MUTED = rgb(0.29, 0.33, 0.39);
 const RULE = rgb(0.82, 0.84, 0.87);
 
 /**
- * Check a snapshot carries every field SARS asks for. Throws with the list of
- * gaps rather than rendering a non-compliant document.
+ * The SA tax fields a snapshot lacks; empty when it may be rendered
+ * (E02-REQ-43). Names only, never values.
+ * @param {any} doc
+ * @returns {string[]}
  */
-export function assertTaxFields(doc) {
+export function missingTaxFields(doc) {
+  /** @type {string[]} */
   const gaps = [];
-  const need = (ok, name) => ok || gaps.push(name);
-  need(doc.number, 'number');
-  need(doc.issued_at, 'issued_at');
-  need(doc.supplier?.legal_name, 'supplier.legal_name');
-  need(doc.supplier?.address_lines?.length, 'supplier.address_lines');
-  need(doc.supplier?.vat_number, 'supplier.vat_number');
-  need(doc.buyer?.name, 'buyer.name');
-  need(doc.lines?.length, 'lines');
-  for (const [i, l] of (doc.lines ?? []).entries()) {
-    need(l.description, `lines[${i}].description`);
-    need(Number.isInteger(l.quantity) && l.quantity > 0, `lines[${i}].quantity`);
-    need(Number.isInteger(l.gross_cents), `lines[${i}].gross_cents`);
-    need(Number.isInteger(l.vat_cents), `lines[${i}].vat_cents`);
+  const need = (/** @type {unknown} */ ok, /** @type {string} */ name) => ok || gaps.push(name);
+  need(doc?.number, 'number');
+  need(doc?.issued_at, 'issued_at');
+  need(doc?.supplier?.legal_name, 'supplier.legal_name');
+  need(doc?.supplier?.address_lines?.length, 'supplier.address_lines');
+  need(doc?.supplier?.vat_number, 'supplier.vat_number');
+  need(doc?.buyer?.name, 'buyer.name');
+  const lines = Array.isArray(doc?.lines) ? doc.lines : [];
+  need(lines.length, 'lines');
+  for (const [i, l] of lines.entries()) {
+    need(l?.description, `lines[${i}].description`);
+    need(Number.isInteger(l?.quantity) && l.quantity > 0, `lines[${i}].quantity`);
+    need(Number.isInteger(l?.gross_cents), `lines[${i}].gross_cents`);
+    need(Number.isInteger(l?.vat_cents), `lines[${i}].vat_cents`);
+    need(Number.isInteger(l?.vat_rate_bp), `lines[${i}].vat_rate_bp`);
   }
-  const gross = (doc.lines ?? []).reduce((s, l) => s + l.gross_cents, 0);
-  const vat = (doc.lines ?? []).reduce((s, l) => s + l.vat_cents, 0);
-  need(doc.totals?.gross_cents === gross, 'totals.gross_cents = sum of lines');
-  need(doc.totals?.vat_cents === vat, 'totals.vat_cents = sum of lines');
+  const gross = lines.reduce((/** @type {number} */ s, /** @type {any} */ l) => s + (l?.gross_cents ?? 0), 0);
+  const vat = lines.reduce((/** @type {number} */ s, /** @type {any} */ l) => s + (l?.vat_cents ?? 0), 0);
+  need(doc?.totals?.gross_cents === gross, 'totals.gross_cents = sum of lines');
+  need(doc?.totals?.vat_cents === vat, 'totals.vat_cents = sum of lines');
   if (Math.abs(gross) > FULL_DETAILS_THRESHOLD_CENTS) {
-    need(doc.buyer?.address_lines?.length, 'buyer.address_lines (over R5,000)');
+    need(doc?.buyer?.address_lines?.length, 'buyer.address_lines (over R5,000)');
     // A buyer VAT number is only required when the buyer is a VAT vendor; the
     // snapshot records that choice as buyer.is_vat_vendor.
-    if (doc.buyer?.is_vat_vendor) need(doc.buyer?.vat_number, 'buyer.vat_number (VAT vendor)');
+    if (doc?.buyer?.is_vat_vendor) need(doc?.buyer?.vat_number, 'buyer.vat_number (VAT vendor)');
   }
+  return gaps;
+}
+
+/**
+ * Throws with the list of gaps rather than rendering a non-compliant document.
+ * @param {any} doc
+ */
+export function assertTaxFields(doc) {
+  const gaps = missingTaxFields(doc);
   if (gaps.length) throw new Error(`Tax document is missing: ${gaps.join(', ')}`);
 }
 
 /**
- * @param {object} doc  document snapshot (see spikes/pdf/sample-invoice.js)
+ * @param {any} doc  document snapshot (see spikes/pdf/sample-invoice.js)
  * @param {object} [opts]
  * @param {{regular: ArrayBuffer|Uint8Array, bold: ArrayBuffer|Uint8Array}} [opts.fonts]
  *        TTF bytes. Omit to use the PDF standard fonts (Helvetica).

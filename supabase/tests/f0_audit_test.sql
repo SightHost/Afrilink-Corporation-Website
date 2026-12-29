@@ -136,7 +136,7 @@ select results_eq(
   $$ select actor_kind, job, source, changed_fields from public.audit_log
       where entity_id = (select id::text from t_order) and action = 'submit_checkout_details' $$,
   $$ values ('system'::text, 'guest-checkout'::text, 'function'::text,
-             array['buyer_name', 'buyer_email', 'buyer_phone', 'buyer_delegate_id']::text[]) $$,
+             array['buyer_name', 'buyer_email', 'buyer_phone', 'buyer_delegate_id', 'billing_address', 'buyer_vat_number']::text[]) $$,
   'submit_checkout_details writes one order row naming the buyer fields'
 );
 select is(

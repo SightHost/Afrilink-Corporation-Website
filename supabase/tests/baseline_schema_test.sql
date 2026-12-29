@@ -38,8 +38,9 @@ select hasnt_column('public', 'ticket_types', 'sold', 'ticket_types.sold is drop
 -- E02 adds hold_expires_at and buyer_delegate_id to orders
 select columns_are('public', 'orders', array[
   'id', 'ticket_type_id', 'quantity', 'amount_cents', 'buyer_name', 'buyer_email', 'buyer_phone',
-  'status', 'pf_payment_id', 'created_at', 'paid_at', 'hold_expires_at', 'buyer_delegate_id'
-], 'orders has the baseline columns plus the E02 hold and buyer delegate columns');
+  'status', 'pf_payment_id', 'created_at', 'paid_at', 'hold_expires_at', 'buyer_delegate_id',
+  'billing_address', 'buyer_vat_number'
+], 'orders has the baseline columns plus the E02 hold, buyer delegate and billing columns');
 -- E01 story 2 (20261215010000_e01_delegates.sql) adds delegate_id and voided_at;
 -- E02 adds order_line_id, ticket_type_id and the ticket's own gross and VAT cents
 select columns_are('public', 'tickets', array[

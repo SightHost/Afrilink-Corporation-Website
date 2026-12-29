@@ -201,7 +201,8 @@ demoApp.post('/api/checkout/:orderId/pay', async (c) => {
   if ('error' in r) throw checkoutError(r.error);
   const o = r.order;
   const what = o.lines.map((/** @type {any} */ l) => `${l.quantity} x ${store.demoData().ticketTypes.find((t) => t.id === l.ticketTypeId)?.name}`).join(', ');
-  // Same response shape as the real route; the form posts to the stand-in page, not PayFast
+  // As the real route, without a receiptKey (the demo makes no PDFs, so its result page
+  // shows no invoice link); the form posts to the stand-in page, not PayFast
   return ok({
     action: `${new URL(c.req.url).origin}/api/demo/payfast`,
     fields: [

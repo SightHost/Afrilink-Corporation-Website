@@ -29,7 +29,20 @@ import { fetchEvents, holdSeats, submitCheckout, goToPayFast, placeLabel } from 
 import { loadAuthConfig } from '../lib/auth/config.js';
 import { createTurnstile } from '../lib/auth/turnstile.js';
 import { withBase } from '../lib/paths';
-import { emptyCart, holdIsLive, loadCart, personErrors, PHONE_RE, saveCart, sizeDelegates } from './checkout/cart.js';
+import {
+  billingErrors,
+  billingPayload,
+  emptyCart,
+  FULL_DETAILS_ABOVE_CENTS,
+  hasBillingAddress,
+  holdIsLive,
+  loadCart,
+  personErrors,
+  PHONE_RE,
+  saveCart,
+  saveReceiptKey,
+  sizeDelegates,
+} from './checkout/cart.js';
 
 export const STEPS = [
   { id: 'tickets', label: 'Tickets' },
@@ -196,6 +209,13 @@ export default function EventCheckoutPage({ onOpenLegal, getTurnstileToken, now 
   /** Map an API error to the right recovery. */
   const handleError = (/** @type {any} */ err) => {
     if (err?.code === 'SOLD_OUT') return backToTickets(SOLD_OUT_TEXT);
+    if (err?.code === 'BILLING_ADDRESS_REQUIRED' || err?.code === 'INVALID_BILLING_DETAILS') {
+      // The server's check is the real one: back to the step that holds the fields
+      setAlert({ tone: 'danger', text: err.message });
+      setShowErrors(true);
+      setStep('details');
+      return;
+    }
     if (err?.code === 'HOLD_EXPIRED' || err?.code === 'ORDER_NOT_PENDING' || err?.code === 'ORDER_NOT_FOUND') return backToTickets(HOLD_RELEASED_TEXT);
     setAlert({ tone: 'danger', text: err?.message || 'Something went wrong. Please try again.' });
   };
@@ -265,8 +285,11 @@ export default function EventCheckoutPage({ onOpenLegal, getTurnstileToken, now 
   const buyerErrors = {
     ...personErrors(cart.buyer),
     ...(cart.buyer.phone.trim() && !PHONE_RE.test(cart.buyer.phone.trim()) ? { phone: 'Use digits, spaces and + ( ) - only.' } : {}),
+    // Billing details for the tax invoice: the address is required above R 5 000,00 (E02-REQ-40)
+    ...billingErrors(cart.billing, cart.totalCents),
     ...(!cart.agreed ? { agreed: 'Accept the terms and the POPIA notice to continue.' } : {}),
   };
+  const needsAddress = cart.totalCents > FULL_DETAILS_ABOVE_CENTS;
   const buyerSummary = Object.entries(buyerErrors).map(([field, text]) => ({ id: `buyer-${field}`, text }));
   const continueDetails = () => {
     if (buyerSummary.length) return failContinue();
@@ -284,6 +307,7 @@ export default function EventCheckoutPage({ onOpenLegal, getTurnstileToken, now 
           lastName: cart.buyer.lastName.trim(),
           email: cart.buyer.email.trim(),
           phone: cart.buyer.phone.trim() || null,
+          ...billingPayload(cart.billing),
         },
         delegates: cart.delegates.map((d) => ({
           ticketTypeId: /** @type {number} */ (cart.heldChoice?.ticketTypeId ?? cart.ticketTypeId),
@@ -293,6 +317,8 @@ export default function EventCheckoutPage({ onOpenLegal, getTurnstileToken, now 
         })),
         consent: { given: cart.consent, wordingVersion: CONSENT_WORDING_VERSION },
       });
+      // Only this browser may show the tax invoice link on the result page (E02-REQ-49)
+      if (form.receiptKey) saveReceiptKey(form.orderId, form.receiptKey);
       setRedirecting(true);
       goToPayFast(form);
     } catch (err) {
@@ -468,6 +494,26 @@ export default function EventCheckoutPage({ onOpenLegal, getTurnstileToken, now 
                   <TextInput id="buyer-phone" type="tel" label="Mobile (optional)" autoComplete="tel" value={cart.buyer.phone}
                     onChange={(v) => update({ buyer: { ...cart.buyer, phone: v } })} error={showErrors ? buyerErrors.phone : undefined} />
                 </fieldset>
+                <fieldset className="mt-8 space-y-4">
+                  <legend className="text-title-sm text-text">Tax invoice details</legend>
+                  <p className="text-body-sm text-text-secondary">
+                    {needsAddress
+                      ? 'Orders above R 5 000,00 need your billing address on the tax invoice.'
+                      : 'Optional. If you add an address, fill in the street, city and postal code.'}
+                  </p>
+                  <TextInput id="buyer-billingLine1" label={needsAddress ? 'Street address' : 'Street address (optional)'} autoComplete="billing address-line1" isRequired={needsAddress} value={cart.billing.line1}
+                    onChange={(v) => update({ billing: { ...cart.billing, line1: v } })} error={showErrors ? buyerErrors.billingLine1 : undefined} />
+                  <TextInput id="buyer-billingLine2" label="Suburb or building (optional)" autoComplete="billing address-line2" value={cart.billing.line2}
+                    onChange={(v) => update({ billing: { ...cart.billing, line2: v } })} error={showErrors ? buyerErrors.billingLine2 : undefined} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextInput id="buyer-billingCity" label={needsAddress ? 'City or town' : 'City or town (optional)'} autoComplete="billing address-level2" isRequired={needsAddress} value={cart.billing.city}
+                      onChange={(v) => update({ billing: { ...cart.billing, city: v } })} error={showErrors ? buyerErrors.billingCity : undefined} />
+                    <TextInput id="buyer-billingPostalCode" label={needsAddress ? 'Postal code' : 'Postal code (optional)'} autoComplete="billing postal-code" isRequired={needsAddress} value={cart.billing.postalCode}
+                      onChange={(v) => update({ billing: { ...cart.billing, postalCode: v } })} error={showErrors ? buyerErrors.billingPostalCode : undefined} />
+                  </div>
+                  <TextInput id="buyer-billingVatNumber" label="VAT number (optional)" hint="Only if you are a VAT vendor. 10 digits, starting with 4." inputMode="numeric" value={cart.billing.vatNumber}
+                    onChange={(v) => update({ billing: { ...cart.billing, vatNumber: v } })} error={showErrors ? buyerErrors.billingVatNumber : undefined} />
+                </fieldset>
                 <div className="mt-6 space-y-2">
                   <ConsentField wordingVersion={CONSENT_WORDING_VERSION} checked={cart.consent} onChange={(v) => update({ consent: v })} />
                   <Checkbox id="buyer-agreed" isSelected={cart.agreed} onChange={(v) => update({ agreed: v })} isInvalid={showErrors && Boolean(buyerErrors.agreed)}>
@@ -510,6 +556,12 @@ export default function EventCheckoutPage({ onOpenLegal, getTurnstileToken, now 
                 <h3 className="text-title-sm text-text mb-2">Buyer</h3>
                 <p className="mb-6 text-body-app text-text-secondary">
                   {cart.buyer.firstName} {cart.buyer.lastName} · {cart.buyer.email}
+                  {hasBillingAddress(cart.billing) && (
+                    <span className="block">
+                      {[cart.billing.line1, cart.billing.line2, cart.billing.city, cart.billing.postalCode].map((v) => v.trim()).filter(Boolean).join(', ')}
+                    </span>
+                  )}
+                  {cart.billing.vatNumber.trim() && <span className="block">VAT number {cart.billing.vatNumber.trim()}</span>}
                 </p>
                 <p className="mb-6 text-body-sm text-text-muted">
                   You'll pay on PayFast's secure page. Afrilink never sees your card details. Prices include VAT; there is no booking fee.

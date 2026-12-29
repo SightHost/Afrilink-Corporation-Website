@@ -39,7 +39,7 @@ browser submits form  ───────────────────�
 | `supabase/tests/` | pgTAP tests for the schema, run in CI |
 | `supabase/events-seed-sample.sql` | Optional test events |
 | `worker/` | API: events list, checkout, PayFast notifications, orders, tickets, signed links, staff status. `worker/lib/supabase.js` is the only file that reads the Supabase secret key |
-| `worker/jobs/` | Scheduled work: the email outbox drain (`outbox.js`), `kick.js`, and the console's job status (`status.js`) |
+| `worker/jobs/` | Scheduled work: the tax invoice PDF render (`render-documents.js`), the email outbox drain (`outbox.js`), `kick.js`, and the console's job status (`status.js`) |
 | `worker/email/` | Email templates (`templates/<key>.js`) and the Resend client |
 | `src/apps/console/` | Event console at `/admin/` (currently the job status panel) |
 | `src/views/EventsPage.jsx` | Upcoming events and past-event gallery |
@@ -460,6 +460,22 @@ update settings set value = '"finance@afrilinkcorp.co.za"', updated_at = now()
 update settings set value = '{"legal_name": "...", "vat_number": "...", "address": "..."}', updated_at = now()
  where key = 'supplier_details';                -- OQ-6; printed on tax invoices (story 3)
 ```
+**Tax invoices.** Every payment issues one tax invoice in the same database transaction
+(`documents` table, numbers `INV-000001` onwards with no gaps). The invoice is a frozen copy
+of the supplier details, the buyer and the lines as they were at payment: later edits never
+change it, and no one can update or delete it. So set `supplier_details` **before** the first
+real sale. The seeded placeholder values are not empty, so an invoice issued with them
+renders and is emailed with the placeholder text on it. `address` may be one string with
+line breaks, or use `"address_lines": ["...", "..."]`.
+
+The Worker renders each invoice to a PDF once (straight after the payment notice and on the
+one-minute schedule), stores it in the private `documents` bucket and emails the buyer a
+link that opens it for 90 days without signing in. The email never attaches the PDF. If the
+supplier legal name, VAT number or address is missing, no PDF is made, no email is sent and
+the console shows a warning naming the invoice; that invoice is not retried, because its
+copy of the supplier details cannot change. Orders above R 5 000,00 must give a billing
+address at checkout; a buyer VAT number is optional.
+
 `individual_order_limit` (default 10, OQ-11) and `card_hold_minutes` (default 30) can be
 changed the same way. The VAT rate lives in `tax_rates` (1500 basis points = 15% from
 2018-04-01); a rate change is a new row with its `effective_from`, never an edit.

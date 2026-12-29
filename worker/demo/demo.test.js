@@ -327,10 +327,18 @@ describe('demo checkout', () => {
     const hold = await postJson('/api/checkout', { lines: [{ ticketTypeId: investor.id, quantity: 1 }], turnstileToken: 'demo' });
     expect(hold.status).toBe(200);
     expect(hold.json).toMatchObject({ totalCents: 1995000, vatCents: vatOf(1995000), event: { slug: 'africa-investment-summit-2027' } });
-    const pay = await postJson(`/api/checkout/${hold.json.orderId}/pay`, {
+    const details = {
       buyer: { firstName: 'Thandi', lastName: 'Mokoena', email: 'delegate@demo.afrilink', phone: null },
       delegates: [{ ticketTypeId: investor.id, firstName: 'Thandi', lastName: 'Mokoena', email: 'delegate@demo.afrilink' }],
       consent: { given: true, wordingVersion: 'event-invitations-2026-12' },
+    };
+    // R 19 950,00 is above R 5 000,00: the same billing address rule as the real checkout (E02-REQ-40)
+    const noAddress = await postJson(`/api/checkout/${hold.json.orderId}/pay`, details);
+    expect(noAddress.status).toBe(400);
+    expect(noAddress.json.error.code).toBe('BILLING_ADDRESS_REQUIRED');
+    const pay = await postJson(`/api/checkout/${hold.json.orderId}/pay`, {
+      ...details,
+      buyer: { ...details.buyer, billingAddress: { line1: '12 Example Road', line2: null, city: 'Johannesburg', postalCode: '2196' }, vatNumber: null },
     });
     expect(pay.status).toBe(200);
     expect(pay.json.action).toBe('https://afrilink-corporation-demo.example.workers.dev/api/demo/payfast');

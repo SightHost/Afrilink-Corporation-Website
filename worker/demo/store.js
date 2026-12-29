@@ -614,7 +614,17 @@ export function demoSubmitDetails(orderId, body, now = Date.now()) {
   const emailOk = (/** @type {string} */ v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v ?? '').trim());
   const people = [body.buyer, ...body.delegates];
   if (people.some((p) => !String(p.firstName ?? '').trim() || !String(p.lastName ?? '').trim() || !emailOk(p.email))) return { error: 'INVALID_CHECKOUT_DETAILS' };
+  // Billing details, as submit_checkout_details checks them (E02-REQ-40, 41)
+  const ba = body.buyer.billingAddress ?? null;
+  const vatNumber = String(body.buyer.vatNumber ?? '').replace(/\s/g, '') || null;
+  if (ba && (!ba.line1.trim() || ba.line1.trim().length > 120 || !ba.city.trim() || ba.city.trim().length > 80 || !/^[A-Za-z0-9 -]{3,12}$/.test(ba.postalCode.trim()))) {
+    return { error: 'INVALID_BILLING_DETAILS' };
+  }
+  if (vatNumber && !/^4[0-9]{9}$/.test(vatNumber)) return { error: 'INVALID_BILLING_DETAILS' };
+  if (o.amountCents > 500000 && !ba) return { error: 'BILLING_ADDRESS_REQUIRED' };
   o.buyer = { firstName: body.buyer.firstName.trim(), lastName: body.buyer.lastName.trim(), email: body.buyer.email.trim().toLowerCase(), phone: body.buyer.phone ?? null };
+  o.billingAddress = ba ? { line1: ba.line1.trim(), line2: String(ba.line2 ?? '').trim() || null, city: ba.city.trim(), postalCode: ba.postalCode.trim() } : null;
+  o.buyerVatNumber = vatNumber;
   o.pendingDelegates = body.delegates.map((x) => ({ ticketTypeId: x.ticketTypeId, firstName: x.firstName.trim(), lastName: x.lastName.trim(), email: x.email.trim().toLowerCase(), consent: body.consent.given }));
   return { order: o, eventTitle: byId(d.events, o.eventId)?.title ?? 'Event' };
 }

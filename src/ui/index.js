@@ -37,6 +37,7 @@ export { TicketTypeOption } from './domain/TicketTypeOption.jsx';
 export { DelegateFields } from './domain/DelegateFields.jsx';
 export { ConsentField, CONSENT_WORDING, CONSENT_WORDING_VERSION } from './domain/ConsentField.jsx';
 export { PayFastButton } from './domain/PayFastButton.jsx';
+export { DocumentLink, formatFileSize } from './domain/DocumentLink.jsx';
 export { Sidebar } from './shells/Sidebar.jsx';
 export { PortalShell } from './shells/PortalShell.jsx';
 export { cn } from './lib/cn.js';

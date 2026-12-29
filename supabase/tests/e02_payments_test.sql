@@ -146,7 +146,9 @@ language plpgsql volatile as $f$
 begin
   perform public.submit_checkout_details(
     p_order,
-    jsonb_build_object('first_name', 'Pay', 'last_name', 'Buyer', 'email', p_email),
+    -- A billing address, so orders above R5,000 pass (E02-REQ-40; checked in e02_documents_test.sql)
+    jsonb_build_object('first_name', 'Pay', 'last_name', 'Buyer', 'email', p_email,
+      'billing_address', jsonb_build_object('line1', '1 Pay Street', 'city', 'Durban', 'postal_code', '4001')),
     (select jsonb_agg(jsonb_build_object('ticket_type_id', pgtap_e02p.tt(p_name),
                                          'first_name', 'Seat', 'last_name', s.n::text, 'email', s.email) order by s.n)
        from unnest(p_seats) with ordinality as s(email, n)),
@@ -228,7 +230,9 @@ select is((select (r ->> 'order_id')::uuid from t_pay1), pgtap_e02p.id('o1'), 't
 select is((select (r ->> 'payment_id')::uuid from t_pay1), (select id from public.payments where order_id = pgtap_e02p.id('o1')),
   'the result names the payment');
 select is((select r ->> 'status' from t_pay1), 'paid', 'the result status is paid');
-select is((select r -> 'invoice_id' from t_pay1), 'null'::jsonb, 'invoice_id is null until story 3');
+select is((select (r ->> 'invoice_id')::uuid from t_pay1),
+  (select id from public.documents where order_id = pgtap_e02p.id('o1') and kind = 'tax_invoice'),
+  'invoice_id names the tax invoice issued with the payment (E02-REQ-35)');
 select set_eq(
   $$ select (jsonb_array_elements_text(r -> 'ticket_ids'))::uuid from t_pay1 $$,
   $$ select id from public.tickets where order_id = pgtap_e02p.id('o1') $$,

@@ -281,7 +281,7 @@ describe('POST /api/checkout/:orderId/pay (E02-REQ-10, 11, 14, 15, 18)', () => {
 
     expect(JSON.parse(rpcCalls(b, 'submit_checkout_details')[0].body)).toEqual({
       p_order_id: orderId,
-      p_buyer: { first_name: ' Naledi ', last_name: 'van der Merwe', email: ' Naledi@Example.com ', phone: '082 555 0000' },
+      p_buyer: { first_name: ' Naledi ', last_name: 'van der Merwe', email: ' Naledi@Example.com ', phone: '082 555 0000', billing_address: null, vat_number: null },
       p_delegates: [
         { ticket_type_id: 10, first_name: 'Delegate1', last_name: 'Mokoena', email: 'A@x.co ' },
         { ticket_type_id: 10, first_name: 'Delegate2', last_name: 'Mokoena', email: 'a@x.co' },
@@ -447,7 +447,8 @@ describe('POST /api/payfast/itn (AD-10; E02-REQ-19..26)', () => {
     const rows = b.db.email_outbox.filter((o) => o.template === 'delegate-ticket');
     expect(rows.map((o) => o.recipient)).toEqual(['naledi@example.com', 'sipho.k@example.com']);
     expect(rows.map((o) => o.data.ticket.id)).toEqual(tickets.map((t) => t.id));
-    expect(b.emails.map((e) => e.to[0])).toEqual(['naledi@example.com', 'sipho.k@example.com']);
+    // ...then the buyer's tax invoice email (story 3; covered in routes/documents.test.js)
+    expect(b.emails.map((e) => e.to[0])).toEqual(['naledi@example.com', 'sipho.k@example.com', 'naledi@example.com']);
     expect(b.emails[0].subject).toBe('Your ticket for Tech Summit');
     expect(b.emails[0].html).toContain(`/events/ticket/?id=${tickets[0].id}`);
 
@@ -460,7 +461,7 @@ describe('POST /api/payfast/itn (AD-10; E02-REQ-19..26)', () => {
     ]);
   });
 
-  it('replayed five times: one payment, two tickets, two emails, five notices, every reply 200 (E02-REQ-25)', async () => {
+  it('replayed five times: one payment, two tickets, two ticket emails, one invoice, five notices, every reply 200 (E02-REQ-25)', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const { b, orderId } = await namedOrder();
     for (let i = 0; i < 5; i++) {
@@ -471,7 +472,11 @@ describe('POST /api/payfast/itn (AD-10; E02-REQ-19..26)', () => {
     expect(b.db.payments).toHaveLength(1);
     expect(b.db.tickets.filter((t) => t.order_id === orderId)).toHaveLength(2);
     expect(b.db.email_outbox.filter((o) => o.template === 'delegate-ticket')).toHaveLength(2);
-    expect(b.emails).toHaveLength(2);
+    // One tax invoice, one stored PDF and one invoice email, however often PayFast retries
+    expect(b.db.documents).toHaveLength(1);
+    expect(b.storage.size).toBe(1);
+    expect(b.db.email_outbox.filter((o) => o.template === 'tax-invoice')).toHaveLength(1);
+    expect(b.emails).toHaveLength(3);
     expect(b.db.payment_notices).toHaveLength(5);
     expect(b.db.payment_notices.map((n) => n.outcome)).toEqual(Array(5).fill('applied'));
     expect(JSON.parse(rpcCalls(b, 'apply_payment')[0].body)).toEqual({
@@ -659,13 +664,14 @@ describe('scheduled() Cron Trigger (F0-REQ-09, F0-REQ-26)', () => {
     const { b, orderId } = await namedOrder();
     // A paid order whose kick never ran: the rows are waiting in the outbox
     await run(worker, b, { method: 'POST', path: '/api/payfast/itn', body: await itnBody({ orderId }), headers: ITN_HEADERS }, { RESEND_API_KEY: undefined });
-    expect(b.db.email_outbox.map((o) => o.status)).toEqual(['pending', 'pending']);
+    // Two ticket emails and the tax invoice email (its PDF was stored by the kick)
+    expect(b.db.email_outbox.map((o) => o.status)).toEqual(['pending', 'pending', 'pending']);
     expect(b.emails).toHaveLength(0);
 
     await runScheduled(worker, b);
     expect(b.db.email_outbox[0]).toMatchObject({ status: 'sent', attempts: 1 });
-    expect(b.emails).toHaveLength(2);
-    expect(b.db.job_heartbeats.map((h) => h.job).sort()).toEqual(['outbox-drain', 'outbox-kick']);
+    expect(b.emails).toHaveLength(3);
+    expect(b.db.job_heartbeats.map((h) => h.job).sort()).toEqual(['document-render', 'outbox-drain', 'outbox-kick']);
   });
 
   it('logs DRAIN_FAILED as one-line JSON when the claim fails, and still beats', async () => {
@@ -673,13 +679,13 @@ describe('scheduled() Cron Trigger (F0-REQ-09, F0-REQ-26)', () => {
     const b = createBackend({ failRpcOnce: 'claim_outbox' });
     await expect(runScheduled(worker, b)).resolves.toBeTruthy();
     expect(log.mock.calls.map(([l]) => JSON.parse(l))).toContainEqual(expect.objectContaining({ job: 'outbox-drain', code: 'DRAIN_FAILED' }));
-    expect(b.db.job_heartbeats.map((h) => h.job)).toEqual(['outbox-drain']);
+    expect(b.db.job_heartbeats.map((h) => h.job).sort()).toEqual(['document-render', 'outbox-drain']);
   });
 
   it('writes a heartbeat even when there is nothing to send', async () => {
     const b = createBackend();
     await runScheduled(worker, b);
-    expect(b.db.job_heartbeats).toHaveLength(1);
+    expect(b.db.job_heartbeats.map((h) => h.job).sort()).toEqual(['document-render', 'outbox-drain']);
     expect(b.emails).toHaveLength(0);
   });
 });

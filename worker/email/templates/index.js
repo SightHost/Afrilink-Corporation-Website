@@ -6,6 +6,7 @@
 import * as ticketConfirmation from './ticket-confirmation.js';
 import * as delegateTicket from './delegate-ticket.js';
 import * as financeAlert from './finance-alert.js';
+import * as taxInvoice from './tax-invoice.js';
 
 /**
  * @typedef {object} EmailTemplate
@@ -18,6 +19,7 @@ export const templates = Object.freeze({
   [ticketConfirmation.key]: ticketConfirmation,
   [delegateTicket.key]: delegateTicket,
   [financeAlert.key]: financeAlert,
+  [taxInvoice.key]: taxInvoice,
 });
 
 /**

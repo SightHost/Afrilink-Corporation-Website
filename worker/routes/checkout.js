@@ -9,7 +9,11 @@
 //     ← { orderId, holdExpiresAt, totalCents, vatCents, event, lines }
 //   POST /api/checkout/:orderId/pay   { buyer, delegates, consent }
 //     → submit_checkout_details: named delegates, buyer, consent row.
-//     ← { action, fields, orderId }: the signed PayFast form (E02-REQ-18).
+//       buyer may carry billingAddress { line1, line2?, city, postalCode } and
+//       vatNumber for the tax invoice; the address is required above R5,000.
+//     ← { action, fields, orderId, receiptKey }: the signed PayFast form
+//       (E02-REQ-18) and the buyer's receipt key (lib/receipt-key.js), which
+//       the result page uses to show the tax invoice link (E02-REQ-49).
 //
 // Value rules live in SQL; zod checks shape and generous caps at the edge.
 // Database error codes map exactly (no substring matching).
@@ -21,6 +25,7 @@ import { ApiError } from '../middleware/errors.js';
 import { verifyTurnstile, TURNSTILE_FAILED_MESSAGE } from '../middleware/turnstile.js';
 import { payfastHost, signCheckoutFields } from '../payfast.js';
 import { CHECKOUT_ERRORS, HoldBody, PayBody } from '../lib/checkout-contract.js';
+import { issueReceiptKey } from '../lib/receipt-key.js';
 
 export { CHECKOUT_ERRORS, HoldBody, PayBody };
 
@@ -107,7 +112,16 @@ routes.post('/checkout/:orderId/pay', async (c) => {
   const supabase = systemClient(env);
   const { data, error } = await supabase.rpc('submit_checkout_details', {
     p_order_id: orderId.toLowerCase(),
-    p_buyer: { first_name: buyer.firstName, last_name: buyer.lastName, email: buyer.email, phone: buyer.phone ?? null },
+    p_buyer: {
+      first_name: buyer.firstName,
+      last_name: buyer.lastName,
+      email: buyer.email,
+      phone: buyer.phone ?? null,
+      billing_address: buyer.billingAddress
+        ? { line1: buyer.billingAddress.line1, line2: buyer.billingAddress.line2 ?? null, city: buyer.billingAddress.city, postal_code: buyer.billingAddress.postalCode }
+        : null,
+      vat_number: buyer.vatNumber ?? null,
+    },
     p_delegates: delegates.map((d) => ({ ticket_type_id: d.ticketTypeId, first_name: d.firstName, last_name: d.lastName, email: d.email })),
     p_consent: { given: consent.given, wording_version: consent.wordingVersion },
   });
@@ -138,7 +152,8 @@ routes.post('/checkout/:orderId/pay', async (c) => {
   const signature = await signCheckoutFields(fields, env.PAYFAST_PASSPHRASE);
   fields.push(['signature', signature]);
 
-  return json({ action: `https://${payfastHost(env)}/eng/process`, fields, orderId: id });
+  const receiptKey = await issueReceiptKey(env.LINK_SIGNING_SECRET, id);
+  return json({ action: `https://${payfastHost(env)}/eng/process`, fields, orderId: id, receiptKey });
 });
 
 export default routes;

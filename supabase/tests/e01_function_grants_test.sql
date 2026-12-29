@@ -14,6 +14,8 @@
 -- callables are service_role-only and its helpers are granted to nobody
 -- (available_seats: service_role, for the ticket_availability view). The set
 -- below is unchanged; the E02 functions are checked as out of reach.
+-- E02 story 3 (20261217000000_e02_documents.sql) adds one: can_read_document,
+-- a self-read that is false for a user with no role and no linked delegate.
 -- Run with `npx supabase test db` against the local stack (Docker).
 
 begin;
@@ -32,6 +34,7 @@ select set_eq(
             ('revoke_role(p_user_id uuid, p_role text, p_event_id bigint)'),
             ('admin_ops_status()'),
             ('can_see_ticket(p_ticket_id uuid)'),
+            ('can_read_document(p_document_id uuid)'),
             ('my_tickets(p_ticket_id uuid)'),
             ('record_portal_action(p_action text, p_ticket_id uuid)'),
             ('update_my_details(p_first_name text, p_last_name text, p_phone text, p_job_title text, p_company text)') $$,
@@ -78,6 +81,11 @@ select lives_ok(
 select lives_ok(
   $$ select public.apply_payment((select id from pgtap_e01_grants.ord), 'payfast', 'pf-grants-1', 10000, 0) $$,
   'fixture: the order is paid');
+-- ...and its tax invoice (E02 story 3)
+create table pgtap_e01_grants.doc as
+select id from public.documents where order_id = (select id from pgtap_e01_grants.ord);
+grant select on pgtap_e01_grants.doc to authenticated;
+select is((select count(*)::int from pgtap_e01_grants.doc), 1, 'fixture: the payment issued one tax invoice');
 create table pgtap_e01_grants.tk as
 select id from public.tickets where order_id = (select id from pgtap_e01_grants.ord);
 grant select on pgtap_e01_grants.tk to authenticated;
@@ -118,6 +126,11 @@ select is(public.has_role('delegate'), false, 'has_role(delegate) is false for a
 select is(public.can_see_ticket((select id from pgtap_e01_grants.tk)), false,
   'can_see_ticket is false for a plain user, even for a ticket bought with their email');
 select is(public.can_see_ticket(null), false, 'can_see_ticket(null) is false');
+select is(public.can_read_document((select id from pgtap_e01_grants.doc)), false,
+  'can_read_document is false for a plain user, even for the invoice of an order bought with their email');
+select is(public.can_read_document(null), false, 'can_read_document(null) is false');
+select is_empty($$ select id from public.documents $$, 'a plain user reads no documents');
+select is_empty($$ select id from public.document_renders $$, 'a plain user reads no document renders');
 select is_empty($$ select * from public.my_tickets() $$, 'my_tickets() returns no rows for a plain user');
 select is_empty($$ select * from public.my_tickets((select id from pgtap_e01_grants.tk)) $$,
   'my_tickets(id) returns no row for a plain user');
@@ -154,6 +167,14 @@ select throws_ok($$ select public.find_or_create_delegate('x@example.com', 'X', 
   'authenticated cannot call the internal delegate helper');
 select throws_ok($$ select public.available_seats(1) $$, '42501', null,
   'authenticated cannot call available_seats');
+select throws_ok($$ select public.issue_tax_invoice((select id from pgtap_e01_grants.ord), null, 1500, 'x') $$, '42501', null,
+  'authenticated cannot call issue_tax_invoice');
+select throws_ok($$ select public.pending_document_renders(5) $$, '42501', null,
+  'authenticated cannot call pending_document_renders');
+select throws_ok($$ select public.record_document_stored((select id from pgtap_e01_grants.doc), 'tax_invoice/x.pdf', 1, '/x') $$, '42501', null,
+  'authenticated cannot call record_document_stored');
+select throws_ok($$ select public.record_document_refused((select id from pgtap_e01_grants.doc), array['x']) $$, '42501', null,
+  'authenticated cannot call record_document_refused');
 reset role;
 
 -- E02 functions: none executable by anon or authenticated, none by PUBLIC
@@ -174,7 +195,12 @@ insert into t_e02_fns values
   ('public.price_now(public.ticket_types, timestamptz)'),
   ('public.find_or_create_delegate(text, text, text, text, text)'),
   ('public.release_order_holds(uuid, text, text)'),
-  ('public.consents_append_only()');
+  ('public.consents_append_only()'),
+  ('public.issue_tax_invoice(uuid, uuid, integer, text)'),
+  ('public.pending_document_renders(integer)'),
+  ('public.record_document_stored(uuid, text, integer, text)'),
+  ('public.record_document_refused(uuid, text[])'),
+  ('public.documents_immutable()');
 select ok(not has_function_privilege(r, sig, 'execute'), format('%s cannot execute %s', r, sig))
   from t_e02_fns, unnest(array['anon', 'authenticated']) as r;
 select ok(

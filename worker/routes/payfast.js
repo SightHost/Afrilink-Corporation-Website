@@ -20,7 +20,7 @@ import { systemClient } from '../lib/supabase.js';
 import { UUID_RE } from '../lib/http.js';
 import { ApiError } from '../middleware/errors.js';
 import { checkItn, feeCents, parseCents, sourceIpOf } from '../payfast.js';
-import { kickOutbox } from '../jobs/kick.js';
+import { kickAfterPayment, kickOutbox } from '../jobs/kick.js';
 
 const ROUTE = 'POST /api/payfast/itn';
 /**
@@ -144,9 +144,9 @@ routes.post('/payfast/itn', async (c) => {
       const paymentId = /** @type {any} */ (result)?.payment_id ?? null;
       await record(orderId, checks, 'applied', paymentId);
       log({ noticeId, orderId, code: 'APPLIED' });
-      // apply_payment queued the ticket emails in its transaction; a repeat
-      // queued nothing and the drain finds nothing new
-      c.executionCtx.waitUntil(kickOutbox(env));
+      // apply_payment queued the ticket emails and issued the tax invoice in
+      // its transaction: render the invoice, then send. A repeat finds nothing new
+      c.executionCtx.waitUntil(kickAfterPayment(env));
     }
   } else if (paymentStatus === 'CANCELLED' || paymentStatus === 'FAILED') {
     const { data: changed, error } = await supabase.rpc('fail_order', { p_order_id: orderId });

@@ -143,10 +143,11 @@ export const VALID_CHECKOUT = { lines: [{ ticketTypeId: 10, quantity: 2 }], turn
  * @param {number} [o.ticketTypeId]
  * @param {string[]} [o.emails] one delegate per email
  * @param {boolean} [o.consent]
+ * @param {Record<string, unknown>} [o.buyer] buyer fields to add or replace (e.g. billingAddress, vatNumber)
  */
-export function payBody({ ticketTypeId = 10, emails = ['naledi@example.com', 'sipho.k@example.com'], consent = false } = {}) {
+export function payBody({ ticketTypeId = 10, emails = ['naledi@example.com', 'sipho.k@example.com'], consent = false, buyer = {} } = {}) {
   return {
-    buyer: { firstName: ' Naledi ', lastName: 'van der Merwe', email: ' Naledi@Example.com ', phone: '082 555 0000' },
+    buyer: { firstName: ' Naledi ', lastName: 'van der Merwe', email: ' Naledi@Example.com ', phone: '082 555 0000', ...buyer },
     delegates: emails.map((email, i) => ({ ticketTypeId, firstName: `Delegate${i + 1}`, lastName: 'Mokoena', email })),
     consent: { given: consent, wordingVersion: 'event-invitations-2026-12' },
   };

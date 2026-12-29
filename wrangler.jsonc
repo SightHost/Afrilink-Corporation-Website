@@ -23,6 +23,8 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./worker/index.js",
+  // Tax invoice fonts (worker/pdf/fonts.js): import .ttf files as ArrayBuffer
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": false }],
   // Wrangler runs this before every deploy, so dist/ always exists
   "build": {
     "command": "npm run build"

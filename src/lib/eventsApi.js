@@ -29,6 +29,19 @@ export async function fetchOrder(id) {
   return res.json();
 }
 
+/**
+ * The paid order's tax invoice link, for the browser that paid (E02-REQ-49).
+ * `key` is the receipt key the pay step returned.
+ * @param {string} id order id
+ * @param {string} key
+ * @returns {Promise<{ status: 'ready', number: string, url: string, sizeBytes: number } | { status: 'pending' } | { status: 'unavailable' }>}
+ */
+export async function fetchOrderInvoice(id, key) {
+  const res = await fetch(api(`/orders/${encodeURIComponent(id)}/invoice?key=${encodeURIComponent(key)}`));
+  if (!res.ok) throw new Error('Invoice not available');
+  return res.json();
+}
+
 export async function fetchTicket(id) {
   const res = await fetch(api(`/tickets/${encodeURIComponent(id)}`));
   if (!res.ok) throw new Error('Ticket not found');
@@ -81,7 +94,7 @@ export function holdSeats(body) {
  * form for the order total. Throws CheckoutError.
  * @param {string} orderId
  * @param {{ buyer: object, delegates: object[], consent: { given: boolean, wordingVersion: string } }} body
- * @returns {Promise<{ action: string, fields: Array<[string, string]>, orderId: string }>}
+ * @returns {Promise<{ action: string, fields: Array<[string, string]>, orderId: string, receiptKey?: string }>}
  */
 export function submitCheckout(orderId, body) {
   return postJson(`/checkout/${encodeURIComponent(orderId)}/pay`, body);

@@ -24,8 +24,9 @@ export const CHECKOUT_ERRORS = {
   MIXED_EVENTS: [400, 'All tickets in one order must be for the same event.'],
   INVALID_CHECKOUT_DETAILS: [400, 'Check the details: every delegate needs a first name, a last name and a valid email address, and a phone number may hold only digits, spaces and + ( ) -.'],
   DELEGATE_COUNT: [400, 'Name one delegate for each ticket.'],
+  BILLING_ADDRESS_REQUIRED: [400, 'Orders above R 5 000,00 need a billing address for the tax invoice. Add your billing address.'],
+  INVALID_BILLING_DETAILS: [400, 'Check the billing details: the address needs a street line, a city and a postal code, and a VAT number has 10 digits starting with 4.'],
 };
-
 
 const name = z.string().max(200);
 const email = z.string().max(320);
@@ -50,7 +51,20 @@ export const HoldBody = z
 
 export const PayBody = z
   .object({
-    buyer: z.object({ firstName: name, lastName: name, email, phone: z.string().max(60).nullish() }).strict(),
+    buyer: z
+      .object({
+        firstName: name,
+        lastName: name,
+        email,
+        phone: z.string().max(60).nullish(),
+        // For the tax invoice (E02-REQ-40, 41): the address is required above R5,000 (checked in SQL)
+        billingAddress: z
+          .object({ line1: z.string().max(200), line2: z.string().max(200).nullish(), city: z.string().max(200), postalCode: z.string().max(40) })
+          .strict()
+          .nullish(),
+        vatNumber: z.string().max(40).nullish(),
+      })
+      .strict(),
     delegates: z
       .array(z.object({ ticketTypeId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), firstName: name, lastName: name, email }).strict())
       .min(1)

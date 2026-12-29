@@ -1,12 +1,15 @@
 // @ts-check
-// Public reads: the events list, order status for the "thank you" page and a
-// single ticket for the ticket/QR page. System context (AD-3): no user session.
+// Public reads: the events list, order status for the "thank you" page (and,
+// with the buyer's receipt key, its tax invoice link) and a single ticket for
+// the ticket/QR page. System context (AD-3): no user session.
 
 import { Hono } from 'hono';
 import { systemClient } from '../lib/supabase.js';
 import { json, UUID_RE } from '../lib/http.js';
 import { ApiError } from '../middleware/errors.js';
 import { FEW_LEFT, ticketTypeState } from '../lib/ticket-state.js';
+import { signLink } from '../lib/signed-link.js';
+import { checkReceiptKey } from '../lib/receipt-key.js';
 
 const notFound = () => new ApiError(404, 'NOT_FOUND', 'Not found');
 
@@ -131,6 +134,47 @@ routes.get('/orders/:id', async (c) => {
     200,
     { 'cache-control': 'no-store' }
   );
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/orders/:id/invoice?key= — the tax invoice link for the result page
+// (E02-REQ-49). Only the browser that paid holds the receipt key
+// (lib/receipt-key.js): the order id alone is known to every named delegate,
+// and the invoice carries the buyer's billing details. Without a valid key:
+// 403. With one: { status: 'ready', number, url, sizeBytes } where url is a
+// one-hour signed link, { status: 'pending' } while the PDF is not stored, or
+// { status: 'unavailable' } when the render was refused (it is never retried).
+// ---------------------------------------------------------------------------
+const RESULT_LINK_TTL_S = 60 * 60;
+
+routes.get('/orders/:id/invoice', async (c) => {
+  const id = c.req.param('id');
+  if (!UUID_RE.test(id)) throw notFound();
+  const orderId = id.toLowerCase();
+  if (!(await checkReceiptKey(c.env.LINK_SIGNING_SECRET, orderId, c.req.query('key')))) {
+    throw new ApiError(403, 'FORBIDDEN', 'This link is not valid.');
+  }
+  const supabase = systemClient(c.env);
+  const { data: docs, error } = await supabase
+    .from('documents')
+    .select('id, number, issued_at')
+    .eq('order_id', orderId)
+    .eq('kind', 'tax_invoice')
+    .order('issued_at');
+  if (error) throw error;
+  const doc = docs?.[0];
+  const noStore = { 'cache-control': 'no-store' };
+  if (!doc) return json({ status: 'pending' }, 200, noStore);
+  const { data: render, error: renderError } = await supabase
+    .from('document_renders')
+    .select('status, size_bytes')
+    .eq('document_id', doc.id)
+    .maybeSingle();
+  if (renderError) throw renderError;
+  if (render?.status === 'refused') return json({ status: 'unavailable' }, 200, noStore);
+  if (!render || render.status !== 'stored') return json({ status: 'pending' }, 200, noStore);
+  const url = await signLink(c.env.LINK_SIGNING_SECRET, { purpose: 'documents', id: doc.id, ttlSeconds: RESULT_LINK_TTL_S });
+  return json({ status: 'ready', number: doc.number, url, sizeBytes: render.size_bytes }, 200, noStore);
 });
 
 // ---------------------------------------------------------------------------

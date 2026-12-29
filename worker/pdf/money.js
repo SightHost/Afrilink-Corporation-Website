@@ -1,5 +1,4 @@
 // Money helpers for tax documents (AD-13: integer ZAR cents, VAT-inclusive prices).
-// SPIKE CODE (S3): not yet wired into the Worker.
 
 /** VAT contained in a VAT-inclusive amount: round(gross × rate / (10000 + rate)). */
 export function vatFromGross(grossCents, rateBp) {

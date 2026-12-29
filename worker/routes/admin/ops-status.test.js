@@ -53,6 +53,7 @@ describe('GET /api/admin/ops-status', () => {
     expect(r.json).toEqual({
       outbox: { pending: 1, stalePending: 0, oldestPendingAt: expect.any(String), failed: 0 },
       heartbeat: { job: 'outbox-drain', lastBeatAt: expect.any(String) },
+      refusedInvoices: [],
       warnings: [],
       checkedAt: expect.any(String),
     });
