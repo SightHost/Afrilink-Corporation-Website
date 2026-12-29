@@ -149,3 +149,20 @@ Status: built
 **Verification:** `npm run test:guards` 42/42 pass; `bash -n` clean on the three scripts (shellcheck clean per implementer); `@action-validator/cli` valid for `backup.yml` and `ci.yml`; `oxlint scripts` clean. Not run: any dump, upload, decrypt, restore or pgTAP-on-restore (no Docker, R2 or Supabase accounts here).
 
 **Residual risks:** first real restore may hit version differences between hosted and local internal schemas; every production deploy fails at the backup step until the backup settings exist; `data.sql` is read whole by the manifest helper (fine until hundreds of MB); open question of who holds the age private key remains Afrilink's.
+
+## Code Review
+
+### 2026-12-29
+
+> **Code review complete.** 1 `decision-needed`, 4 `patch`, 3 `defer`, 0 rejected.
+
+Level: medium (two-pass reviewers, 7 slices), mode change / sharded, cleanroom checkout of the story commit; every finding re-checked against the live tree at 6f33a87.
+
+- [ ] [Review][Patch] (decided 2026-12-29: rebuild the schema by replaying the repo migrations up to the manifest's `migration_version`, then load data) The backup cannot rebuild objects in the `auth` and `storage` schemas — `supabase db dump` excludes those schemas from `schema.sql` [scripts/backup.sh:85]. HEAD migrations create trigger `auth_users_sync_delegate_link` on `auth.users` [supabase/migrations/20261215010000_e01_delegates.sql:305] and a read policy on `storage.objects` [supabase/migrations/20261217000000_e02_documents.sql:171]. A restore comes up without delegate linking and without the storage read policy, and the drill's pgTAP step should fail (F0-REQ-28). Options: (1) restore the schema by replaying the repo migrations up to the manifest's `migration_version`, then load data; (2) keep `schema.sql` and add a second dump of project-owned triggers and policies in `auth` and `storage`; (3) keep a hand-maintained cross-schema SQL file that the drill and runbook apply. Recommended: 1 — migrations are the source of truth and need no second list to maintain.
+- [ ] [Review][Patch] Backup-time document check compares object names only, so a `SUPABASE_URL` that points at another project with the same paths passes; compare sizes from `storage.objects.metadata`, which the dump already holds (INV-16) [scripts/backup-manifest.mjs:359]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) `BACKUP_AGE_IDENTITY` and the R2 keys are set at job level in the `restore` job, so `npm ci` install scripts can read the key that decrypts every backup; scope them to the restore step [.github/workflows/backup.yml:97]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Runbook restores `storage.objects` rows for every bucket but files only for `documents`; it does not say `event-media` files must be re-uploaded, and `data.sql` "all rows" overstates (vault and migration history are excluded) [docs/BACKUPS.md:191]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) The repository is public, so GitHub disables the nightly `schedule` after 60 days without activity and sends no failure email; with the 30-day expiry every nightly copy would then be lost; add a "backup is recent" check to the runbook and correct the comment about who is emailed [.github/workflows/backup.yml:13]
+- [x] [Review][Defer] Roles, schema and data are three separate dumps and the nightly run is not serialised with `deploy-production`; a migration between dumps gives a backup that uploads but does not restore [scripts/backup.sh:83] — deferred: PLAUSIBLE (narrow window); a shared concurrency group with deploy-production removes it
+- [x] [Review][Defer] `npx supabase stop --no-backup` runs after the drill's EXIT trap deleted the `--workdir` project; a non-zero exit would turn a passed drill red [.github/workflows/backup.yml:112] — deferred: PLAUSIBLE; settle on one real restore run
+- [x] [Review][Defer] Loading hosted `auth`, `storage` and `cron` rows into the local stack, with exact row-count equality, has never been run [scripts/restore-drill.sh:117] — deferred: PLAUSIBLE; settle with one real drill (plan lists this as a residual risk)

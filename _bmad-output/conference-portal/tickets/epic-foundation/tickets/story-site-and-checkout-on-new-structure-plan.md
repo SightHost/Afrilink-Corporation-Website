@@ -188,3 +188,22 @@ Status: built
 **Verification:** `npx oxlint` exit 0 (no findings in worker/ or scripts/); `npm test` 3 files, 87 tests pass; `npm run guards` ok; `npm run test:guards` 15/15 pass; `npm run build` complete, no secret names in `dist/`; `wrangler deploy --dry-run --env staging|production` bundle and bind per-env vars; `write-secrets-file.mjs` with `SUPABASE_SECRET_KEY` unset exits 1 naming it.
 
 **Residual risks:** pgTAP suite and CI pgtap/deploy jobs never executed (no Docker or accounts); placeholders in `wrangler.jsonc` block deploys until filled; worker tests use compatibility date 2026-08-22 (pool's workerd); `wrangler dev` ignores undeclared `.dev.vars` keys such as `PAYFAST_IP_CHECK`.
+
+## Code Review
+
+### 2026-12-29
+
+> **Code review complete.** 1 `decision-needed`, 3 `patch`, 1 `defer`, 3 rejected.
+
+Level: medium (two-pass reviewers, 7 slices), mode change / sharded, cleanroom checkout of the story commit; every finding re-checked against the live tree at 6f33a87.
+
+- [ ] [Review][Patch] (decided 2026-12-29: add a first CI step that fails unless the `production` environment has required reviewers) Production approval gate fails open — `deploy-production` is gated only by `environment: production` [.github/workflows/ci.yml]. GitHub lists no `production` or `staging` environment for this repository today (only `github-pages`), and an environment that the first run creates has no required reviewers, so production would migrate and deploy unattended (F0-REQ-21). Options: (1) add a first step that reads the environment through the GitHub API and fails unless required reviewers are set; (2) keep the runbook step only; (3) make production a manual `workflow_dispatch`. Recommended: 1 — the gate then cannot be skipped by a missed setup step.
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) System-client guard hides real imports: the block-comment regex in `stripComments` treats `/*` inside a line comment (`// Only /api/* ...`) as a comment start and deletes code up to the next `*/`; at HEAD both imports of `worker/routes/admin/index.js`, `worker/middleware/access.js` and `worker/routes/not-implemented.js` are invisible to the guard; backtick dynamic imports are also not matched; no test covers either [scripts/check-system-client.mjs:55]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Documented first staging deploy cannot run: the guide and the config comment say to set `SITE_URL` after the first staging deploy, but the deploy job exits while `YOUR-WORKERS-SUBDOMAIN` is in `wrangler.jsonc` [docs/EVENTS_SETUP.md:184]
+- [ ] [Review][Patch] The "logs details without personal data" test cannot fail: the crash is forced with `SITE_URL: undefined`, whose message never holds personal data, so redaction in `onError` is untested [worker/index.test.js:712]
+- [x] [Review][Defer] An older run's pending production approval can redeploy an older Worker over a newer one (concurrency group serialises but does not order by commit) [.github/workflows/ci.yml] — deferred: PLAUSIBLE; settle with two queued runs on real Actions, approving the older one last
+
+Rejected:
+- Rejected ITN notice logged as plain text — fixed at HEAD (`worker/routes/payfast.js:34` uses the JSON `log()` helper).
+- Only one of two import guards ran in CI — fixed at HEAD (`package.json:12` chains `check-ui-guard.mjs` and `check-demo-mode.mjs`).
+- `env.SUPABASE_SERVICE_ROLE_KEY` assertion is vacuous — REFUTED: `worker/test/fake-backend.js:132` defines it.

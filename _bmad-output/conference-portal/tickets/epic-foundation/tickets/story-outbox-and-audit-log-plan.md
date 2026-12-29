@@ -201,3 +201,26 @@ Status: built
 **Verification:** `npm test` passes: Worker 9 files, 166 tests; UI 4 files, 82 tests. `npm run guards` is ok and `npm run test:guards` passes 53/53. `oxlint` exits 0. `npm run build` completes, `dist/admin/index.html` exists, and `dist/` contains no secret names. `wrangler deploy --dry-run` succeeds for `--env staging` and `--env production`. The parity test still matches the legacy ticket email byte for byte.
 
 **Residual risks:** pgTAP has not been executed (no Docker). Concurrent claiming across sessions is untested. The staging checks have not been run: a sandbox purchase delivering through the outbox, and killing the Worker mid-drain with no double send. `LINK_SIGNING_SECRET` must be added to both GitHub environments, or the next deploy fails. Until Access (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`) is configured, the console shows only the sign-in hint.
+
+## Code Review
+
+### 2026-12-29
+
+> **Code review complete.** 3 `decision-needed`, 3 `patch`, 3 `defer`, 3 rejected.
+
+Level: medium (two-pass reviewers, 7 slices), mode change / sharded, cleanroom checkout of the story commit; every finding re-checked against the live tree at 6f33a87.
+
+- [ ] [Review][Patch] (decided 2026-12-29: check the deadline before each send and add a release RPC that returns unsent rows to `pending` without using an attempt) A slow Resend can leave claimed rows leased and unsent — The drain sizes a batch by the 550 ms pace only and the send loop never re-checks the deadline [worker/jobs/outbox.js:104-115]; a kick claims up to 10 rows in a 20 s budget with a 10 s send timeout, so the runtime can cut it off with rows `sending` for the 5-minute lease and one attempt used. At HEAD `kickAfterPayment` spends up to 8 s on invoices first. Options: (1) check the deadline before each send and add a release RPC that returns unsent rows to `pending` without using an attempt; (2) size the batch by pace plus send timeout; (3) accept the 5-minute delay. Recommended: 1 — keeps throughput and removes the stranded lease.
+- [ ] [Review][Patch] (decided 2026-12-29: refuse truncate on the protected tables in a new migration) `TRUNCATE` on `orders` or `tickets` writes no audit row (F0-REQ-13) — The manual-edit triggers are row-level [supabase/migrations/20261214010000_f0_audit.sql:162]; later tables `consents` and `documents` refuse truncate instead. Options: (1) refuse truncate on the protected tables, as `documents` does; (2) add a statement-level trigger that writes one audit row; (3) accept. Recommended: 1 — same rule as the later tables, in a new migration.
+- [x] [Review][Decision] (resolved 2026-12-29: keep 8 attempts in all; requirement wording to be changed in the epic ticket, PRD OQ-16; no code change) F0-REQ-09 "retry up to 8 times" is implemented as 8 attempts in total — `mark_outbox_failed` fails the row on the 8th attempt [supabase/migrations/20261214020000_f0_outbox.sql:228]; tests and docs pin that reading, the requirement text does not. Options: (1) keep 8 attempts and reword the requirement; (2) allow 9 attempts. Recommended: 1 — code, tests and docs already agree.
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) `README.md` "Required GitHub setup" omits `LINK_SIGNING_SECRET`, which the deploy now requires [README.md:30]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Kick runs log as `job: 'outbox-drain'` while their heartbeat is `outbox-kick`, so kick and cron failures cannot be told apart [worker/jobs/outbox.js:52]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Ops status is fetched once on mount, so an open console tab never shows a warning that appears later (F0-REQ-27) [src/apps/console/OpsStatus.jsx:40]
+- [x] [Review][Defer] `claim_outbox` can claim more than `p_batch` rows if the planner rescans the `LIMIT ... FOR UPDATE SKIP LOCKED` subquery [supabase/migrations/20261214020000_f0_outbox.sql:172] — deferred: PLAUSIBLE; settle with EXPLAIN (ANALYZE) on a realistic backlog with a concurrent claim; a materialized CTE removes the question
+- [x] [Review][Defer] With Access at the edge, an expired session answers the ops-status request with a cross-origin 302, so the panel shows the generic error, not the sign-in hint [src/apps/console/OpsStatus.jsx:50] — deferred: PLAUSIBLE; settle in a browser against a real Access application
+- [x] [Review][Defer] `scheduled` is exported both as a named function and on the default object; nothing proves the cron fires in workerd [worker/index.js:79] — deferred: PLAUSIBLE; settle with `wrangler dev --test-scheduled` or one cron tick on staging
+
+Rejected:
+- `record_heartbeat` writes no audit row — settled in prior review (plan Review Triage Log: deliberate exception for liveness telemetry).
+- `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are empty, so ops status answers 401 — documented fail-closed configuration (docs/EVENTS_SETUP.md Step 8), not a code defect.
+- Comment "Triggers are not inherited" in `wrangler.jsonc` may be wrong — low-impact PLAUSIBLE; repeating the key is harmless.

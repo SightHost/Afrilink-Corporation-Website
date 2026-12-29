@@ -185,3 +185,33 @@ Status: built
   - The organogram's subsidiary boxes now use navy text.
 - Remaining contrast failures in this area are left as they are: `text-emerald-400` on cream in DocPreviewModal, and white icons on orange tiles.
 - DocPreviewModal and LegalModal now close on a backdrop click. Opening the legal modal from BookingModal stacks two dialogs; this has not been exercised in a browser.
+
+## Code Review
+
+### 2026-12-29
+
+> **Code review complete.** 2 `decision-needed`, 12 `patch`, 2 `defer`, 2 rejected.
+
+Level: medium (two-pass reviewers, 7 slices), mode change / sharded, cleanroom checkout of the story commit; every finding re-checked against the live tree at 6f33a87.
+
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) (decided 2026-12-29: add `noindex` meta and an `X-Robots-Tag: noindex` header on the shells) Portal shells are indexable and answer 200 for every URL under `/account`, `/admin` and `/checkin` — `serveShell` [worker/routes/shells.js:28] returns the shell for any non-asset path, and the shell pages carry the corporate metadata with no `noindex`. Options: (1) add `noindex` meta and an `X-Robots-Tag: noindex` header on the shells; (2) option 1 plus 404 for unknown file-like paths; (3) leave as is. Recommended: 1 — small, and it keeps client-side routing intact.
+- [ ] [Review][Patch] (decided 2026-12-29: navy icons on orange tiles, PRD INV-14 and OQ-17) White icons on orange tiles [src/views/GovernanceBbeePage.jsx:70] [src/views/InvestmentsPage.jsx:146]
+- [ ] [Review][Patch] (decided 2026-12-29: navy text on the orange footer, PRD INV-14 and OQ-17) [Spec conflict] Footer link-buttons keep white text on the orange footer (2.92:1 per `src/index.css:122`) — F0-REQ-16 and INV-14 bind, but the plan keeps this as an open brand decision [src/components/Footer.jsx:43]. Options: (1) navy text on the orange footer; (2) darker footer fill; (3) accept and record a brand exception to INV-14. Recommended: 1 — matches the navy-on-orange rule already applied to buttons and badges.
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Raw-element guard fails open: `checkUiGuard` catches any `walk()` error and returns no problems, so CI prints ok [scripts/check-ui-guard.mjs:60]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) `TextInput variant="plain"` removes the focus indicator with no replacement; the quick search box uses it [src/ui/primitives/Field.jsx:108]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) `Button` `loading` sets no `aria-busy`, and in the `href` branch a loading link still navigates, against its JSDoc and EXPERIENCE.md [src/ui/primitives/Button.jsx:147]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) `Select` shows no invalid border: `data-[invalid]` classes sit on the trigger button, but React Aria sets `data-invalid` on the Select root [src/ui/primitives/Field.jsx:153]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) `DateField` passes `isDateUnavailable` through `...rest`, so the callback receives a `CalendarDate`, not the documented 'YYYY-MM-DD' string [src/ui/dates/DateControls.jsx:99]
+- [ ] [Review][Patch] `DateTimePicker` with `name` submits `2027-03-14T09:00:00+02:00[Africa/Johannesburg]` in a native form post, not a UTC-convertible ISO value (F0-REQ-17); latent, no caller passes `name` [src/ui/dates/DateControls.jsx:158]
+- [ ] [Review][Patch] Click-only `Card`/`div` controls are not keyboard-operable (INV-14); Quick Search results cannot be reached inside the focus-trapped dialog [src/components/QuickSearchModal.jsx:116]
+- [ ] [Review][Patch] Migrated interactive views have no test: ContactPage, QuickSearchModal, EventGalleryModal, EventsPage [vitest.ui.config.js:12]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Lightbox close button on a black surface keeps the navy focus ring (missing `outline-focus-ring-inverse`) [src/views/AboutGalleryPage.jsx:139]
+- [ ] [Review][Patch] `Card` `as` accepts any element, so `<Card as="button">` bypasses the guard; EXPERIENCE.md limits it to article, section, div [src/ui/primitives/Card.jsx:28]
+- [ ] [Review][Patch] Orange glass buttons hand-write `btn-glass btn-glass-orange` on `variant="plain"` where the `glass-orange` variant exists (CookieBanner, LegalModal, DocPreviewModal, GovernanceDocCard, AfricaMap) [src/components/CookieBanner.jsx:37]
+- [x] [Review][Patch] (applied 2026-12-29, uncommitted) Stale header comment: the Worker also serves the three portal shells [wrangler.jsonc:2]
+- [x] [Review][Defer] Focused empty date segment probably renders #5A5E6E on #040922 (about 3.05:1) [src/ui/dates/DateControls.jsx:34] — deferred: PLAUSIBLE; settle in a browser or the compiled CSS on a focused empty segment
+- [x] [Review][Defer] Targets below the 44px floor: Radio rows, Alert dismiss (24px), Select options (40px); date pickers about 62px tall [src/ui/primitives/Field.jsx:234] — deferred: PLAUSIBLE; settle with a browser layout check
+
+Rejected:
+- BookingModal look changed beyond contrast fixes — the file no longer exists at HEAD (replaced by `src/views/EventCheckoutPage.jsx`).
+- GroupOrganogram raw button-styled anchors — gone at HEAD.

@@ -2,10 +2,10 @@
 title: "Afrilink Conference Portal"
 template: prd
 label: "Initiative PRD"
-version: 1.7.0
+version: 1.7.1
 status: draft
 created: "2026-12-08"
-updated: "2026-12-14"
+updated: "2026-12-29"
 sources:
   - docs/EVENTS_SETUP.md
   - supabase/events-schema.sql
@@ -18,6 +18,8 @@ sources:
   - _bmad-output/conference-portal/research/competitive-scan.md
   - _bmad-output/conference-portal/arch-spine-conference-portal/arch-spine-conference-portal.md
   - _bmad-output/conference-portal/ux-system-conference-portal/ux-system-conference-portal.md
+  - _bmad-output/conference-portal/tickets/epic-foundation/tickets/story-outbox-and-audit-log-plan.md
+  - _bmad-output/conference-portal/tickets/epic-foundation/tickets/story-shared-component-library-plan.md
 ---
 # Afrilink Conference Portal
 
@@ -174,7 +176,7 @@ The cut is Afrilink's call once the date is known.
 - **INV-11 — Audit trail:** The portal shall record the actor, time and change for every refund, manual payment, role change and ticket reassignment.
 - **INV-12 — Invoice numbering:** The portal shall number tax invoices and credit notes in one unbroken sequence. Pro-forma invoices are not tax documents and use their own series, where gaps are allowed.
 - **INV-13 — Universal components:** Every page, on the portal and the existing corporate site, shall build its buttons, cards, form fields and date pickers from one shared component library. [ASSUMPTION: the corporate site is included, as the architecture assumes.]
-- **INV-14 — Accessibility:** Every page shall meet WCAG 2.2 AA, including text contrast on Afrilink orange, and shall never show status by colour alone.
+- **INV-14 — Accessibility:** Every page, the corporate site's pages included, shall meet WCAG 2.2 AA and shall never show status by colour alone. Text and icons on Afrilink orange shall be navy, never white; this includes the site footer and icon tiles.
 - **INV-15 — South African time:** The portal shall show and edit every date and time in South African time (SAST, `en-ZA` formats), and store it in UTC.
 - **INV-16 — Tax documents never change:** The portal shall never alter an issued tax invoice or credit note. Corrections are made with a credit note, and anonymising a delegate shall not alter them.
 - **INV-17 — Money in cents, prices include VAT:** The portal shall store money as whole ZAR cents, and every advertised price shall include 15% VAT and PayFast's fees, with no booking fee added.
@@ -442,7 +444,7 @@ Saved for this epic:
 
 ### F0: Foundation
 - **Owns:** the enablers every epic shares; no capability of its own.
-- **Delivers:** a migrations baseline from today's SQL file, staging and production environments with new Supabase keys on the Free plan, the API refactor that keeps existing routes working, one error format, the email outbox, the audit log, nightly encrypted backups, the shared component library with its build check, the app shells for account, console and check-in, and CI.
+- **Delivers:** a migrations baseline from today's SQL file, staging and production environments with new Supabase keys on the Free plan, the API refactor that keeps existing routes working, one error format, the email outbox (a failed send gets up to 8 attempts in all), the audit log, nightly encrypted backups, the shared component library with its build check, the app shells for account, console and check-in, and CI.
 - **Done when:** the existing site and checkout run on the new structure in staging and production, and a backup restores cleanly.
 - **Moves:** none directly; it unblocks every OKR.
 - **Needs:** spikes S1 to S4 (sign-in, PayFast, PDF invoices, QR scanning) from the architecture spine.
@@ -472,6 +474,8 @@ Saved for this epic:
 | **OQ-13 — Existing tickets at the door** | Tickets sold today carry only the buyer's name. Does the `OQ-10` migration name each one, or do check-in staff record names at the door (`INV-4`)? | `E01` / `E05` | Before `E05` ships |
 | **OQ-14 — Multi-day events** | Does a ticket admit once per day or once per event (`INV-5`)? | `E05`, with the event team | Before `E05` starts |
 | **OQ-15 — Enforcing roles** | Does the Worker query Supabase with the signed-in user's token so row-level security applies (`INV-7`), or does it enforce roles itself with the service-role key? **Settled:** the user's token, with RLS and per-function caller checks (architecture AD-2, AD-3, AD-27); spike S1 confirms. | `E01`, with the architect | During `E01` |
+| **OQ-16 — Email send attempts** | Does "retry up to 8 times" mean 8 or 9 attempts? **Settled 2026-12-29:** 8 attempts in all, the first send plus 7 retries, as built. The Foundation ticket's outbox requirement is reworded to match; no code change. | Afrilink, after the Foundation code review | Before `F0` closes |
+| **OQ-17 — White on orange** | Do the corporate site footer and the icon tiles keep white on orange (2.92:1)? **Settled 2026-12-29:** no. Footer text and links turn navy on the same orange fill (6.74:1), under `INV-14`. Icons on orange tiles follow the same navy rule. | Afrilink, after the Foundation code review | Before `F0` closes |
 
 **Risks to the whole initiative:**
 
