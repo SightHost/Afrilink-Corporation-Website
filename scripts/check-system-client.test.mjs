@@ -121,6 +121,21 @@ test('ignores imports in comments', () => {
   }
 });
 
+test('sees imports that follow a "/*" inside a line comment or a string', () => {
+  assertFails(
+    { 'worker/routes/me.js': `// Only /api/* requests reach this code\nimport { systemClient } from '../lib/supabase.js';\n/** doc */\nexport default systemClient;\n` },
+    /worker\/routes\/me\.js/,
+  );
+  assertFails(
+    { 'worker/routes/me.js': `const glob = '/api/*';\nimport { systemClient } from '../lib/supabase.js';\n/** doc */\nexport default [glob, systemClient];\n` },
+    /worker\/routes\/me\.js/,
+  );
+});
+
+test('sees a dynamic import written with a template literal', () => {
+  assertFails({ 'worker/routes/me.js': 'export const load = () => import(`../jobs/outbox.js`);\n' }, /worker\/routes\/me\.js: imports worker\/jobs\/outbox\.js/);
+});
+
 test('fails when a worker file mentions SUPABASE_SERVICE_ROLE_KEY', () => {
   assertFails({ 'worker/payfast.js': `export const k = (env) => env.SUPABASE_SERVICE_ROLE_KEY;\n` }, /worker\/payfast\.js: mentions the legacy key SUPABASE_SERVICE_ROLE_KEY/);
 });

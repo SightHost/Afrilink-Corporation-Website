@@ -120,6 +120,16 @@ test('several findings on one line are all reported', () => {
   ]);
 });
 
+test('a repository with no readable src/ fails, it does not pass', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ui-guard-'));
+  try {
+    assert.throws(() => checkUiGuard(root));
+    assert.notEqual(spawnSync(process.execPath, [SCRIPT, root], { encoding: 'utf8' }).status, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the real repository passes', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   assert.deepEqual(checkUiGuard(root), []);

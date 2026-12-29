@@ -181,8 +181,10 @@ only after someone approves it in GitHub.
    - `env.staging.vars`: staging `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
    - `env.production.vars`: production `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
      Leave `PAYFAST_MODE` as `"sandbox"` for now.
-   - After the first staging deploy, set `env.staging.vars.SITE_URL` to the workers.dev address
-     wrangler prints (`https://afrilink-corporation-staging.<your-subdomain>.workers.dev`).
+   - `env.staging.vars.SITE_URL`: `https://afrilink-corporation-staging.<your-subdomain>.workers.dev`.
+     Set it before the first staging deploy, because the deploy job refuses to run while the
+     placeholder is there. Your subdomain is in the Cloudflare dashboard under
+     **Workers & Pages → Overview → Subdomain**.
    - `TURNSTILE_SITE_KEY` in each environment's `vars`: the Turnstile site key from
      [Sign-in, roles and the first admin](#sign-in-roles-and-the-first-admin), item 1.
 2. Cloudflare → My Profile → API Tokens → Create Token → **Edit Cloudflare Workers** template,

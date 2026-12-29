@@ -10,7 +10,9 @@
 #   same scripts/backup.sh (kind `pre-migration`) as a step.
 # - workflow_call lets another workflow run a backup (call it with `secrets: inherit`).
 #
-# Any failed step fails the run, and GitHub emails the owner (F0-REQ-24).
+# Any failed step fails the run (F0-REQ-24). GitHub emails whoever last changed
+# the cron line, and stops the schedule after 60 days with no repository
+# activity; docs/BACKUPS.md says how to check the backup is recent.
 #
 # Settings (exact names in docs/BACKUPS.md):
 #   environment `backup`  (deployment branch main): secrets SUPABASE_DB_URL,
@@ -94,12 +96,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: restore
     timeout-minutes: 60
-    env:
-      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
-      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
-      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      RESTORE_KEY: ${{ inputs.key }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -108,6 +104,13 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Restore the backup into a local stack and check it
+        # Secrets on this step only, so `npm ci` install scripts never see the key
+        env:
+          BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RESTORE_KEY: ${{ inputs.key }}
         run: bash scripts/restore-drill.sh "$RESTORE_KEY"
       - name: Stop the local Supabase stack
         if: always()

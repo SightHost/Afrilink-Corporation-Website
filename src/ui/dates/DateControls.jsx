@@ -96,7 +96,7 @@ function CalendarPopover() {
  * Typed date with no popover (dense filters). Value 'YYYY-MM-DD'.
  * @param {DateProps} props
  */
-export function DateField({ value, onChange, label, hint, error, minValue, maxValue, className, ...rest }) {
+export function DateField({ value, onChange, label, hint, error, minValue, maxValue, isDateUnavailable, className, ...rest }) {
   return (
     <I18nProvider locale={LOCALE}>
       <RACDateField
@@ -106,6 +106,7 @@ export function DateField({ value, onChange, label, hint, error, minValue, maxVa
         placeholderValue={today(SAST)}
         minValue={isoToCalendarDate(minValue) ?? undefined}
         maxValue={isoToCalendarDate(maxValue) ?? undefined}
+        isDateUnavailable={isDateUnavailable ? (d) => isDateUnavailable(/** @type {string} */ (calendarDateToIso(d))) : undefined}
         isInvalid={error ? true : undefined}
         {...rest}
       >

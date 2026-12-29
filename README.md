@@ -27,7 +27,7 @@ There are two environments, each with its own Worker and Supabase project:
 | `production` | `afrilink-corporation` on afrilinkcorp.co.za | after staging, once a reviewer approves the `production` environment in GitHub |
 
 - **CI (`.github/workflows/ci.yml`):** every pull request and push to `main` runs `npm run lint`, `npm test` (Worker tests), `npm run guards` and the pgTAP database tests. On `main` it then applies the Supabase migrations and deploys staging, then production.
-- **Required GitHub setup:** environments `staging` and `production` (give `production` required reviewers), each with the secrets `CLOUDFLARE_API_TOKEN`, `SUPABASE_DB_URL`, `SUPABASE_SECRET_KEY`, `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` and `RESEND_API_KEY`. See `docs/EVENTS_SETUP.md`.
+- **Required GitHub setup:** environments `staging` and `production` (give `production` required reviewers), each with the secrets `CLOUDFLARE_API_TOKEN`, `SUPABASE_DB_URL`, `SUPABASE_SECRET_KEY`, `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `RESEND_API_KEY` and `LINK_SIGNING_SECRET`. See `docs/EVENTS_SETUP.md`.
 - **From your machine (emergency only):** `npx wrangler login` once, then `npm run deploy:staging` or `npm run deploy:production`. A bare `npx wrangler deploy` is refused on purpose: the top-level config is for local development only.
 - **Database changes:** add a migration with `npx supabase migration new <name>` under `supabase/migrations/`; never edit the schema in the Supabase dashboard.
 

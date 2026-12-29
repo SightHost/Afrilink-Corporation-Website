@@ -105,7 +105,7 @@ export function TextInput({ label, hint, error, placeholder, variant = 'default'
   return (
     <TextField className={className} isInvalid={error ? true : undefined} {...rest}>
       <FieldParts label={label} hint={hint} error={error} labelClassName={labelClassName}>
-        <RACInput ref={inputRef} placeholder={placeholder} className={variant === 'plain' ? cn('outline-none', inputClassName) : cn(inputClass, inputClassName)} />
+        <RACInput ref={inputRef} placeholder={placeholder} className={variant === 'plain' ? cn('outline-none data-[focus-visible]:outline data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus-ring', inputClassName) : cn(inputClass, inputClassName)} />
       </FieldParts>
     </TextField>
   );
@@ -150,7 +150,7 @@ export function Select({ label, hint, error, options, value, onChange, placehold
       {...rest}
     >
       <FieldParts label={label} hint={hint} error={error} labelClassName={labelClassName}>
-        <RACButton className={cn(inputClass, 'flex items-center justify-between gap-2 text-left cursor-pointer data-[focus-visible]:outline data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus-ring', triggerClassName)}>
+        <RACButton className={cn(inputClass, 'group-data-[invalid]:border-2 group-data-[invalid]:border-status-danger-fg flex items-center justify-between gap-2 text-left cursor-pointer data-[focus-visible]:outline data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus-ring', triggerClassName)}>
           <SelectValue className="truncate data-[placeholder]:text-text-muted" />
           <ChevronDown aria-hidden="true" className="w-4 h-4 shrink-0 text-text-muted" />
         </RACButton>

@@ -67,7 +67,7 @@ const iconOnlySizes = { sm: 'w-9 h-9 p-0', md: 'w-11 h-11 p-0', lg: 'w-[52px] h-
  * @typedef {object} ButtonProps
  * @property {ButtonVariant} [variant] default 'primary'
  * @property {'sm' | 'md' | 'lg' | 'xl'} [size] default 'md' ('plain' gets no size classes unless given)
- * @property {boolean} [loading] spinner, keeps width, aria-busy, blocks presses
+ * @property {boolean} [loading] spinner, aria-busy, blocks presses (a loading link is disabled)
  * @property {boolean} [iconOnly] square button; requires aria-label
  * @property {React.ReactNode} [leadingIcon]
  * @property {React.ReactNode} [trailingIcon] forward navigation only
@@ -116,11 +116,14 @@ export function Button({
       if (el) {
         if (title) el.setAttribute('title', title);
         else el.removeAttribute('title');
+        // React Aria also drops aria-busy; a loading button says it is busy.
+        if (loading) el.setAttribute('aria-busy', 'true');
+        else el.removeAttribute('aria-busy');
       }
       if (typeof ref === 'function') ref(el);
       else if (ref) /** @type {React.MutableRefObject<any>} */ (ref).current = el;
     },
-    [ref, title],
+    [ref, title, loading],
   );
   if (iconOnly && !rest['aria-label'] && !rest['aria-labelledby']) {
     const msg = 'src/ui Button: iconOnly buttons need an aria-label.';
@@ -152,7 +155,7 @@ export function Button({
 
   if (href) {
     return (
-      <RACLink ref={mergedRef} href={href} onPress={press} isDisabled={isDisabled ?? disabled} className={classes} {...rest}>
+      <RACLink ref={mergedRef} href={href} onPress={press} isDisabled={(isDisabled ?? disabled) || loading} className={classes} {...rest}>
         {content}
       </RACLink>
     );

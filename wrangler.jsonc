@@ -1,5 +1,6 @@
 // Cloudflare Workers config: serves the static Astro build from dist/, plus a
-// small Worker (worker/index.js) that handles the Events API under /api/*.
+// small Worker (worker/index.js) that handles the Events API under /api/* and
+// serves the portal app shells under /account, /admin and /checkin.
 // https://developers.cloudflare.com/workers/static-assets/
 //
 // Environments (AD-25):
@@ -118,7 +119,8 @@
       // Staging runs on https://afrilink-corporation-staging.<account-subdomain>.workers.dev
       "workers_dev": true,
       "vars": {
-        // Set to the workers.dev URL wrangler prints after the first staging deploy
+        // Set before the first staging deploy (CI refuses the placeholder). Your subdomain
+        // is in the Cloudflare dashboard: Workers & Pages → Overview → Subdomain.
         "SITE_URL": "https://afrilink-corporation-staging.YOUR-WORKERS-SUBDOMAIN.workers.dev",
         // Staging always uses the PayFast sandbox
         "PAYFAST_MODE": "sandbox",

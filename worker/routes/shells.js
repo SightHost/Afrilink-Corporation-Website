@@ -3,7 +3,8 @@
 // sends /account, /admin and /checkin (and everything under them) here. A real
 // static asset under those paths is served as itself; any other GET or HEAD
 // gets the app's prerendered shell (/<prefix>/index.html) with status 200, so
-// client-side deep links work. Asset URLs in Astro output are root-absolute,
+// client-side deep links work; that response carries `X-Robots-Tag: noindex`
+// (the shell pages also carry a robots meta tag). Asset URLs in Astro output are root-absolute,
 // so the shell resolves its scripts and styles from any depth.
 
 import { Hono } from 'hono';
@@ -29,7 +30,10 @@ async function serveShell(c) {
   // A revalidating reload (If-None-Match) gets the shell's 304 as-is.
   if (shell.status === 304) return shell;
   if (!shell.ok) return asset;
-  return new Response(shell.body, { status: 200, headers: shell.headers });
+  // Any path under a prefix answers with the shell: keep that URL space out of search results.
+  const shellHeaders = new Headers(shell.headers);
+  shellHeaders.set('x-robots-tag', 'noindex');
+  return new Response(shell.body, { status: 200, headers: shellHeaders });
 }
 
 for (const prefix of APP_PREFIXES) {

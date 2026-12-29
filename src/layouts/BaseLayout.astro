@@ -3,10 +3,12 @@ import '../index.css';
 
 interface Props {
   title?: string;
+  /** Portal app shells: keep them out of search results */
+  noindex?: boolean;
 }
 
 const siteTitle = 'Afrilink Corp';
-const { title } = Astro.props;
+const { title, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} | ${siteTitle}` : siteTitle;
 // Favicons live in public/; prefix with the base path so they resolve on GitHub Pages too
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -34,6 +36,7 @@ const orgSchema = {
 <html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href={`${base}favicon.ico`} sizes="48x48" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="icon" type="image/png" sizes="32x32" href={`${base}favicon-32x32.png`} />

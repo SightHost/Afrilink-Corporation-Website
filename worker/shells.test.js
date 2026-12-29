@@ -56,6 +56,11 @@ describe('portal deep links (F0-REQ-18)', () => {
     expect(text).toContain(title);
   });
 
+  it('marks the shell served for a deep link noindex', async () => {
+    const { res } = await get('/admin/events/123');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+  });
+
   it('HEAD on a deep link answers 200 like GET', async () => {
     const { res } = await get('/admin/events/123', 'HEAD');
     expect(res.status).toBe(200);

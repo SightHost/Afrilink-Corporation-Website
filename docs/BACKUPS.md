@@ -22,6 +22,13 @@ re-save it in a small commit of their own), and keep **Settings → Notification
 failed workflows** turned on. If the pre-migration backup fails, the production migration
 and deploy do not run.
 
+**Check that the backup is recent.** This repository is public, and GitHub switches off
+scheduled workflows in a public repository after 60 days with no repository activity. It
+sends no failure email for that, and `nightly/` copies expire after 30 days, so a silent
+stop would in time leave no nightly backup at all. Once a week, open **Actions → Backups**
+and confirm the last scheduled run is from the past day. If GitHub shows "This scheduled
+workflow is disabled", press **Enable workflow** and run a `nightly` backup by hand.
+
 Each backup is one object in the bucket `afrilink-portal-backups`:
 
 ```
@@ -36,7 +43,7 @@ The time in the name is UTC. Inside (after decryption) is a `.tar.gz` holding:
 |---|---|
 | `roles.sql` | custom database roles (`supabase db dump --role-only`) |
 | `schema.sql` | schema of `public` and other app schemas (`supabase db dump`) |
-| `data.sql` | all rows, including `auth`, `storage` and `cron` (`supabase db dump --data-only --use-copy`) |
+| `data.sql` | rows of the app tables and of `auth`, `storage` and `cron`; not `vault` or the migration history (`supabase db dump --data-only --use-copy`) |
 | `documents/` | every file of the private `documents` bucket, byte for byte, same paths as in storage |
 | `manifest.json` | kind, time, git commit, `migration_version` (production's last applied migration, read-only from `supabase_migrations.schema_migrations`), row count per table, documents summary (`bucket_present`, `files`, `bytes`; an empty or missing bucket gives `bucket_present: false`) |
 
@@ -188,7 +195,10 @@ then point the Worker at it; restoring over a live database overwrites newer dat
      -f backup/roles.sql -f backup/schema.sql \
      -c 'SET session_replication_role = replica' -f backup/data.sql
    ```
-   The data includes `storage.buckets` and `storage.objects` rows, but not the files.
+   The data includes `storage.buckets` and `storage.objects` rows for every bucket, but not the
+   files. The backup holds files for the `documents` bucket only (step 4). Files of other
+   buckets, such as `event-media` (event covers and galleries), are not in the backup: upload
+   them again from their originals, with upsert, or their rows point at nothing.
 4. Upload the files under `backup/documents/` into the new project's `documents` bucket with
    the same paths. Step 3 already restored their `storage.objects` rows, so a plain upload
    fails with "already exists": upload with **upsert**. From the repo root (after `npm ci`),

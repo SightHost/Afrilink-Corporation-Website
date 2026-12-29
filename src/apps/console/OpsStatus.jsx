@@ -27,6 +27,9 @@ import { formatSast, OPS_STATUS_PATH } from './opsStatusFormat.js';
  *   | { state: 'ready', data: OpsStatusData }} OpsState
  */
 
+/** The jobs beat every minute; the panel re-reads at the same pace. */
+const REFRESH_MS = 60_000;
+
 /**
  * @param {{ fetchImpl?: typeof fetch, getAccessToken?: () => Promise<string | null> }} [props]
  *   injectable for tests; inside the console the session comes from AuthProvider
@@ -41,18 +44,23 @@ export default function OpsStatus({ fetchImpl, getAccessToken } = {}) {
     // The GitHub Pages preview has no Worker (PortalShell hides this panel there)
     if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) return undefined;
     let live = true;
-    apiFetch(OPS_STATUS_PATH, {}, { fetchImpl, ...(tokenGetter ? { getAccessToken: tokenGetter } : {}) })
-      .then((data) => {
-        if (live) setStatus({ state: 'ready', data });
-      })
-      .catch((err) => {
-        if (!live) return;
-        if (err instanceof ApiError && err.status === 403) setStatus({ state: 'forbidden' });
-        else if (err instanceof ApiError && err.status === 401) setStatus({ state: 'unauthorized' });
-        else setStatus({ state: 'error' });
-      });
+    const load = () =>
+      apiFetch(OPS_STATUS_PATH, {}, { fetchImpl, ...(tokenGetter ? { getAccessToken: tokenGetter } : {}) })
+        .then((data) => {
+          if (live) setStatus({ state: 'ready', data });
+        })
+        .catch((err) => {
+          if (!live) return;
+          if (err instanceof ApiError && err.status === 403) setStatus({ state: 'forbidden' });
+          else if (err instanceof ApiError && err.status === 401) setStatus({ state: 'unauthorized' });
+          else setStatus({ state: 'error' });
+        });
+    load();
+    // Refresh while the tab stays open, so a warning that appears later is shown (F0-REQ-27)
+    const timer = setInterval(load, REFRESH_MS);
     return () => {
       live = false;
+      clearInterval(timer);
     };
   }, [fetchImpl, tokenGetter]);
 

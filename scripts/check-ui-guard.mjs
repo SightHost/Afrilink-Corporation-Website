@@ -56,13 +56,8 @@ export function findRawElements(src) {
  * @returns {string[]} one `path:line element` per finding
  */
 export function checkUiGuard(root) {
-  const srcDir = join(root, 'src');
-  let files;
-  try {
-    files = walk(srcDir);
-  } catch {
-    return [];
-  }
+  // No catch: a missing or unreadable src/ must fail the build, not pass it.
+  const files = walk(join(root, 'src'));
   /** @type {string[]} */
   const problems = [];
   for (const full of files) {

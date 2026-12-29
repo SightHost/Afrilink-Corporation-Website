@@ -89,7 +89,7 @@ export default function QuickSearchModal({ isOpen, onClose, onNavigate }) {
             onChange={(value) => setQuery(value)}
             placeholder="Search investments, mining rights, B-BBEE, CEO profile, compliance..."
             className="w-full"
-            inputClassName="w-full bg-transparent text-afrilink-fg placeholder-afrilink-navy-60 text-base focus:outline-none"
+            inputClassName="w-full bg-transparent text-afrilink-fg placeholder-afrilink-navy-60 text-base"
           />
           {query && (
             <Button variant="plain" onPress={() => setQuery('')} className="text-afrilink-fg-60 hover:text-afrilink-fg p-1" aria-label="Clear search">

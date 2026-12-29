@@ -48,10 +48,6 @@ export const DRAIN_DEFAULTS = Object.freeze({
 /** @param {number} ms */
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** @param {Record<string, unknown>} fields one-line JSON log; ids and codes only */
-const log = (fields) => console.log(JSON.stringify({ job: DRAIN_JOB, ...fields }));
-/** @param {Record<string, unknown>} fields */
-const logError = (fields) => console.error(JSON.stringify({ job: DRAIN_JOB, ...fields }));
 
 /** @param {unknown} err */
 const errorMessage = (err) =>
@@ -67,6 +63,11 @@ export async function drainOutbox(env, opts = {}) {
   const { batchSize, paceMs, deadlineMs } = { ...DRAIN_DEFAULTS, ...opts };
   const sleep = opts.sleep ?? defaultSleep;
   const job = opts.job ?? DRAIN_JOB;
+  // One-line JSON logs, ids and codes only, under the run's own job name (cron or kick)
+  /** @param {Record<string, unknown>} fields */
+  const log = (fields) => console.log(JSON.stringify({ job, ...fields }));
+  /** @param {Record<string, unknown>} fields */
+  const logError = (fields) => console.error(JSON.stringify({ job, ...fields }));
   const deadline = Date.now() + deadlineMs;
   /** @type {DrainSummary} */
   const summary = { claimed: 0, sent: 0, retried: 0, failed: 0, unmarked: 0, skipped: null };

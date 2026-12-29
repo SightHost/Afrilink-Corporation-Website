@@ -52,7 +52,39 @@ function walk(dir) {
 
 /** Remove comments so commented-out imports and notes do not count. */
 function stripComments(/** @type {string} */ src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+  // One pass, so `/*` inside a line comment or a string never opens a block
+  // comment (a regex did, and hid the imports that followed).
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    const d = src[i + 1];
+    if (c === '/' && d === '/') {
+      while (i < n && src[i] !== '\n') i++;
+    } else if (c === '/' && d === '*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end < 0 ? n : end + 2;
+      out += ' ';
+    } else if (c === '"' || c === "'" || c === '`') {
+      out += c;
+      i++;
+      while (i < n && src[i] !== c) {
+        // An unterminated ' or " ends at the line break (a quote inside a regex literal)
+        if (c !== '`' && src[i] === '\n') break;
+        if (src[i] === '\\' && i + 1 < n) out += src[i++];
+        out += src[i++];
+      }
+      if (i < n && src[i] === c) {
+        out += c;
+        i++;
+      }
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
 }
 
 /**
@@ -70,7 +102,7 @@ export function parseImports(src) {
   for (const m of code.matchAll(/\bimport\s*['"]([^'"]+)['"]/g)) {
     found.push({ kind: 'import', clause: '', specifier: m[1] });
   }
-  for (const m of code.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+  for (const m of code.matchAll(/\bimport\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g)) {
     found.push({ kind: 'dynamic', clause: '*', specifier: m[1] });
   }
   return found;

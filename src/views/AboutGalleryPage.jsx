@@ -139,7 +139,7 @@ export default function AboutGalleryPage({ onNavigate }) {
                 variant="plain"
                 aria-label="Close"
                 onPress={() => setActiveModalItem(null)}
-                className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black transition-colors"
+                className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black transition-colors data-[focus-visible]:outline-focus-ring-inverse"
               >
                 <X className="w-5 h-5" />
               </Button>
