@@ -204,3 +204,25 @@ The Worker adds `GET /api/me/tickets`, `GET /api/me/tickets/:id` (403 for any ti
 - `my_tickets` checks `can_see_ticket` row by row. That is fine at the planned scale.
 - The offline copy only helps while the page is open or held in the browser cache, because there is no service worker.
 - Staging acceptance was not done.
+
+## Code Review
+
+### 2026-12-29
+
+> **Code review complete.** 2 `decision-needed`, 10 `patch`, 1 `defer`, 0 rejected.
+
+Level: medium (two-pass reviewers, 9 slices), mode change / sharded, cleanroom checkout of the story commit; every finding re-checked against the live tree at 04cce33. No CI run exists for this branch, so the pgTAP suites have still never been executed.
+
+- [ ] [Review][Patch] (decided 2026-12-30: keep the last auth config on the device and build the client from it when the fetch fails) Saved tickets do not show on a cold load with no connection — `AuthProvider.load()` awaits `getClient()` → `loadAuthConfig()` → `fetch('/api/config')` before the session is read [src/lib/auth/AuthProvider.jsx:38]; offline that rejects, status becomes `error` and RoleGate shows "We couldn't check your sign-in". The offline copy works only in a tab already loaded online, against "keeps the last-loaded QR codes on the device for offline door use". Tests inject a fake client and miss it. Options: (1) keep the last auth config on the device and build the client from it when the fetch fails; (2) add a service worker (the plan forbids one today); (3) narrow the promise to an already-open tab. Recommended: 1 — smallest change that meets the story note.
+- [ ] [Review][Patch] (decided 2026-12-30: link on sign-in: `/api/me` calls an idempotent link function for the confirmed email) A missed account link is never retried (E01-REQ-17) — `sync_delegate_link` fires only when `email` or `email_confirmed_at` changes [supabase/migrations/20261215010000_e01_delegates.sql:273-307]; a failure (logged `DELEGATE_LINK_FAILED`) or a pay-and-confirm race leaves the delegate unlinked for good, so `/api/me/tickets` returns nothing and the profile answers 403. `find_or_create_delegate` [supabase/migrations/20261216000000_e02_orders.sql:347] has the same race. Options: (1) link on sign-in: `/api/me` calls an idempotent link function for the confirmed email; (2) a scheduled repair; (3) accept. Recommended: 1 — repairs both the race and swallowed failures at the next page load.
+- [x] [Review][Patch] (applied 2026-12-30, uncommitted) A failed token refresh is treated as sign-out and deletes the offline ticket copy: `getSession()`'s `error` is ignored [src/lib/auth/AuthProvider.jsx:39]
+- [ ] [Review][Patch] The offline state never recovers without a reload (no `online` listener, no retry), staff lose console and check-in links meanwhile, and the copy's `savedAt` is never shown [src/apps/account/MyTickets.jsx:37]
+- [ ] [Review][Patch] (partly applied 2026-12-30, uncommitted: sidebar and top bar are hidden in print; still open: the page heading and the offline alert) "Print ticket" prints the shell chrome: top bar, heading, sidebar on wide paper and the offline alert have no `print:hidden` [src/ui/shells/PortalShell.jsx:58]
+- [ ] [Review][Patch] Profile submit errors: focus moves only for first name and the summary lists no per-field links (EXPERIENCE.md form contract, INV-14) [src/apps/account/Profile.jsx:90]
+- [ ] [Review][Patch] Client-side navigation drops focus to `<body>` and never updates `document.title` (INV-14) [src/apps/account/App.jsx:43]
+- [ ] [Review][Patch] The "void absent" UI assertion cannot fail: the void ticket is never in the stubbed response [src/apps/account/account.test.jsx:74]
+- [ ] [Review][Patch] Deleting an account nulls `user_id` only: `linked_at` stays, no unlink audit row is written, and the cascade is logged as a manual SQL edit [supabase/migrations/20261215010000_e01_delegates.sql:50]
+- [ ] [Review][Patch] Test gaps: no forced link failure proving sign-in and payment still commit; the backfill is asserted nowhere [supabase/tests/e01_delegates_test.sql]
+- [ ] [Review][Patch] `formatSastDate`/`formatSastTime` duplicate `formatEventDate`/`formatEventTime` and can render the same instant differently (`hourCycle`) [src/ui/lib/dates.js:78]
+- [ ] [Review][Patch] A second `PortalShell` re-implements the preview-host gate under the same name [src/ui/shells/PortalShell.jsx:17]
+- [x] [Review][Defer] The link trigger assumes the order in which Supabase Auth writes `email` and `email_confirmed_at`; the hosted project's Confirm email setting [supabase/migrations/20261215010000_e01_delegates.sql:273] — deferred: PLAUSIBLE; settle against the local or staging auth service and the dashboard

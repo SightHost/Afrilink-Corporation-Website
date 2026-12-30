@@ -26,7 +26,7 @@ Every payment now issues one tax invoice in the payment's own database transacti
 - **Ruling:** render bookkeeping is in `document_renders`, so a `documents` row never changes after issue. A refused invoice is not retried, because its snapshot cannot change; the correction is an E04 credit note and reissue.
 - **Ruling:** a missing supplier setting never fails a payment. The invoice is issued, the render is refused, and the console warns.
 - **Ruling:** billing address shape `{line1, line2?, city, postal_code}`; South African VAT number `^4[0-9]{9}$`; the address is required when `amount_cents > 500000`. No buyer company-name field (not in scope).
-- **Ruling:** finance and the event team may read every document (same as the payments policy); admin alone may not.
+- **Ruling:** finance and the event team may read every document (same as the payments policy). An admin counts as event team everywhere in the schema, so an admin may too (corrected 2026-12-30 after code review; the earlier wording said admin alone may not).
 - **Ruling:** the gapless test runs 20 payments in sequence in one transaction, with 6 rolled back as subtransactions. It does not run concurrent sessions (see Review).
 
 ## Verification & AC Proof
@@ -88,3 +88,25 @@ Rejected findings:
 - "Expired link should answer 410": rejected, the F0 contract fixes 403 (Ruling).
 - "Result page should show the link in any browser": rejected, privacy (Ruling).
 - "Demo should show the invoice link": rejected, the demo makes no PDFs by design (`docs/DEMO.md`); the code comment now says so.
+
+## Code Review
+
+### 2026-12-29
+
+> **Code review complete.** 2 `decision-needed`, 5 `patch`, 2 `defer`, 2 rejected.
+
+Level: medium (two-pass reviewers, 9 slices), mode change / sharded, cleanroom checkout of the story commit; every finding re-checked against the live tree at 04cce33. No CI run exists for this branch, so the pgTAP suites have still never been executed.
+
+- [ ] [Review][Patch] (partly applied 2026-12-30, uncommitted: the Ruling is corrected; still open: the admin rows in the Worker and pgTAP tests) (decided 2026-12-30: keep the code; correct the Ruling to say admin implies event team everywhere, and add the admin row to the tests) An admin can read every tax document, against the recorded ruling — `can_read_document` grants on `has_role('event_team')` [supabase/migrations/20261217000000_e02_documents.sql:143], and `has_role` returns true for `admin`; the Ruling says "admin alone may not". No test asks as admin. Options: (1) keep the code and correct the ruling: admin implies event team everywhere, as in the payments policy; (2) exclude admin-only users in the function. Recommended: 1 — one meaning of admin across the schema.
+- [x] [Review][Patch] (applied 2026-12-30, uncommitted) (decided 2026-12-30: comma format (`R 7 000,00`) everywhere through one shared Worker helper; correct the architecture spine's example) The email and the PDF show the same total in two formats — `formatRand` writes `R 7 000,00` [worker/email/templates/tax-invoice.js:25]; `formatCents` writes `R 7 000.00` [worker/pdf/money.js:16]. EXPERIENCE.md says comma, the architecture spine says dot; `src/ui/lib/money.js` uses comma. Options: (1) comma everywhere, one shared Worker helper; (2) dot everywhere. Recommended: 1 — matches the portal screens and EXPERIENCE.md.
+- [x] [Review][Patch] (applied 2026-12-30, uncommitted) A refused render answers 409 "still being prepared. Try again in a minute", but a refused render is never retried; `public.js` already separates the case [worker/routes/documents.js:42]
+- [x] [Review][Patch] (applied 2026-12-30, uncommitted) The "Signed links" paragraph still says a valid document link answers 404 [docs/EVENTS_SETUP.md:568]
+- [x] [Review][Patch] (applied 2026-12-30, uncommitted) The link is signed after the upload, so a bad `LINK_SIGNING_SECRET` leaves a stored but unrecorded PDF and a failure every minute; sign first [worker/jobs/render-documents.js:119]
+- [ ] [Review][Patch] The font fallback is silent: log once when `embeddedFonts` is undefined outside tests [worker/pdf/fonts.js:10]
+- [ ] [Review][Patch] Test gaps: a signed link with changed id case; an expired receipt key (24 h); event-team and admin document access; the admin row in the pgTAP matrix [worker/routes/documents.test.js:303]
+- [x] [Review][Defer] Production embeds fonts through a path no test runs; parsing two TTFs per invoice may not fit the CPU limit for a batch of 20 [worker/pdf/fonts.js:10] — deferred: PLAUSIBLE; settle by rendering one invoice on staging
+- [x] [Review][Defer] `createSignedUrl` under the caller's session with the `storage.objects` policy is unproven [worker/routes/documents.js:46] — deferred: PLAUSIBLE; settle on staging (result file already lists it NOT VERIFIED)
+
+Rejected:
+- Signed-link id is lower-cased after verification — REFUTED: `verifyLink` checks the HMAC over the id as given [worker/lib/signed-link.js:63] and both signers pass the lower-case id, so a changed-case id fails with 403 before any lookup.
+- Placeholder supplier details render on invoices; sequential gapless test; no backfill — already recorded as Rulings in the result file.

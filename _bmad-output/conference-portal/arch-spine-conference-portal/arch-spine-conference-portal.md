@@ -465,7 +465,7 @@ Arrows point from caller to callee. `src/ui` imports nothing from `src/apps`, `s
 | Table and column names | `snake_case`, plural tables (`orders`, `ticket_types`). Foreign keys `<singular>_id`. Timestamps end `_at` |
 | Status values | Lower-case `snake_case` text with a `check` constraint, matching the PRD order lifecycle (`pending`, `awaiting_eft`, `on_hold`, `refund_requested`, `partly_refunded`) |
 | IDs | New business tables use `uuid` (`gen_random_uuid()`). Existing `bigint` ids on `events`, `ticket_types`, `event_media` stay |
-| Money | Integer ZAR cents in `*_cents` columns (AD-13). Display `R 1 234.50` with `en-ZA` formatting in `src/lib/format.js` |
+| Money | Integer ZAR cents in `*_cents` columns (AD-13). Display `R 1 234,50` with `en-ZA` formatting in `src/lib/format.js` |
 | Dates | Store `timestamptz` in UTC. Display in `Africa/Johannesburg`. API JSON uses ISO 8601 strings |
 | Postgres functions | Verb-first `snake_case` (`apply_payment`, `admit_ticket`). Security definer with `set search_path = ''` and schema-qualified names. `execute` revoked from `public` and granted only to the roles that call it (AD-27). Policies call helpers as `(select has_role(...))` so Postgres caches the result per statement |
 | Function errors | `raise exception '<CODE>'` with a stable upper-case code; the Worker maps codes to HTTP status and message |
