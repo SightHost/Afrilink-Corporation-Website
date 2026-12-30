@@ -69,8 +69,8 @@ export default function InvestmentsPage({ currentSlug, onNavigate }) {
       title: 'Human Capital Academy',
       route: 'investments/human-capital',
       icon: BookOpen,
-      count: 'Daveyton Hub',
-      desc: 'Mahlori Group accredited vocational education, artisan learnerships, and township youth empowerment.',
+      count: '30+ Accredited Courses',
+      desc: 'Afrilink Academy accredited vocational education, artisan learnerships, and township and rural youth empowerment.',
     },
     {
       title: 'Strategic Ventures',

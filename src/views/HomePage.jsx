@@ -108,7 +108,7 @@ function FocusAreasSection({ onNavigate }) {
     { title: 'Mining & Resources', icon: 'mining', description: 'Strategic mineral tenure, prospecting and offtake across Botswana and South Africa.', color: '#F37121' },
     { title: 'Infrastructure & Civils', icon: 'infra', description: 'Water, sanitation, civic engineering and essential public infrastructure delivery.', color: '#FFD177' },
     { title: 'Digital & Technology', icon: 'digital', description: 'UX engineering, QA assurance and enterprise digital transformation through Strider Digital.', color: '#5A5E6E' },
-    { title: 'Human Capital & Training', icon: 'human', description: 'Skills development, learnerships and workforce transformation through Mahlori Group.', color: '#2B3044' },
+    { title: 'Human Capital & Training', icon: 'human', description: 'Skills development, learnerships and workforce transformation through Afrilink Academy.', color: '#2B3044' },
   ];
 
   return (

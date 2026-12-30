@@ -20,7 +20,7 @@ export default function SectorHumanCapitalPage({ onNavigate }) {
 
   const pillars = [
     { title: 'SETA-Accredited Learnerships', desc: 'Structured National Qualifications Framework (NQF) vocational programs providing certified artisan and business qualifications.' },
-    { title: 'Daveyton Campus & Community Hub', desc: 'Permanent training facility situated directly in Ekurhuleni, creating accessible educational pathways for township youth.' },
+    { title: 'Bryanston Campus', desc: 'Permanent training facility in Bryanston, Johannesburg, creating accessible educational pathways for township and rural youth.' },
     { title: 'Corporate B-BBEE Skills Integration', desc: 'Assisting corporate sponsors in achieving optimal Skills Development scorecard points while transforming real lives.' },
     { title: 'Enterprise Development Incubation', desc: 'Mentoring emerging micro-enterprises and cooperatives into sustainable, bankable commercial suppliers.' },
   ];
@@ -38,7 +38,7 @@ export default function SectorHumanCapitalPage({ onNavigate }) {
             Human Capital & <span className="text-afrilink-gold">Skills Academy</span>
           </h1>
           <p className="text-white/80 text-lg sm:text-xl font-light max-w-3xl leading-relaxed mb-8">
-            Empowering the next generation of African artisans, corporate technicians, and business leaders through accredited vocational education, township academies, and enterprise incubation.
+            Empowering the next generation of African artisans, corporate technicians, and business leaders through accredited vocational education, township and rural academies, and enterprise incubation.
           </p>
 
           <div className="flex flex-wrap gap-4">
@@ -89,11 +89,11 @@ export default function SectorHumanCapitalPage({ onNavigate }) {
             <div>
               <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Portfolio Company</span>
               <h2 className="font-heading text-3xl font-semibold text-afrilink-fg mt-1">
-                Mahlori Group
+                Afrilink Academy
               </h2>
             </div>
             <p className="text-afrilink-fg-60 text-sm max-w-md">
-              Leading accredited training academy operating in Daveyton, East Rand, transforming young lives into skilled economic contributors.
+              Leading accredited training academy based in Bryanston, Johannesburg, with over 30 accredited courses, transforming young lives into skilled economic contributors.
             </p>
           </div>
 
@@ -116,7 +116,7 @@ export default function SectorHumanCapitalPage({ onNavigate }) {
               Co-Fund Accredited Youth Training
             </h3>
             <p className="text-white/70 text-sm mt-1 max-w-xl">
-              Partner with Mahlori Group to fulfill your corporate B-BBEE skills spend while delivering lasting grassroots social impact.
+              Partner with Afrilink Academy to fulfill your corporate B-BBEE skills spend while delivering lasting grassroots social impact.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">

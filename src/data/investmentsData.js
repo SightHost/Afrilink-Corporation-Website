@@ -176,10 +176,10 @@ Strider partners with South Africa’s leading retail and investment banks, insu
     ]
   },
   {
-    id: 'mahlori-group',
-    slug: 'mahlori-group',
-    name: 'Mahlori Group',
-    shortName: 'Mahlori Group',
+    id: 'afrilink-academy',
+    slug: 'afrilink-academy',
+    name: 'Afrilink Academy',
+    shortName: 'Afrilink Academy',
     sector: 'Strategic Ventures',
     category: 'Skills & Training',
     country: 'South Africa',
@@ -190,30 +190,31 @@ Strider partners with South Africa’s leading retail and investment banks, insu
       'https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1571260899304-425eee4c7efc?auto=format&fit=crop&w=800&q=80'
     ],
-    oneLiner: 'Community-rooted training and human capital development academy based in Daveyton, Gauteng.',
-    description: `Mahlori Group is an accredited training and human capital development company headquartered in Daveyton, Ekurhuleni (Gauteng). Afrilink Corporation holds a strategic equity partnership in Mahlori Group, providing balance sheet backing, corporate governance, and expansive institutional networks.
+    oneLiner: 'Community-rooted training and human capital development academy based in Bryanston, Johannesburg, with over 30 accredited courses.',
+    description: `Afrilink Academy is an accredited training and human capital development company based in Bryanston, Johannesburg, offering over 30 accredited courses. Afrilink Corporation holds a strategic equity partnership in Afrilink Academy, providing balance sheet backing, corporate governance, and expansive institutional networks.
 
-Mahlori addresses one of South Africa’s most pressing socio-economic challenges: youth unemployment and vocational skills deficits. Through accredited learnerships, technical apprenticeships, enterprise development programs, and community workforce readiness initiatives, Mahlori equips candidates with practical market skills that lead directly to sustainable employment or viable micro-enterprises.`,
+Afrilink Academy addresses one of South Africa’s most pressing socio-economic challenges: youth unemployment and vocational skills deficits, particularly in township and rural communities. Through accredited learnerships, technical apprenticeships, enterprise development programs, and community workforce readiness initiatives, Afrilink Academy equips candidates with practical market skills that lead directly to sustainable employment or viable micro-enterprises.`,
     facts: [
-      { label: 'Headquarters', value: 'Daveyton, Ekurhuleni, Gauteng' },
+      { label: 'Headquarters', value: 'Bryanston, Johannesburg' },
+      { label: 'Accredited Courses', value: 'Over 30' },
       { label: 'Focus', value: 'Accredited Learnerships, Vocational Skills, Youth Employment' },
       { label: 'SETA Accreditation', value: 'Multi-SETA Aligned Curricula' },
       { label: 'Afrilink Role', value: 'Strategic Equity & Governance Partner' },
-      { label: 'Impact Focus', value: 'Township Economic Revitalization & Skills Equity' },
+      { label: 'Impact Focus', value: 'Township and Rural Economic Revitalization & Skills Equity' },
       { label: 'Corporate Partners', value: 'Corporate B-BBEE Skills Development Spend Allocators' }
     ],
     opportunity: {
       headline: 'Corporate B-BBEE Skills Spend & Youth Employment Solutions',
-      description: 'Partner with Mahlori Group to optimize corporate B-BBEE Scorecard Skills Development points and create real community impact.',
+      description: 'Partner with Afrilink Academy to optimize corporate B-BBEE Scorecard Skills Development points and create real community impact.',
       points: [
         'Turnkey management of corporate B-BBEE Skills Development spend (Priority Element under the Codes).',
         'Youth Employment Service (Y.E.S.) initiative execution with verified employment tracking.',
         'Customized apprenticeship academies for technical trades, mining suppliers, and civils labor.',
-        'Sponsorship of township entrepreneurship incubators and vocational hubs.'
+        'Sponsorship of township and rural entrepreneurship incubators and vocational hubs.'
       ]
     },
     metrics: [
-      { label: 'Community Focus', value: 'Daveyton & Ekurhuleni' },
+      { label: 'Accredited Courses', value: '30+' },
       { label: 'SETA Programs', value: 'Accredited' },
       { label: 'Youth Placed', value: 'Hundreds Annually' }
     ]
@@ -295,6 +296,6 @@ export const focusAreasData = [
     highlights: [
       'Strider Digital: elite UX and QA digital talent servicing premier banks with 9.6/10 NPS'
     ],
-    associatedHoldings: ['Strider Digital', 'Mahlori Group']
+    associatedHoldings: ['Strider Digital', 'Afrilink Academy']
   }
 ];

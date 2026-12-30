@@ -17,7 +17,7 @@ export default function AfricaMap({ onSelectEntity, onNavigate }) {
         { name: 'Afrilink Mining (Pty) Ltd', desc: 'Chrome, Iron, Vanadium & Titanium Tenure', slug: 'afrilink-mining' },
         { name: 'Afrilink Building & Civils', desc: 'Water, Sanitation & Civil Engineering', slug: 'afrilink-buildings' },
         { name: 'Strider Digital', desc: 'Enterprise UX & QA Digital Engineering (Level 3 B-BBEE)', slug: 'strider-digital' },
-        { name: 'Mahlori Group', desc: 'Daveyton Human Capital & Skills Academy', slug: 'mahlori-group' }
+        { name: 'Afrilink Academy', desc: 'Bryanston Human Capital & Skills Academy', slug: 'afrilink-academy' }
       ]
     },
     bw: {

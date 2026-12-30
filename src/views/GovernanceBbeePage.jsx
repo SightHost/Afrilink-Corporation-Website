@@ -20,7 +20,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
   const scorecardPillars = [
     { name: 'Ownership', score: '25.00 / 25', status: 'Full Points', desc: '100% black ownership and broad-based community trust participation.' },
     { name: 'Management Control', score: '19.00 / 19', status: 'Optimal', desc: 'Executive board leadership and operational voting stewardship.' },
-    { name: 'Skills Development', score: '20.00 / 20', status: 'Accredited', desc: 'Active spend on technical bursaries, artisan training, and Mahlori Academy.' },
+    { name: 'Skills Development', score: '20.00 / 20', status: 'Accredited', desc: 'Active spend on technical bursaries, artisan training, and Afrilink Academy.' },
     { name: 'Enterprise & Supplier Dev', score: '42.00 / 42', status: 'Exemplary', desc: 'Preferential procurement from EMEs, QSEs, and SASDC black suppliers.' },
     { name: 'Socio-Economic Development', score: '5.00 / 5', status: 'Community', desc: 'Motokolo community agricultural and educational cooperative funding.' },
   ];

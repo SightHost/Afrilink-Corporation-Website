@@ -30,8 +30,8 @@ const SUBSIDIARIES = [
     ],
   },
   {
-    name: 'Mahlori Group',
-    route: 'investments/mahlori-group',
+    name: 'Afrilink Academy',
+    route: 'investments/afrilink-academy',
   },
   {
     name: 'Strider (Pty) Ltd',
