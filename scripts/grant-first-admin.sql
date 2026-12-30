@@ -8,8 +8,8 @@
 --      environment, so their account exists in auth.users.
 --   2. Replace the placeholder email below with theirs.
 --
--- It refuses to run while the placeholder is unchanged, when the account does
--- not exist, or when an admin already exists. The insert happens outside
+-- It refuses to run while the placeholder is unchanged, when no confirmed
+-- account exists, or when an admin already exists. The insert happens outside
 -- grant_role on purpose (no admin exists yet to call it), so the audit trigger
 -- records it with source = 'sql' (INV-11, OKR-4): that row is expected.
 
@@ -26,9 +26,12 @@ begin
     raise exception 'ADMIN_EXISTS: an admin already exists; ask them to grant the role with grant_role()';
   end if;
 
-  select u.id into v_user from auth.users u where lower(u.email) = lower(trim(v_email));
+  -- Only an account whose owner has confirmed the email (a code entered at sign-in):
+  -- anyone can create an unconfirmed account for an address they do not own
+  select u.id into v_user from auth.users u
+   where lower(u.email) = lower(trim(v_email)) and u.email_confirmed_at is not null;
   if v_user is null then
-    raise exception 'USER_NOT_FOUND: no account with that email; sign in once at /account/sign-in first';
+    raise exception 'USER_NOT_FOUND: no confirmed account with that email; sign in once at /account/sign-in first';
   end if;
 
   insert into public.user_roles (user_id, role) values (v_user, 'admin');

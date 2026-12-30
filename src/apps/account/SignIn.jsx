@@ -18,6 +18,18 @@ import { withBase } from '../../lib/paths';
 import { EMAIL_PATTERN, isRateLimited, signInCopy } from './signInCopy.js';
 
 /**
+ * Only a refusal of the code itself says "wrong or expired": a network or
+ * server failure says the check failed, so nobody requests new codes in vain.
+ * @param {{ status?: number, code?: string }} error
+ */
+function verifyErrorText(error) {
+  if (isRateLimited(error)) return signInCopy.rateLimited;
+  if (error.code === 'captcha_failed') return signInCopy.captchaFailedVerify;
+  if (!error.status || error.status >= 500) return signInCopy.verifyFailed;
+  return signInCopy.codeWrong;
+}
+
+/**
  * A Turnstile token getter for this page: the real widget unless a test
  * passes its own.
  * @param {(() => Promise<string>) | undefined} injected
@@ -210,7 +222,7 @@ export default function SignIn({ getCaptchaToken, navigate, search }) {
       const client = await auth.getClient();
       const { error } = await client.auth.verifyOtp({ email, token, type: 'email', options: { captchaToken } });
       if (error) {
-        setAlert({ tone: 'danger', text: isRateLimited(error) ? signInCopy.rateLimited : signInCopy.codeWrong });
+        setAlert({ tone: 'danger', text: verifyErrorText(error) });
         return;
       }
       // In the demo, a role account with no ?next lands on its own app

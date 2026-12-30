@@ -130,7 +130,7 @@ export function dateBadge(iso) {
 }
 
 export function lowestPrice(event) {
-  const prices = (event.ticket_types || []).map((t) => t.price_cents);
+  const prices = (event.ticket_types || []).map((t) => t.currentPriceCents ?? t.price_cents);
   return prices.length ? Math.min(...prices) : null;
 }
 

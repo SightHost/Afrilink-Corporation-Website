@@ -119,6 +119,7 @@ function ipv4ToInt(ip) {
  */
 export function ipInCidr(ip, cidr) {
   const [base, bitsText = '32'] = cidr.trim().split('/');
+  if (!/^\d{1,2}$/.test(bitsText)) return false;
   const bits = Number(bitsText);
   const a = ipv4ToInt(ip);
   const b = ipv4ToInt(base);

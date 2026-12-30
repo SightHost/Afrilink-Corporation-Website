@@ -104,6 +104,8 @@ export async function renderDocuments(env, opts = {}) {
       return;
     }
 
+    // Sign first: a bad LINK_SIGNING_SECRET must fail before a PDF is stored
+    const linkPath = await signLink(env.LINK_SIGNING_SECRET, { purpose: 'documents', id: row.id });
     const bytes = await renderTaxDocument(doc, { fonts: embeddedFonts });
     const path = storagePathFor(row);
     let size = bytes.byteLength;
@@ -117,7 +119,6 @@ export async function renderDocuments(env, opts = {}) {
       size = existing.size;
     }
 
-    const linkPath = await signLink(env.LINK_SIGNING_SECRET, { purpose: 'documents', id: row.id });
     const { data: recorded, error } = await supabase.rpc('record_document_stored', {
       p_document_id: row.id,
       p_storage_path: path,

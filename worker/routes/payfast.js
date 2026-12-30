@@ -23,6 +23,7 @@ import { checkItn, feeCents, parseCents, sourceIpOf } from '../payfast.js';
 import { kickAfterPayment, kickOutbox } from '../jobs/kick.js';
 
 const ROUTE = 'POST /api/payfast/itn';
+const MAX_NOTICE_CHARS = 64 * 1024;
 /**
  * apply_payment refusals that a retry cannot change: logged, answered 200.
  * INVALID_PAYMENT (e.g. a COMPLETE notice without pf_payment_id) is not one of
@@ -40,6 +41,8 @@ routes.post('/payfast/itn', async (c) => {
   const env = c.env;
   const request = c.req.raw;
   const raw = await request.text();
+  // A real notice is a few KB. Larger bodies are refused unstored: the table is kept 5 years
+  if (raw.length > MAX_NOTICE_CHARS) throw new ApiError(413, 'NOTICE_TOO_LARGE', 'Notice too large.');
   const sourceIp = sourceIpOf(request);
   const supabase = systemClient(env);
 
@@ -137,7 +140,11 @@ routes.post('/payfast/itn', async (c) => {
     });
     if (error) {
       const code = String(error.message ?? '');
-      if (!NOT_APPLICABLE.has(code)) throw error;
+      if (!NOT_APPLICABLE.has(code)) {
+        // Keep the order link and the five check results on the row before PayFast retries
+        await record(orderId, checks, 'check_error').catch(() => {});
+        throw error;
+      }
       await record(orderId, checks, 'not_applicable');
       log({ noticeId, orderId, code });
     } else {
@@ -150,7 +157,10 @@ routes.post('/payfast/itn', async (c) => {
     }
   } else if (paymentStatus === 'CANCELLED' || paymentStatus === 'FAILED') {
     const { data: changed, error } = await supabase.rpc('fail_order', { p_order_id: orderId });
-    if (error) throw error;
+    if (error) {
+      await record(orderId, checks, 'check_error').catch(() => {});
+      throw error;
+    }
     // fail_order returns false when the order was not pending (already paid,
     // expired or failed): nothing changed, so the notice is ignored
     await record(orderId, checks, changed === true ? 'failed_order' : 'ignored');

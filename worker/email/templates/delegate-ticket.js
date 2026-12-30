@@ -57,7 +57,7 @@ export function render(data, { siteUrl }) {
       <p style="margin:0 0 16px"><strong>${esc(ticketType.name)}</strong>${name ? ` — ${esc(name)}` : ''}</p>
       <p><a href="${link}" style="display:inline-block;background:#F37121;color:#040922;font-weight:600;padding:12px 24px;border-radius:9999px;text-decoration:none">View your ticket and QR code</a></p>
       <p style="margin-top:20px">Show the QR code at the entrance, on your phone or printed.</p>
-      <p style="color:#5A5E6E;font-size:12px">Ticket ${esc(ticket.id)} · Order ${esc(order.id)}</p>
+      <p style="color:#5A5E6E;font-size:12px">Ticket ${esc(ticket.id)}</p>
     </div>
   </div>`;
 
@@ -70,7 +70,7 @@ export function render(data, { siteUrl }) {
     '',
     `View your ticket and QR code: ${link}`,
     '',
-    `Ticket ${ticket.id} · Order ${order.id}`,
+    `Ticket ${ticket.id}`,
   ].join('\n');
 
   return { subject: `Your ticket for ${event.title}`, html, text };

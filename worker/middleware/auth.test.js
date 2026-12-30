@@ -54,11 +54,12 @@ describe('requireUser on /api/me: bad tokens (E01-REQ-09)', () => {
     expect(line).not.toContain('@');
   });
 
-  it('fails closed when SUPABASE_URL is unset', async () => {
+  it('fails closed with 503, not a sign-out, when SUPABASE_URL is unset', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const b = createBackend();
     const r = await run(worker, b, { method: 'GET', path: '/api/me', headers: { Authorization: await bearer() } }, { SUPABASE_URL: '' });
-    expect(r.status).toBe(401);
+    expect(r.status).toBe(503);
+    expect(r.json.error.code).toBe('AUTH_UNAVAILABLE');
     expect(b.calls).toHaveLength(0);
   });
 });

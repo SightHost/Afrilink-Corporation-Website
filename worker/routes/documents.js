@@ -20,6 +20,7 @@ export const DOCUMENTS_BUCKET = 'documents';
 export const SIGNED_URL_TTL_S = 60;
 export const NOT_YOUR_DOCUMENT_MESSAGE = "This document isn't on your account.";
 export const NOT_READY_MESSAGE = 'This document is still being prepared. Try again in a minute.';
+export const UNAVAILABLE_MESSAGE = "This document can't be shown yet. The Afrilink team has been told.";
 
 /** @type {Hono<import('../lib/env.js').AppEnv>} */
 const routes = new Hono();
@@ -39,6 +40,8 @@ routes.get('/documents/:id', requireUser, async (c) => {
     .eq('document_id', doc.id)
     .maybeSingle();
   if (renderError) throw renderError;
+  // A refused render is never retried, so "try again in a minute" would be untrue
+  if (render?.status === 'refused') throw new ApiError(409, 'DOCUMENT_UNAVAILABLE', UNAVAILABLE_MESSAGE);
   if (!render || render.status !== 'stored' || !render.storage_path) {
     throw new ApiError(409, 'DOCUMENT_NOT_READY', NOT_READY_MESSAGE);
   }

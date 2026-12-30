@@ -36,7 +36,9 @@ export default function AuthProvider({ client, fetchImpl, children }) {
     const load = async () => {
       try {
         const c = await getClient();
-        const { data } = await c.auth.getSession();
+        const { data, error: sessionError } = await c.auth.getSession();
+        // A refresh that could not reach Supabase is not a sign-out: keep the saved tickets
+        if (!data?.session && sessionError && (!sessionError.status || sessionError.status >= 500)) throw sessionError;
         if (!data?.session) {
           if (live) setState({ status: 'signed-out', me: null });
           return;

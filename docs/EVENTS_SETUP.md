@@ -200,6 +200,7 @@ only after someone approves it in GitHub.
    | `SUPABASE_SECRET_KEY` | that project's secret key |
    | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` | sandbox values (production too, until Step 8) |
    | `RESEND_API_KEY` | the Resend key |
+   | `TURNSTILE_SECRET_KEY` | that environment's Cloudflare Turnstile secret key (the deploy fails without it) |
    | `LINK_SIGNING_SECRET` | a random secret of at least 32 characters, different per environment: `openssl rand -base64 48`. It signs the links in emails (`/api/links/…`); changing it breaks links already sent |
 
    The deploy fails, naming the secret, if any of the Worker secrets is missing
@@ -323,8 +324,8 @@ Do these once for **staging**, check them, then repeat for **production**.
    ```sql
    begin;
    select set_config('request.jwt.claims', json_build_object('role', 'authenticated',
-     'sub', (select id from auth.users where email = '<admin email>'))::text, true);
-   select public.grant_role((select id from auth.users where email = '<person email>'), 'event_team');
+     'sub', (select id from auth.users where email = '<admin email>' and email_confirmed_at is not null))::text, true);
+   select public.grant_role((select id from auth.users where email = '<person email>' and email_confirmed_at is not null), 'event_team');
    -- check-in staff need the event id:  ..., 'checkin_staff', <event id>);
    -- remove a role:  select public.revoke_role(<same arguments>);
    commit;
@@ -348,9 +349,9 @@ Migration `supabase/migrations/20261215010000_e01_delegates.sql` adds the delega
 behind `/account/` (My tickets, ticket detail, Profile). Apply it with the other migrations
 (`npx supabase db push`, staging first).
 
-- **One delegate per email.** `delegates` holds one row per lower-cased, trimmed email. When an
-  order becomes paid, a trigger creates the buyer's delegate from the order's name and phone
-  (nothing happens if one already exists). Checkout never needs an account.
+- **One delegate per email.** `delegates` holds one row per lower-cased, trimmed email. The buyer's
+  and each ticket holder's delegate is created at the checkout pay step (nothing changes if one
+  already exists). Checkout never needs an account.
 - **Backfill.** The migration creates a delegate for every email that already has a paid order
   (name and phone from the latest paid order) and links confirmed accounts with the same email.
   It writes no audit rows; the migration file is the record.
@@ -567,7 +568,7 @@ with PayFast.
 
 **Signed links.** Emails will carry links like `/api/links/documents/<id>?exp=…&sig=…`
 (tax invoices, from E02) and `/api/links/unsubscribe/…` (E07), signed with
-`LINK_SIGNING_SECRET`. Until those features land, a valid link answers 404; a tampered link
+`LINK_SIGNING_SECRET`. A valid document link redirects to the PDF; an unsubscribe link answers 404 until E07 lands. A tampered link
 answers 403 `LINK_INVALID`, an old one 403 `LINK_EXPIRED`.
 
 **Audit log.** Every change made by the portal's database functions (checkout, payment,

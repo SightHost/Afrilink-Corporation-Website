@@ -49,6 +49,21 @@ function unauthenticated(c, reason) {
   return errorResponse(401, 'UNAUTHENTICATED', UNAUTHENTICATED_MESSAGE);
 }
 
+/** The key set could not be loaded or parsed: our fault or Supabase's, never the caller's. */
+const KEY_SET_FAILURES = new Set(['ERR_JWKS_TIMEOUT', 'ERR_JWKS_INVALID', 'ERR_JOSE_GENERIC']);
+export const AUTH_UNAVAILABLE_MESSAGE = "We couldn't check your sign-in. Try again in a minute.";
+
+/**
+ * A failure on our side answers 503, so the browser shows an error and does
+ * not treat the person as signed out.
+ * @param {import('hono').Context} c
+ * @param {string} reason
+ */
+function unavailable(c, reason) {
+  console.error(JSON.stringify({ route: `${c.req.method} ${c.req.path}`, code: 'AUTH_UNAVAILABLE', reason }));
+  return errorResponse(503, 'AUTH_UNAVAILABLE', AUTH_UNAVAILABLE_MESSAGE);
+}
+
 /**
  * Hono middleware.
  * @param {import('hono').Context<import('../lib/env.js').AppEnv>} c
@@ -56,7 +71,7 @@ function unauthenticated(c, reason) {
  */
 export async function requireUser(c, next) {
   const supabaseUrl = String(c.env.SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
-  if (!supabaseUrl) return unauthenticated(c, 'not_configured');
+  if (!supabaseUrl) return unavailable(c, 'not_configured');
 
   const header = c.req.header('Authorization') ?? '';
   const match = BEARER_RE.exec(header.trim());
@@ -74,7 +89,10 @@ export async function requireUser(c, next) {
     }));
   } catch (err) {
     const code = /** @type {{ code?: unknown }} */ (err)?.code;
-    return unauthenticated(c, typeof code === 'string' ? code : 'invalid');
+    // No jose code means the key fetch itself threw (network)
+    if (typeof code !== 'string' || !code.startsWith('ERR_J')) return unavailable(c, 'key_fetch');
+    if (KEY_SET_FAILURES.has(code)) return unavailable(c, code);
+    return unauthenticated(c, code);
   }
   if (payload.role !== 'authenticated') return unauthenticated(c, 'role');
   if (typeof payload.sub !== 'string' || !payload.sub) return unauthenticated(c, 'sub');

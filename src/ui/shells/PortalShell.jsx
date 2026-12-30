@@ -55,9 +55,9 @@ export function PortalShell({
 
   return (
     <div className="min-h-screen bg-surface-muted">
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex">{sidebar(undefined)}</aside>
+      <aside className="hidden print:!hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex">{sidebar(undefined)}</aside>
 
-      <div className="sticky top-0 z-20 flex h-14 items-center justify-between bg-surface-inverse px-4 lg:hidden">
+      <div className="sticky top-0 z-20 flex h-14 items-center justify-between bg-surface-inverse px-4 print:!hidden lg:hidden">
         <img src={logoSrc} alt="Afrilink" className="h-7 w-auto" />
         <Button
           variant="plain"
@@ -84,7 +84,7 @@ export function PortalShell({
         {sidebar(() => setMenuOpen(false))}
       </Drawer>
 
-      <main className="lg:pl-admin-sidebar">
+      <main className="lg:pl-admin-sidebar print:!pl-0">
         <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
           <p className="eyebrow mb-2">{eyebrow}</p>
           <h1 className="text-title-lg text-text">{title}</h1>

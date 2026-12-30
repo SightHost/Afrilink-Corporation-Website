@@ -12,6 +12,8 @@
  * @property {string} link_path /api/links/documents/<id>?exp=&sig=
  */
 
+import { formatCents } from '../../pdf/money.js';
+
 export const key = 'tax-invoice';
 
 /** @param {unknown} s */
@@ -23,9 +25,8 @@ const esc = (s) =>
 
 /** "R 1 234,50" @param {number} cents */
 export function formatRand(cents) {
-  const abs = Math.abs(Math.trunc(cents));
-  const rands = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${cents < 0 ? '-' : ''}R ${rands},${String(abs % 100).padStart(2, '0')}`;
+  // One formatter for the email and the PDF, so both show the same total
+  return formatCents(Math.trunc(cents));
 }
 
 /**

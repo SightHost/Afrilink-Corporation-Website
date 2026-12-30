@@ -9,9 +9,10 @@ export function vatFromGross(grossCents, rateBp) {
 }
 
 /**
- * Format cents as `R 1 234.50` (spine convention). Built by hand rather than
- * with Intl: en-ZA uses a comma decimal and U+00A0/U+202F group separators,
- * and U+202F is not in WinAnsi, so standard PDF fonts cannot draw it.
+ * Format cents as `R 1 234,50` (spine convention; the same on screens, emails
+ * and PDFs). Built by hand rather than with Intl: en-ZA uses U+00A0/U+202F
+ * group separators, and U+202F is not in WinAnsi, so standard PDF fonts
+ * cannot draw it.
  */
 export function formatCents(cents) {
   if (!Number.isInteger(cents)) throw new TypeError('formatCents needs integer cents');
@@ -20,7 +21,7 @@ export function formatCents(cents) {
   const rands = Math.floor(abs / 100).toString();
   const grouped = rands.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const c = (abs % 100).toString().padStart(2, '0');
-  return `${sign}R ${grouped}.${c}`;
+  return `${sign}R ${grouped},${c}`;
 }
 
 /** `14 December 2026`, fixed to SAST so the issue date never depends on the render host. */
