@@ -106,7 +106,7 @@ export default function GovernanceOverviewPage({ onNavigate }) {
                   B-BBEE Compliant
                 </h3>
                 <p className="text-afrilink-fg-60 text-sm leading-relaxed mb-6">
-                  Level 1 contributor rating (135% procurement recognition), 100% black ownership, and 38.4% black women ownership certified by Empowerdex.
+                  Level 1 contributor rating (135% procurement recognition), and 100% black ownership certified by Empowerdex.
                 </p>
               </div>
               <CTAButton variant="orange" size="sm" onClick={() => onNavigate('governance/bbee')}>

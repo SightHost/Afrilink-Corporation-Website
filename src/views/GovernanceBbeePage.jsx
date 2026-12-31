@@ -18,7 +18,8 @@ export default function GovernanceBbeePage({ onNavigate }) {
   const bbeeDoc = governanceDocs.find(d => d.id === 'bbee-cert');
 
   const scorecardPillars = [
-    { name: 'Ownership', score: '25.00 / 25', status: 'Full Points', desc: '100% black ownership and broad-based community trust participation.' },
+    // Provisional: estimated at 21 after black women ownership was removed; replace with the final figure
+    { name: 'Ownership', score: '21.00 / 25', status: 'Provisional', desc: '100% black ownership and broad-based community trust participation.' },
     { name: 'Management Control', score: '19.00 / 19', status: 'Optimal', desc: 'Executive board leadership and operational voting stewardship.' },
     { name: 'Skills Development', score: '20.00 / 20', status: 'Accredited', desc: 'Active spend on technical bursaries, artisan training, and Afrilink Academy.' },
     { name: 'Enterprise & Supplier Dev', score: '42.00 / 42', status: 'Exemplary', desc: 'Preferential procurement from EMEs, QSEs, and SASDC black suppliers.' },
@@ -38,7 +39,7 @@ export default function GovernanceBbeePage({ onNavigate }) {
             Level 1 <span className="text-afrilink-gold">B-BBEE</span> Contributor
           </h1>
           <p className="text-white/80 text-lg sm:text-xl font-light max-w-3xl leading-relaxed mb-8">
-            Afrilink Corporation is an empowering supplier with 100% Black Ownership and 38.4% Black Women Ownership, providing clients and joint venture partners with 135% preferential procurement recognition.
+            Afrilink Corporation is an empowering supplier with 100% Black Ownership, providing clients and joint venture partners with 135% preferential procurement recognition.
           </p>
 
           <div className="flex flex-wrap gap-4">
@@ -96,19 +97,12 @@ export default function GovernanceBbeePage({ onNavigate }) {
           </div>
 
           {/* Quick Metrics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
               <span className="text-xs text-afrilink-fg-60 font-medium">Black Ownership</span>
               <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">100%</div>
               <div className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Fully Verified
-              </div>
-            </Card>
-            <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
-              <span className="text-xs text-afrilink-fg-60 font-medium">Black Women Ownership</span>
-              <div className="font-heading text-2xl sm:text-3xl font-bold text-afrilink-fg mt-1">38.4%</div>
-              <div className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" /> Qualifying Criteria
               </div>
             </Card>
             <Card variant="plain" className="bg-afrilink-cream p-5 rounded-xl border border-afrilink-grey-light">
@@ -131,10 +125,13 @@ export default function GovernanceBbeePage({ onNavigate }) {
           <div className="max-w-2xl mb-10">
             <span className="text-xs uppercase tracking-widest font-bold text-afrilink-orange-strong">Detailed Breakdown</span>
             <h3 className="font-heading text-3xl font-semibold text-afrilink-fg mt-1">
-              B-BBEE Scorecard Performance
+              B-BBEE Scorecard Performance (Provisional)
             </h3>
             <p className="text-afrilink-fg-60 text-sm mt-2">
               Our holistic scoring reflects deep-rooted empowerment across every element of our operational and corporate structure.
+            </p>
+            <p className="text-afrilink-fg text-sm font-semibold mt-3">
+              This scorecard is provisional. The scores shown below may change.
             </p>
           </div>
 

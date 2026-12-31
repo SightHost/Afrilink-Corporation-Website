@@ -18,7 +18,6 @@ export const governanceDocs = [
     fileName: 'Afrilink_Corporation_BBEE_Certificate_2026.pdf',
     details: [
       { label: 'Black Ownership', value: '100% Black Owned' },
-      { label: 'Black Women Ownership', value: '38.4% Black Women Owned' },
       { label: 'Empowering Supplier Status', value: 'Yes' },
       { label: 'Youth / Designated Group', value: 'Yes (Designated Group Supplier)' }
     ]
